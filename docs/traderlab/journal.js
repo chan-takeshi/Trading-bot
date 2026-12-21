@@ -14,7 +14,7 @@ const tradeJournal = (() => {
   const currency = new Intl.NumberFormat("en-US", {style:"currency", currency:"USD", maximumFractionDigits:2});
   let scope = "device", connected = false, loading = null, initialised = false, writable = true;
   let nextGoal = "";
-  const hosted = typeof location !== "undefined" && ["http:", "https:"].includes(location.protocol) && typeof fetch === "function";
+  const hosted = typeof location !== "undefined" && ["http:", "https:"].includes(location.protocol) && !location.hostname?.endsWith(".github.io") && typeof fetch === "function";
 
   function read(key) {
     try { return localStorage.getItem(prefix + key); } catch { return null; }

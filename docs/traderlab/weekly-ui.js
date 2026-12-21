@@ -12,7 +12,7 @@ const weeklyDesk = (() => {
   const amount=v=>usd.format(v);
   const plus=v=>v>0?"+"+amount(v):amount(v);
   const validAction=a=>a && Object.hasOwn(instruments,a.symbol) && sizes.includes(a.allocation);
-  const isEmbeddedFile=()=>typeof location!=="undefined" && !["http:","https:"].includes(location.protocol);
+  const isEmbeddedFile=()=>typeof location!=="undefined" && (location.hostname?.endsWith(".github.io") || !["http:","https:"].includes(location.protocol));
   const storage=()=>{try{return localStorage;}catch{return null;}};
 
   function loadPractice(week){

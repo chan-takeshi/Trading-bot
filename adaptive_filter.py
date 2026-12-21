@@ -96,7 +96,7 @@ class Memory:
             return None
         earliest = (date.fromisoformat(as_of) - timedelta(days=self.cooldown_days)).isoformat()
         recent = [t for t in self.by_symbol.get(symbol, []) if earliest <= t[0] < as_of]
-        if recent and all(t[2] == "loss" for t in recent):
+        if recent and recent[-1][2] == "loss":
             return recent[-1][0], recent[-1][1]
         return None
 

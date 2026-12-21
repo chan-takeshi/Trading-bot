@@ -1,4 +1,4 @@
-# TraderLab shared features
+# Simulator shared features
 
 The static site runs from `docs/` on GitHub Pages. The standalone HTML embeds the same simulator. Both support local practice, decision replay, goals and device history. The connected site also stores signed-in players’ ranked weekly attempts, journals and feedback.
 

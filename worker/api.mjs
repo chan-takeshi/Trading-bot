@@ -17,7 +17,7 @@ async function weeklyState(db,c,user){
 }
 async function api(req,env,url){
   const user=req.headers.get("oai-authenticated-user-id");
-  if(!user) return outcome({error:"Sign in to use shared TraderLab features."},401);
+  if(!user) return outcome({error:"Sign in to use shared Simulator features."},401);
   if(!env.DB) return outcome({error:"Shared storage is unavailable."},503);
   const db=env.DB.withSession?.("first-primary")??env.DB,route=url.pathname.slice(4);
   const now=new Date(),ts=now.toISOString();

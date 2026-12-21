@@ -1,0 +1,33 @@
+:root{--bg:#0c1527;--panel:#13213a;--panel2:#1c2c48;--edge:#2d405e;--muted:#b5c3db;--text:#f2f6ff;--cyan:#91b5ff;--lime:#8db2ff;--orange:#64ddc2;--green:#67e0bd;--red:#ff96a1}
+body{background:var(--bg);color:var(--text)}
+.layout{max-width:1310px;padding:0 4% 30px}
+.top{min-height:58px;border-color:var(--edge)}
+.lab-brand img{margin-right:2px}
+.lab-brand #leaveLab{color:white;font-size:1.2rem}
+.workspace-menu .tabs,.session-menu>div,.panel,.role-card,.work-disclosure,.opening-print{background:var(--panel);border-color:var(--edge);border-radius:13px}
+.workspace-menu summary,.session-menu summary,.section-nav button{border-color:#496085}
+.floor-hero{padding:clamp(30px,5vw,72px) 0;gap:5%}
+.floor-intro h1{color:#fff;font-size:clamp(2.5rem,5vw,4.2rem);letter-spacing:-.055em;line-height:1.06}
+.floor-intro>p:not(.role-side),.opening-print figcaption,.sample-change,.print-axis,.floor-spec{color:var(--muted)}
+.floor-intro .role-side{color:#adc7ff}
+.entry-actions{display:flex;flex-wrap:wrap;gap:10px}
+#chooseBuy,#chooseSell{color:#fff;border:1px solid #42618f;border-radius:9px;padding:12px 18px;background:#1e3150}
+#chooseBuy{background:#285bec;border-color:#285bec}
+.opening-print{border:1px solid var(--edge)}
+.print-window{background-image:linear-gradient(#253b59 1px,transparent 1px),linear-gradient(90deg,#253b59 1px,transparent 1px)}
+.print-window svg{animation:none}
+.practice-heading h2{font-size:clamp(1.5rem,3vw,2rem);letter-spacing:-.035em}
+button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #97baff;outline-offset:2px}
+@media(max-width:760px){
+ .floor-hero{grid-template-columns:minmax(0,1fr);gap:24px}
+ .entry-actions button{flex:1;min-width:120px}
+ .floor-intro h1{font-size:clamp(2rem,8vw,3.3rem)}
+ .floor-spec span{flex:1}
+ .layout{padding-inline:4%}
+ .top{gap:6px}.lab-brand #leaveLab{font-size:1rem}
+ .workspace-menu summary{font-size:.875rem}
+ .practice-heading{margin-top:24px}
+ .floor-hero .opening-print{display:none}
+ .role-grid{grid-template-columns:minmax(0,1fr)}
+ .content,.role-card,.panel,.work-pane,.floor-intro{min-width:0}
+}

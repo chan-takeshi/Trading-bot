@@ -353,6 +353,6 @@ $("matchBody").addEventListener("change",event=>{
 });
 $("finishSession").onclick=()=>{if(confirm("Close both desks at the current prices and see your final scores?"))finishMatch();};
 $("saveBtn").onclick=v2Save;$("loadBtn").onclick=v2Load;$("exportBtn").onclick=v2Export;$("guideExport").onclick=v2Export;
-$("leaveLab").onclick=()=>{if(parent!==window)parent.postMessage("signal-desk:home","*");else location.href="../index.html#home";};
-window.addEventListener("message",event=>{if(event.source===parent && event.data==="signal-desk:pause" && s.run)toggle();});
+$("leaveLab").onclick=()=>{if(parent!==window)parent.postMessage("signal-lab:home","*");else location.href="../index.html#home";};
+window.addEventListener("message",event=>{if(event.source===parent && event.data==="signal-lab:pause" && s.run)toggle();});
 matchState();showPage("brief");

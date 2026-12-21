@@ -1,6 +1,6 @@
 # Signal Lab · native mobile prototype
 
-A native React Native/Expo client for the fictional Signal Desk market simulator. No WebView, live quotes, brokerage connection, accounts or real money. The mobile implementation is isolated from the Python trading bot and existing web deployment.
+A native React Native/Expo client for the fictional Signal Lab market simulator. No WebView, live quotes, brokerage connection, accounts or real money. The mobile implementation is isolated from the Python trading bot and existing web deployment.
 
 ## Run locally
 
@@ -29,7 +29,7 @@ Not yet ported: hosted weekly challenges, web account/journal sync, guided pract
 
 ## TestFlight preparation (not submitted)
 
-The provisional bundle ID is `com.signaldesk.signallab`, build number 1. `eas.json` defines preview/internal and production/store profiles. Confirm the bundle ID and branding, add finalized app icon/screenshots, verify privacy disclosures and current SDK/store requirements before distribution.
+The provisional bundle ID is `com.chantakeshi.signallab`, build number 1. `eas.json` defines preview/internal and production/store profiles. Confirm the bundle ID and branding, add finalized app icon/screenshots, verify privacy disclosures and current SDK/store requirements before distribution.
 
 When authorized, sign in to an Expo account, link the project using `eas init` and use an enrolled Apple Developer account to provision the bundle ID and signing credentials. From `mobile/`:
 

@@ -210,8 +210,8 @@ def load_config(path: Path) -> Config:
         problems.append('execution.entry_order must be "limit" or "market"')
     if cfg.time_in_force not in ("day", "gtc"):
         problems.append('execution.time_in_force must be "day" or "gtc"')
-    if cfg.slippage_pct < 0:
-        problems.append("backtest.slippage_pct cannot be negative")
+    if not 0 <= cfg.slippage_pct < 100:
+        problems.append("backtest.slippage_pct must be at least 0 and less than 100")
     if problems:
         raise ValueError("Invalid config: " + "; ".join(problems))
     return cfg
@@ -983,7 +983,7 @@ def trend_ranks(closes: dict[str, pd.Series], cfg: Config) -> dict[str, float]:
         return {}
     look = cfg.rank_lookback
     scores = {s: float(c.iloc[-1] / c.iloc[-1 - look] - 1) for s, c in closes.items() if len(c) > look}
-    order = sorted(scores, key=scores.get, reverse=True)
+    order = sorted(scores, key=lambda s: (-scores[s], s))
     return {s: (i + 1) / len(order) for i, s in enumerate(order)}
 
 
@@ -1019,7 +1019,9 @@ def refresh_learnings(cfg: Config) -> list[dict]:
 def daily_shares(equity: float, room: float, price: float, atr: float, cfg: Config) -> int:
     """Shares so that a stop-out loses daily_risk_pct of equity, within the position cap and without borrowing."""
     stop_distance = cfg.daily_stop_atr * atr
-    if not (stop_distance > 0 and price > 0):
+    if not all(math.isfinite(v) and v > 0 for v in (equity, room, price, stop_distance)):
+        return 0
+    if stop_distance >= price:
         return 0
     return max(0, math.floor(min(equity * cfg.daily_risk_pct / 100 / stop_distance,
                                  equity * cfg.daily_max_position_pct / 100 / price,
@@ -1218,7 +1220,8 @@ def run_daily(cfg: Config, broker: Broker | None, dry_run: bool, fallback_equity
 
     # Today's picks: rank the whole list by recent trend and only buy dips in the strongest part of it.
     ranks = trend_ranks({s: df["Close"] for s, df in signals.items()}, cfg)
-    if ranks:
+    if cfg.rank_top_pct < 100:
+        # An empty ranking is a warm-up or data gap, never permission to buy everything.
         cut = cfg.rank_top_pct / 100
         ordered = sorted(ranks, key=ranks.get)
         log.info("Trend ranking (%d-day return, %d symbols). Strongest today: %s.",
@@ -1304,17 +1307,21 @@ def simulate_daily(frames: dict[str, pd.DataFrame], cfg: Config, start_equity: f
     entry_filter(symbol, signal date, setup) -> bool lets the memory replay veto a buy; None = raw strategy.
     """
     slip = cfg.slippage_pct / 100
-    core = cfg.core_symbol if cfg.core_pct > 0 and cfg.core_symbol in frames else None
+    if not math.isfinite(start_equity) or start_equity <= 0:
+        raise ValueError("Replay equity must be positive and finite")
+    if cfg.core_pct > 0 and (cfg.core_symbol not in frames or frames[cfg.core_symbol].empty):
+        raise ValueError("Missing daily bars for the configured core holding")
+    core = cfg.core_symbol if cfg.core_pct > 0 else None
     core_idx = dict(zip(frames[core].index, range(len(frames[core])))) if core else {}
     core_open = frames[core]["Open"].to_numpy(float) if core else None
     core_close = frames[core]["Close"].to_numpy(float) if core else None
-    core_shares, core_spent, core_mark = 0, 0.0, 0.0      # shares held, net cash put in, last close
+    core_shares, core_mark, cash = 0, 0.0, float(start_equity)
     strategy_share = 1 - (cfg.core_pct / 100 if core else 0.0)
     data, setups, dates, rank = {}, {}, {}, {}
     ranking = cfg.rank_top_pct < 100
     if ranking:   # each day's ranking of the whole list by recent return (0 = strongest), known at that day's close
-        closes = pd.DataFrame({s: f["Close"] for s, f in frames.items() if s != core})
-        rank_table = (closes / closes.shift(cfg.rank_lookback) - 1).rank(axis=1, pct=True, ascending=False)
+        closes = pd.DataFrame({s: frames[s]["Close"] for s in sorted(frames) if s != core})
+        rank_table = (closes / closes.shift(cfg.rank_lookback) - 1).rank(axis=1, pct=True, ascending=False, method="first")
     for sym, df in frames.items():
         if sym == core:
             continue
@@ -1330,55 +1337,59 @@ def simulate_daily(frames: dict[str, pd.DataFrame], cfg: Config, start_equity: f
             rank[sym] = rank_table[sym].reindex(f.index).to_numpy(float)
     days = sorted(d for d in set(core_idx).union(*(d[0].keys() for d in data.values()))
                   if start_day is None or d >= start_day)
-    realized, held, trades, curve = 0.0, {}, [], []
+    held, trades, curve, marks = {}, [], [], {}
+
+    def active_value():
+        return sum(p["shares"] * marks[s] for s, p in held.items())
 
     def account_value():
-        return (start_equity + realized + sum(p["shares"] * (marks[s] - p["entry"]) for s, p in held.items())
-                + core_shares * core_mark - core_spent)
-    marks = {}                                   # last known close per held symbol
+        return cash + active_value() + core_shares * core_mark
 
     def close(sym, day, price, reason):
-        nonlocal realized
+        nonlocal cash
         p = held.pop(sym)
         pnl = p["shares"] * (price - p["entry"])
-        realized += pnl
+        cash += p["shares"] * price
         trades.append((sym, p["day"], day, p["shares"], p["entry"], price, pnl, reason, p["setup"]))
 
     for day in days:
-        equity = account_value()
+        # Only opens are visible at sizing time. Mark missing sessions at the last known close.
+        ci = core_idx.get(day)
+        if ci is not None:
+            core_mark = core_open[ci]
         # exits at the open: gaps through the stop, and sells decided on yesterday's close
         for sym in sorted(held):
             idx, o, l, c, atr, ent, ext = data[sym]
             i = idx.get(day)
             if i is None:
                 continue
+            marks[sym] = o[i]
             p = held[sym]
             if o[i] <= p["stop"]:
                 close(sym, day, o[i] * (1 - slip), "stop")
             elif p["sell_next"]:
                 close(sym, day, o[i] * (1 - slip), "trend ended")
         # entries at the open, for buy signals on the previous bar
-        strategy_invested = sum(p["shares"] * p["entry"] for p in held.values())
-        # the core holding: top up or trim at the open when it has drifted outside its band
-        ci = core_idx.get(day)
+        equity = account_value()
+        # As in the paper pass, cash from trimming the core waits until the next session.
+        spendable = cash
         if ci is not None:
             core_value = core_shares * core_mark
             gap = equity * cfg.core_pct / 100 - core_value
             if abs(gap) > equity * cfg.core_band_pct / 100:
                 if gap > 0:
                     price = core_open[ci] * (1 + slip)
-                    n = max(0, math.floor(min(gap, equity - strategy_invested - core_value) / price))
+                    n = max(0, math.floor(min(gap, cash) / price))
                     core_shares += n
-                    core_spent += n * price
+                    cash -= n * price
+                    spendable = cash
                 else:
                     price = core_open[ci] * (1 - slip)
                     n = min(core_shares, math.floor(-gap / price))
                     core_shares -= n
-                    core_spent -= n * price
-            if core_mark == 0.0:
-                core_mark = core_open[ci]
+                    cash += n * price
         strategy_equity = equity * strategy_share
-        room = strategy_equity - strategy_invested
+        room = min(strategy_equity - active_value(), spendable)
         candidates = []
         for sym in sorted(data):
             idx, o, l, c, atr, ent, ext = data[sym]
@@ -1400,7 +1411,10 @@ def simulate_daily(frames: dict[str, pd.DataFrame], cfg: Config, start_equity: f
                 continue
             held[sym] = {"day": day, "shares": shares, "entry": price, "sell_next": False, "setup": setup,
                          "stop": price - cfg.daily_stop_atr * atr[i - 1]}
+            cash -= shares * price
             room -= shares * price
+        if cash < -1e-7:
+            raise ArithmeticError("Replay attempted to borrow cash")
         # during the day: stops; at the close: note sells for tomorrow
         for sym in sorted(held):
             idx, o, l, c, atr, ent, ext = data[sym]
@@ -1424,13 +1438,15 @@ def simulate_daily(frames: dict[str, pd.DataFrame], cfg: Config, start_equity: f
 def replay_frames(cfg: Config, history: str):
     """Real daily bars for a replay, and the first day on which every indicator (and the ranking) is ready."""
     frames = fetch_daily_bars(replace(cfg, daily_history=history))
-    need = max(cfg.trend_sma, cfg.slow_ema) + 1
+    need = max(cfg.trend_sma, cfg.slow_ema, cfg.bb_period, cfg.atr_period) + 1
     frames = {s: f for s, f in frames.items() if len(f) >= need}
     if not frames:
         raise RuntimeError("no symbol has enough daily history to replay")
     warm_up = max(need, cfg.rank_lookback + 1) if cfg.rank_top_pct < 100 else need
     longest = max(frames.values(), key=len)
-    return frames, longest.index[min(warm_up, len(longest)) - 1]
+    if len(longest) <= warm_up:
+        raise RuntimeError("history is too short for a fully warmed signal and its next open")
+    return frames, longest.index[warm_up]
 
 
 def backtest_daily(cfg: Config, equity: float, history: str) -> None:
@@ -1455,12 +1471,13 @@ def backtest_daily(cfg: Config, equity: float, history: str) -> None:
     for t in trades[-10:]:
         log.info("  %-5s %s -> %s  %4d sh  in %8.2f  out %8.2f  %-11s %+9.2f", t[0], t[1].strftime("%Y-%m-%d"),
                  t[2].strftime("%Y-%m-%d"), t[3], t[4], t[5], t[7], t[6])
-    daily_ret = curve.pct_change().dropna()
+    daily_ret = curve.pct_change()
+    daily_ret.iloc[0] = curve.iloc[0] / equity - 1
     log.info("Account $%s -> $%s", f"{equity:,.0f}", f"{curve.iloc[-1]:,.0f}")
     log.info("Trades %d | win rate %.0f%% | strategy trades P&L $%+.2f | %.1f%% a year | worst drop %.1f%% | "
              "worst trade $%+.2f | Sharpe %.2f (last 10 trades shown above)",
              len(trades), sum(p > 0 for p in pnl) / len(trades) * 100, sum(pnl),
-             ((curve.iloc[-1] / equity) ** (1 / years) - 1) * 100, ((curve / curve.cummax()) - 1).min() * 100,
+             ((curve.iloc[-1] / equity) ** (1 / years) - 1) * 100, ((curve / curve.cummax().clip(lower=equity)) - 1).min() * 100,
              min(pnl), daily_ret.mean() / daily_ret.std() * math.sqrt(252))
 
 
@@ -1532,14 +1549,15 @@ def main() -> None:
                 log.error("Another copy of the bot is already running - this one is exiting so they cannot "
                           "both trade the same signal.")
                 sys.exit(1)
-        broker = connect_broker(required=not (args.dry_run or args.backscan or args.backtest))
+        # A backtest must never read broker credentials or substitute account equity.
+        broker = None if args.backtest else connect_broker(required=not (args.dry_run or args.backscan))
 
         if daily and args.backtest:
-            backtest_daily(cfg, broker.account()[0] if broker else args.equity, args.history)
+            backtest_daily(cfg, args.equity, args.history)
         elif daily:
             run_daily(cfg, broker, args.dry_run, args.equity)
         elif args.backtest:
-            backtest(cfg, broker.account()[0] if broker else args.equity)
+            backtest(cfg, args.equity)
         elif args.backscan:
             backscan(cfg, broker.account()[0] if broker else args.equity)
         elif args.once:
