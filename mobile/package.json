@@ -1,0 +1,5 @@
+{
+ "name":"signal-lab","version":"0.1.0","private":true,"main":"index.js",
+ "scripts":{"generate":"node scripts/generate-engine.cjs","postinstall":"npm run generate","start":"npm run generate && expo start","ios":"npm run generate && expo start --ios","android":"npm run generate && expo start --android","test":"npm run generate && node --test tests/*.test.cjs","bundle:check":"npm run generate && expo export --platform ios --output-dir .expo-export"},
+ "dependencies":{"expo":"~54.0.0","react":"19.1.0","react-native":"0.81.5","react-native-safe-area-context":"~5.6.0","react-native-svg":"15.12.1","expo-status-bar":"~3.0.8","@react-native-async-storage/async-storage":"2.2.0"}
+}

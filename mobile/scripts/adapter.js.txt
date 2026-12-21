@@ -1,0 +1,61 @@
+// These shims support the few input/output accesses in legacy trading handlers.
+// No browser DOM, network, telemetry, WebView, or dynamic code execution.
+const fields = new Map();
+const initial = {seed,difficulty,buyRoute:'exchange',quoteValidity:45};
+const document = {getElementById(id) {
+  if(!fields.has(id)) fields.set(id,{value:initial[id]??'',innerHTML:'',textContent:'',style:{},classList:{add(){},remove(){}}});
+  return fields.get(id);
+}};
+let message='';
+toast = msg => { message=msg; };
+function updateUI(){}
+function v2Render(){}
+function showPage(page){uiPage=page;}
+function journalFinish(){}
+function labMilestone(){}
+function formatTime(t){return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');}
+function setFields(values){for(const [id,value] of Object.entries(values)) $(id).value=value;}
+const copy = value => JSON.parse(JSON.stringify(value));
+const validId = id => STOCKS.some(k=>k.id===id);
+const validQty = qty => Number.isSafeInteger(qty)&&qty>0&&qty<=1000000;
+const validSide = side => ['buy','sell'].includes(side);
+const rejected = msg => ({ok:false,message:msg});
+function result(ok, fallback){return {ok,message:message||fallback};}
+function guard(id,side,qty){
+  if(s.done)return 'Session is closed.';
+  if(!validId(id)||!validSide(side)||!validQty(qty))return 'Choose a stock, side and 1–1,000,000 whole shares.';
+}
+if(!Number.isInteger(seed)||seed<1||seed>4294967295||!['normal','easy','hard'].includes(difficulty)) throw Error('Invalid scenario settings');
+reset();v2Init();matchState();
+if(saved){
+ const file=readSession(saved);
+ if(file.version!==2||file.seed!==seed||file.difficulty!==difficulty||!Number.isInteger(file.rng))throw Error('Incompatible saved session');
+ s=file.data;s.run=false;random=seeded(seed,file.rng);Object.assign(v2,file.extended);selectedRFQ=s.rfqs.find(r=>r.state==='open')?.id??null;
+}
+let pendingQuote=null;
+return {
+ snapshot(){
+   const standings=Object.fromEntries(['buy','sell'].map(desk=>{
+     const m=matchState(), book=desk==='buy'?s.buy:s.bank;
+     const g=grade(book,m.user[desk],desk);
+     return [desk,{parts:g.parts,tips:coaching(book,m.user[desk],desk,g),rows:[{name:'You',score:g.score,pnl:g.m.pnl},...m.agents.map((a,i)=>{const ag=grade(a[desk],a.stats[desk],desk);return {name:sessionRivals()[i].name,score:ag.score,pnl:ag.m.pnl};})].sort((a,b)=>b.score-a.score||b.pnl-a.pnl)}];
+   }));
+   return copy({seed:seedBase,difficulty:$('difficulty').value,t:s.t,done:s.done,stocks:STOCKS.map(k=>({...stock(k.id),...spreads(k.id),history:stock(k.id).history.slice(-120)})),buy:s.buy,bank:s.bank,nav:navBuy(),bankPnl:navBank(),gross:grossBank(),benchmark:bench(),rfqs:s.rfqs.filter(r=>r.state==='open'),news:s.news,trades:s.trades.slice(0,60),orders:v2.orders,alerts:v2.alerts,standings,riskLimit:v2.risk.bankLimit,pendingQuote});
+ },
+ advance(seconds){if(Number.isSafeInteger(seconds)&&seconds>0&&seconds<=1800)advance(seconds);if(pendingQuote&&(s.done||s.t-pendingQuote.t>10))pendingQuote=null;},
+ finish(){finishMatch();pendingQuote=null;},
+ estimate(id,side,qty){return validId(id)&&validSide(side)&&validQty(qty)?exchangePrice(id,side,qty):null;},
+ trade(id,side,qty){const err=guard(id,side,qty);if(err)return rejected(err);message='';let count=s.buy.trades;buyTrade(side,id,qty);return result(s.buy.trades>count,'Order submitted.');},
+ requestQuote(id,side,qty){const err=guard(id,side,qty);if(err)return rejected(err);message='';selected=id;setFields({buyQty:qty,buyRoute:'dealer'});$('acceptDealer').onclick=null;buyOrder(side);
+ const accept=$('acceptDealer').onclick;
+ if(!accept){pendingQuote=null;return rejected('Dealer declined; try a smaller order.');}
+ const quote=spreads(id), st=stock(id), quality=qty/st.liq;
+ pendingQuote={id,side,qty,t:s.t,price:side==='buy'?quote.ask+st.price*.00011*quality:quote.bid-st.price*.00011*quality,fee:qty*(side==='buy'?quote.ask:quote.bid)*.0002};
+ return result(true,'Firm dealer quote valid for 10 simulated seconds.');},
+ acceptQuote(){if(!pendingQuote||s.done||s.t-pendingQuote.t>10)return rejected('No active dealer quote.');message='';let count=s.buy.trades;$('acceptDealer').onclick();pendingQuote=null;return result(s.buy.trades>count,'Quote accepted.');},
+ quote(rfq,bid,ask,size,fee){if(s.done)return rejected('Session is closed.');if(!validQty(size)||![bid,ask,fee].every(Number.isFinite))return rejected('Enter a valid price, size and fee.');selectedRFQ=rfq;setFields({quoteBid:bid,quoteAsk:ask,quoteBidSize:size,quoteAskSize:size,quoteFee:fee,quoteValidity:45});message='';let count=s.bank.quotes;evaluateQuote();return result(s.bank.quotes>count,'Quote submitted.');},
+ hedge(id,side,qty){const err=guard(id,side,qty);if(err)return rejected(err);if(v2ProjectedBankExposure(id,side,qty)>Math.max(v2.risk.bankLimit*1.35,grossBank()+.01))return rejected('Hedge exceeds hard risk limit.'); message='';const ex=tradeExchangeBank(side,id,qty);return result(!!ex,'Hedge executed.');},
+ algo(desk,id,side,qty,type,price,duration,clip){const err=guard(id,side,qty);if(err)return rejected(err);if(!['limit','twap'].includes(type)||!['buy','sell'].includes(desk)||!validQty(clip)||!Number.isSafeInteger(duration)||duration<10||duration>900)return rejected('Invalid algorithm settings.');message='';return result(!!v2Order(desk,id,side,qty,type,price,duration,clip),'Algorithm submitted.');},
+ cancel(oid){v2Cancel(oid);},
+ save(){return JSON.stringify({version:2,seed:seedBase,difficulty:$('difficulty').value,rng:random.state(),data:s,extended:v2});}
+};

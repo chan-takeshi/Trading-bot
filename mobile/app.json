@@ -1,0 +1,1 @@
+{"expo":{"name":"Signal Lab","slug":"signal-lab","version":"0.1.0","orientation":"portrait","userInterfaceStyle":"dark","ios":{"bundleIdentifier":"com.signaldesk.signallab","supportsTablet":true,"buildNumber":"1","infoPlist":{"ITSAppUsesNonExemptEncryption":false}},"android":{"package":"com.signaldesk.signallab","versionCode":1},"scheme":"signallab"}}
