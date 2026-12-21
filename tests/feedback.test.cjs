@@ -66,7 +66,7 @@ test("coaching submissions keep the chosen reason for partial ratings and queue 
 });
 test("offline feedback stays on device and has a local export action",async()=>{
   let contacted=false;
-  const queue=store(),c=client("file:///c:/reports/SPY-Signal-Desk.html",queue,async()=>{contacted=true;return received;});
+  const queue=store(),c=client("file:///c:/reports/SPY-signal-lab.html",queue,async()=>{contacted=true;return received;});
   await c.rate("yes","other");
   assert.equal(contacted,false);
   const item=JSON.parse(queue.getItem(queue.key(0)));

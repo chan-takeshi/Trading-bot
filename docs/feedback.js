@@ -1,7 +1,7 @@
 "use strict";
 
 const SignalFeedback = (function setupFeedback() {
-  const prefix = "signal-desk.feedback.v1.";
+  const prefix = "signal-lab.feedback.v1.";
   const volatileQueue = new Map();
   const sending = new Map();
   const coachingStates = new WeakMap();
@@ -86,7 +86,7 @@ const SignalFeedback = (function setupFeedback() {
     const url=new URL(base);
     return ["https:", "http:"].includes(url.protocol) && (
       url.hostname.endsWith(".chatgpt.site") || ["localhost","127.0.0.1","[::1]"].includes(url.hostname) ||
-      (!url.hostname.endsWith(".github.io") && document.querySelector('meta[name="signal-desk-api"][content="enabled"]'))
+      (!url.hostname.endsWith(".github.io") && document.querySelector('meta[name="signal-lab-api"][content="enabled"]'))
     );
   }
 
@@ -192,7 +192,7 @@ const SignalFeedback = (function setupFeedback() {
     const blob = new Blob([JSON.stringify(pending(),null,2)],{type:"application/json"});
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
-    a.href=url; a.download="signal-desk-feedback.json";
+    a.href=url; a.download="signal-lab-feedback.json";
     document.body.append(a);a.click();a.remove();
     setTimeout(()=>URL.revokeObjectURL(url),1000);
   }

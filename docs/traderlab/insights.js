@@ -19,5 +19,5 @@ $("usage-insights")?.addEventListener("toggle",async event=>{
       ["Did not help",v.ratings,"rating","no"],["Unclear calculation",v.reasons,"reason","unclear-calculation"],["Missing trade detail",v.reasons,"reason","missing-trade-detail"],
       ["Unsure what to try next",v.reasons,"reason","next-step"],["Bug reports",v.problems,"category","bug"],["Confusing wording",v.problems,"category","wording"],["Feature ideas",v.problems,"category","idea"]];
     node.innerHTML=items.map(([label,rows,k,val])=>`<span class="insight-count">${label} <b>${Number(count(rows,k,val))}</b></span>`).join("");
-  }catch{node.textContent="Shared feedback totals are available on the connected Signal Desk site.";}
+  }catch{node.textContent="Shared feedback totals are available on the connected Signal Lab site.";}
 });

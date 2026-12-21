@@ -4,3 +4,7 @@ __pycache__/
 bot.log
 bot.lock
 daily_state.json
+data/
+.env.*
+!.env.example
+*.pyc

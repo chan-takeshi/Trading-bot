@@ -43,7 +43,7 @@ def summary(trades, curve, start_equity: float) -> dict:
     return {"trades": len(trades), "closed": len(closed), "wins": len(wins), "losses": len(closed) - len(wins),
             "trade_pnl": sum(t[6] for t in trades), "final": float(curve.iloc[-1]),
             "per_year": ((curve.iloc[-1] / start_equity) ** (1 / years) - 1) * 100,
-            "worst_drop": float(((curve / curve.cummax()) - 1).min() * 100)}
+            "worst_drop": float(((curve / curve.cummax().clip(lower=start_equity)) - 1).min() * 100)}
 
 
 def describe(label: str, s: dict) -> str:
@@ -140,7 +140,7 @@ def replay_memory(cfg, equity: float, history: str) -> None:
         if (cfg.core_pct > 0 and sym == cfg.core_symbol) or f.index[-1] != latest:
             continue
         bar = bot.add_daily_signals(f, cfg).iloc[-1]
-        if not bool(bar["entry"]) or (ranks and ranks.get(sym, 2.0) > cfg.rank_top_pct / 100):
+        if not bool(bar["entry"]) or (cfg.rank_top_pct < 100 and ranks.get(sym, 2.0) > cfg.rank_top_pct / 100):
             continue
         found = True
         verdict = mem.check(sym, bot.bar_setup(bar), latest.strftime(DAY))

@@ -19,4 +19,4 @@ const output=path.join(root,"dist/server");fs.mkdirSync(output,{recursive:true})
 const model=fs.readFileSync(path.join(base,"traderlab/weekly.js"),"utf8");
 const api=fs.readFileSync(path.join(__dirname,"api.mjs"),"utf8");
 fs.writeFileSync(path.join(output,"index.js"),"const assets="+JSON.stringify(assets)+";\n"+model+"\n"+api);
-console.log("Packaged",Object.keys(assets).length,"web assets and the TraderLab API.");
+console.log("Packaged",Object.keys(assets).length,"web assets and the Simulator API.");
