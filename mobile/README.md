@@ -40,3 +40,7 @@ npx eas-cli build --platform ios --profile production
 ```
 
 No EAS project or Apple account has been linked, no paid membership acquired, no native build signed, no TestFlight upload or publication performed. See [Expo production builds](https://docs.expo.dev/deploy/build-project/) and [iOS submission](https://docs.expo.dev/submit/ios/).
+
+## Company news
+
+The News tab checks TickerTick at launch, every five minutes in the foreground and on resume. Refresh requests an immediate check. Requests send the same five tickers for every session, with no portfolio or account data. Third-party caching and coverage affect freshness. Up to 80 HTTPS stories from the past seven days are stored locally, deduplicated by title or link and sorted newest first. The dated December 2026 archive appears when the current selection has no recent coverage. External article links open the publisher. Real reporting never changes simulated fills, scenarios or rival scores.
