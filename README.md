@@ -1,4 +1,6 @@
-# Daily Dip-Then-Trend Paper-Trading Bot
+# Signal Lab
+
+[Open the research dashboard](https://chan-takeshi.github.io/Trading-bot/) · [Strategy](#strategy) · [Setup](#getting-started)
 
 An automated trading bot for an [Alpaca](https://alpaca.markets/) **paper** (practice) account, written in Python. Once a day at the market open it ranks a watchlist of 60 ETFs and large US stocks, buys pullbacks in the strongest half while their long-term trend is up, and holds each position until the trend turns. Half the account sits in a plain S&P 500 holding. A two-file memory records every trade and makes the bot skip setups that have a real losing record.
 
@@ -10,7 +12,7 @@ An automated trading bot for an [Alpaca](https://alpaca.markets/) **paper** (pra
 - [Strategy](#strategy)
 - [Backtest results](#backtest-results)
 - [What the research found](#what-the-research-found)
-- [Signal Desk dashboard](#signal-desk-dashboard)
+- [Signal Lab dashboard](#signal-lab-dashboard)
 - [Getting started](#getting-started)
 - [Usage](#usage)
 - [Configuration](#configuration)
@@ -53,6 +55,8 @@ An earlier 15-minute mean-reversion mode (`mode = "intraday"`) is kept in the co
 
 ## Backtest results
 
+These are earlier reported results. See the date range and assumptions below before comparing them with new runs.
+
 The bot's own replay of the live configuration, November 2017 to November 2026, starting from $50,000, with 0.05% slippage on every fill:
 
 | Run | Return per year | Worst drop | Final account |
@@ -83,9 +87,9 @@ The live strategy is what was left after testing and rejecting many alternatives
 - **Trend rules mainly reduce drawdowns.** A 200-day rule on the SPY half cut the worst drop from about −22% to −15% at a cost of about 2 points a year. It was tested and left out.
 - **Common "risk rules" did not raise profit.** Tighter per-trade limits, a correlation filter and a 10% circuit breaker changed risk, not return.
 
-## Signal Desk dashboard
+## Signal Lab dashboard
 
-SPY Signal Desk includes an overview of the paper-trading strategy and a Backtests view. To explore the dashboard locally, clone the repository and open `docs/index.html` in a browser. [Dashboard source](docs/index.html).
+Signal Lab includes an overview of the paper-trading strategy and a Backtests view. To explore the dashboard locally, clone the repository and open `docs/index.html` in a browser. [Dashboard source](docs/index.html).
 
 ## Getting started
 
@@ -98,8 +102,8 @@ SPY Signal Desk includes an overview of the paper-trading strategy and a Backtes
 ### Install
 
 ```bash
-git clone https://github.com/chan-takeshi/SKHY-trading-bot.git
-cd SKHY-trading-bot
+git clone https://github.com/chan-takeshi/Trading-bot.git
+cd Trading-bot
 python -m venv .venv
 .venv\Scripts\activate        # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt

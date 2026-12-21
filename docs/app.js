@@ -1,6 +1,6 @@
 "use strict";
 
-const repository = "https://github.com/chan-takeshi/SKHY-trading-bot";
+const repository = "https://github.com/chan-takeshi/Trading-bot";
 const study = [
   { weight: 0, annual: 9.8, drawdown: -13 },
   { weight: 25, annual: 11.4, drawdown: -17 },
@@ -229,7 +229,7 @@ function render() {
   const route=Object.hasOwn(pages,base)?base:"overview";
   const candidate = (rawSymbol || "").toUpperCase();
   const symbol = route==="watchlist" && Object.hasOwn(instrumentProfiles,candidate) ? candidate : "";
-  document.title=(symbol || pages[route][0])+" · Signal Desk";
+  document.title=(symbol || pages[route][0])+" · Signal Lab";
   document.getElementById("crumb").textContent=symbol ? "Watchlist / "+symbol : pages[route][0];
   document.querySelectorAll("[data-route]").forEach(a=>{
     if(a.dataset.route===route) a.setAttribute("aria-current","page");
