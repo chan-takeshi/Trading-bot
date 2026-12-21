@@ -283,6 +283,14 @@ if (require.main === module) {
   if (process.argv.includes("--check")) {
     if (fs.readFileSync(filename,"utf8")!==output) throw Error("Regenerate comparison.js");
   } else fs.writeFileSync(filename,output);
+  const watch = Object.fromEntries(Object.keys(source).sort().map(s=>[
+    s,source[s]["1d"].slice(-21).map(row=>Number(row[4].toFixed(3)))
+  ]));
+  const watchFile = path.join(dir,"../watch.js");
+  const watchText = "const watchPrices = "+JSON.stringify(watch)+";\n";
+  if (process.argv.includes("--check")) {
+    if (fs.readFileSync(watchFile,"utf8")!==watchText) throw Error("Regenerate watch.js");
+  } else fs.writeFileSync(watchFile,watchText);
   for (const period of ["daily","weekly"]) {
     console.log(period, results[period].dates[0], results[period].dates.at(-1));
     console.table(results[period].models.map(m=>({

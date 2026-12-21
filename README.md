@@ -2,7 +2,7 @@
 
 [Open the research dashboard](https://chan-takeshi.github.io/Trading-bot/) · [Strategy](#strategy) · [Setup](#getting-started)
 
-An automated trading bot for an [Alpaca](https://alpaca.markets/) **paper** (practice) account, written in Python. Once a day at the market open it ranks a watchlist of 60 ETFs and large US stocks, buys pullbacks in the strongest half while their long-term trend is up, and holds each position until the trend turns. Half the account sits in a plain S&P 500 holding. A two-file memory records every trade and makes the bot skip setups that have a real losing record.
+Signal Lab combines a [historical strategy dashboard](https://chan-takeshi.github.io/Trading-bot/), an Alpaca paper bot and a fictional market simulator. The website displays historical research and local practice sessions. It has no brokerage credentials or order access.
 
 > **Paper trading only.** This is a learning project. It connects to Alpaca's paper endpoint and has never traded real money. Nothing here is financial advice, and the backtest figures below are not a forecast.
 
@@ -55,41 +55,37 @@ An earlier 15-minute mean-reversion mode (`mode = "intraday"`) is kept in the co
 
 ## Backtest results
 
-These are earlier reported results. See the date range and assumptions below before comparing them with new runs.
+The [comparison](https://chan-takeshi.github.io/Trading-bot/#backtests) runs 26 long-only configurations and two benchmarks at 0.05% and 0.10% cost per fill. Starting value is $50,000. These are cumulative price-based returns from the project's archived bars. The Python test suite compares every daily value of both baseline curves with the dashboard.
 
-The bot's own replay of the live configuration, November 2017 to November 2026, starting from $50,000, with 0.05% slippage on every fill:
+| Daily model | Return | Max drawdown | Later period | Double cost |
+| --- | ---: | ---: | ---: | ---: |
+| Dip recovery | 10.39% | -7.85% | -2.74% | 9.96% |
+| Memory off | 10.28% | -8.57% | -3.18% | 9.89% |
+| SPY buy & hold | 4.93% | -11.35% | -2.42% | 4.88% |
+| Active only | 14.94% | -9.55% | -4.30% | 14.15% |
+| No ranking | 8.98% | -7.27% | 2.55% | 8.75% |
+| Balanced momentum | 0.64% | -13.02% | -3.71% | 0.37% |
 
-| Run | Return per year | Worst drop | Final account |
-| --- | --- | --- | --- |
-| Strategy + 50% SPY, memory off | 12.9% | −27.8% | $148,697 |
-| Strategy + 50% SPY, memory on | 13.6% | −26.6% | $156,999 |
-
-How the SPY share trades return against risk (2016 to 2026):
-
-| SPY share of account | 0% | 25% | 50% | 75% | 100% |
-| --- | --- | --- | --- | --- | --- |
-| Return per year | 9.8% | 11.4% | 12.8% | 14.1% | 15.2% |
-| Worst drop | −13% | −17% | −22% | −28% | −34% |
-
-**Read these honestly:**
-
-- The strategy does not beat holding the index on return. What it adds is smaller drops.
-- The memory's gain of 0.7 points a year is within the noise of a ten-year test.
-- The stock list is the Dow Jones membership as of January 2016, to limit survivorship bias, but the ETF list was chosen with hindsight of which funds exist today.
-- Prices come from yfinance daily bars. Real fills, dividends and taxes will differ.
+Daily evaluation runs from 8 December 2025 through 7 December 2026. The later slice starts on 9 June 2026. The separate weekly study spans the weeks starting 27 November 2017 to 30 November 2026, with different indicator windows. See the [reproducible methodology](research/README.md) for the calculations and limitations.
 
 ## What the research found
 
-The live strategy is what was left after testing and rejecting many alternatives. Rules were designed on one half of the history and checked on the other.
-
-- **Intraday trading showed no edge.** 15-minute mean-reversion rules lost about 4% to 5% a year on stocks and on ten ETFs since 2018.
-- **No rule beat buy-and-hold on return.** Short selling, pairs trading, covered-call funds, calendar effects, credit-spread signals and long/short trend following did not help.
-- **Trend rules mainly reduce drawdowns.** A 200-day rule on the SPY half cut the worst drop from about −22% to −15% at a cost of about 2 points a year. It was tested and left out.
-- **Common "risk rules" did not raise profit.** Tighter per-trade limits, a correlation filter and a 10% circuit breaker changed risk, not return.
+Active only earned the highest daily return, then lost 4.30% in the later slice. SPY led the weekly study at 178.60% with a 32.11% drawdown. The weekly dip model gained 79.83% with an 18.38% drawdown. The results depend on frequency, sample, fills and costs. No model is automatically promoted to paper trading. This snapshot does not establish how these models would perform on unseen prices.
 
 ## Signal Lab dashboard
 
-Signal Lab includes an overview of the paper-trading strategy and a Backtests view. To explore the dashboard locally, clone the repository and open `docs/index.html` in a browser. [Dashboard source](docs/index.html).
+- [Overview](https://chan-takeshi.github.io/Trading-bot/) plots portfolio value against a benchmark. Select a model and inspect points with a pointer, touch or the keyboard.
+- [Backtests](https://chan-takeshi.github.io/Trading-bot/#backtests) includes cost sensitivity, early and late returns, model details and CSV export.
+- [Watchlist](https://chan-takeshi.github.io/Trading-bot/#watchlist) covers 60 instruments. Pin favourites, inspect candles and browse news with saved coverage when live news is unavailable.
+- [Simulator](https://chan-takeshi.github.io/Trading-bot/#simulator) includes guided practice, portfolio and dealer sessions, local saves and decision replay. Shared accounts and ranked competition require a separate connected backend.
+- [Guide](https://chan-takeshi.github.io/Trading-bot/#strategy) explains the rules, setup, earlier allocation study and limitations.
+
+Serve the checkout with `python -m http.server 8000` and open `http://localhost:8000/docs/`. Run `node research/compare.cjs` to rebuild results and `node research/compare.cjs --check` to verify them. Node 24 and Python 3.11+ are required for the full test suite.
+
+```sh
+python -m unittest discover -s tests -v
+node --test tests/*.test.cjs
+```
 
 ## Getting started
 
@@ -177,7 +173,7 @@ Before each buy the bot checks both and applies two rules:
 1. **Cool-off.** After a losing trade, no new buy in that symbol for 20 days.
 2. **Losing setup.** Skip a symbol + setup with at least 4 losses, more losses than wins, and a net loss. A setup is the trend state (fast EMA above or below slow EMA) plus how far the price sits above its 200-day average (under 3%, 3–10%, over 10%).
 
-Exits are never blocked. A warning lifts automatically when the record improves.
+Exits are never blocked. A warning lifts when new closed outcomes improve the record and the lessons are regenerated.
 
 Design rules:
 
@@ -204,7 +200,7 @@ data/                  ledger.csv and learnings.md
 
 ## GitHub updates
 
-For each prompt that changes project files, the coding assistant reviews the changes, commits them to the appropriate branch (normally `main`), and verifies the commit on GitHub. The reply includes the commit link or identifies changes still waiting to sync. See the [project instructions](AGENTS.md).
+For each prompt that changes project files, the coding assistant reviews the changes, commits them to the appropriate branch (normally `main`), and verifies the commit on GitHub. GitHub Actions tests the Python bot, the archived study, the simulator and browser interactions at five widths. A Pages deployment from main publishes the dashboard. The reply includes the commit link or identifies changes still waiting to sync. See the [project instructions](AGENTS.md).
 
 ## Reliability features
 
@@ -218,12 +214,12 @@ For each prompt that changes project files, the coding assistant reviews the cha
 
 - Results come from backtests on free daily data. The bot has only a short record of live paper trading.
 - Returns come mostly from market exposure, not from stock-picking skill.
-- SKHY has too little history for the 200-day filter and is skipped until it has 201 daily bars.
-- Scheduling and the keep-awake feature are written for Windows.
+- In this archive SKHY lacks the 201 bars required for signals and 253 for the configured rank.
+- The Windows keep-awake feature is platform-specific. On other systems, schedule the daily pass with your own task runner.
 - Paper fills are more forgiving than real markets.
 
 ## Built with
 
 Python · [alpaca-py](https://github.com/alpacahq/alpaca-py) · [yfinance](https://github.com/ranaroussi/yfinance) · pandas · python-dotenv
 
-Developed with the help of an AI coding assistant (Claude Code).
+Developed with assistance from Claude Code and Codex.

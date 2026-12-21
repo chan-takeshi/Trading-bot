@@ -4,16 +4,16 @@ permissions:
   contents: read
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: "24"
       - run: python -m pip install -r requirements.txt
@@ -21,3 +21,12 @@ jobs:
       - run: |
           if compgen -G 'tests/*.test.cjs' > /dev/null; then node --test tests/*.test.cjs; fi
           if test -f research/compare.cjs; then node research/compare.cjs --check; fi
+      - name: Test static site at desktop and mobile widths
+        run: |
+          npm install --no-save --package-lock=false --ignore-scripts playwright@1.56.1
+          google-chrome --version
+          python -m http.server 4173 --bind 127.0.0.1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --retry 5 --retry-connrefused --silent --fail http://127.0.0.1:4173/docs/ > /dev/null
+          node tests/browser.cjs
