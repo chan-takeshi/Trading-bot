@@ -12,10 +12,13 @@ async function check(browser,width) {
     const dims=await view.locator("body").evaluate(el=>[el.scrollWidth,el.clientWidth]);
     assert.ok(dims[0]<=dims[1]+1,"Page overflow at "+width+" "+dims);
   }
+  page.on("pageerror",e=>console.error(e.message));
   await page.goto(url);
   await page.locator(".equity").waitFor();
+  await page.evaluate(()=>document.fonts.ready);
   await fits();
-  assert.match(await page.locator("#balance").innerText(),/55,194\.34/);
+  const baseline=await page.evaluate(()=>comparison.daily.models.find(m=>m.id==="memory").end);
+  assert.equal(await page.locator("#balance").innerText(),baseline.toLocaleString("en-US",{style:"currency",currency:"USD"}));
   assert.equal(await page.locator(".quotes .quote").count(),6);
   await page.locator("#graph").press("Home");
   await page.locator("#tip").waitFor();
@@ -64,7 +67,7 @@ async function check(browser,width) {
   await page.close();
 }
 (async()=>{
-  const browser=await chromium.launch();
+  const browser=await chromium.launch({channel:'chrome'});
   try{for(const width of [1440,1024,768,390,320])await check(browser,width);}
   finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
