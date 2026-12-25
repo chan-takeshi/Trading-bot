@@ -1,312 +1,287 @@
-
 "use strict";
-const $=q=>document.querySelector(q), main=$("#main");
-const cash=(n,d=2)=>n.toLocaleString("en-US",{style:"currency",currency:"USD",minimumFractionDigits:d,maximumFractionDigits:d});
-const pct=n=>(n>0?"+":"")+n.toFixed(2)+"%";
-const tone=n=>n<0?"negative":n>0?"positive":"";
-const date=(s,opts={day:"numeric",month:"short",year:"numeric"})=>new Date(s+"T12:00Z").toLocaleDateString("en-GB",{...opts,timeZone:"UTC"});
-const esc=s=>String(s).replace(/[<>&"']/g,c=>({"<":"&lt;",">":"&gt;","&":"&amp;",'"':"&quot;","'":"&#39;"}[c]));
-const repo="https://github.com/chan-takeshi/Trading-bot";
-const icon=d=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
-const options=(pairs,current)=>pairs.map(([k,v])=>`<option value="${k}"${current===k?" selected":""}>${esc(v)}</option>`).join("");
-let chosen="memory", period="daily", range="All", showRef=true, cleanup=()=>{};
-let query="", group="All", filter="", family="All", sort="default";
-let pins=["SPY","QQQ","AAPL","MSFT","GLD","JPM"];
-try{
-  const list=JSON.parse(localStorage.getItem("signal-lab.pins"));
-  if(Array.isArray(list))pins=[...new Set(list)].filter(s=>typeof s==="string"&&Object.hasOwn(watchPrices,s));
-}catch{}
-const study=()=>comparison[period], model=id=>study().models.find(m=>id===m.id);
-const heading=(h,sub,controls="")=>`<div class="heading"><div><h1>${h}</h1><p>${sub}</p></div>${controls}</div>`;
-function intro(h){
-  const {dates}=study();
-  return heading(h,`${period==="daily"?"Daily closes":"Weekly bars by start date"} &nbsp; · &nbsp; ${date(dates[0])} – ${date(dates.at(-1))}`,
-    `<div class="actions"><label>${icon("M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM7 3v4m10-4v4M3 10h18")}<select id="period" aria-label="Study frequency">${options([["daily","Daily replay"],["weekly","Weekly study"]],period)}</select></label><button class="primary btn" id="export">${icon("M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4")}Export CSV</button></div>`);
+
+const repository = "https://github.com/chan-takeshi/SKHY-trading-bot";
+const study = [
+  { weight: 0, annual: 9.8, drawdown: -13 },
+  { weight: 25, annual: 11.4, drawdown: -17 },
+  { weight: 50, annual: 12.8, drawdown: -22 },
+  { weight: 75, annual: 14.1, drawdown: -28 },
+  { weight: 100, annual: 15.2, drawdown: -34 }
+];
+const replays = {
+  on: { annual: "13.6%", drawdown: "−26.6%", equity: "$156,999" },
+  off: { annual: "12.9%", drawdown: "−27.8%", equity: "$148,697" }
+};
+const watchlist = {
+  "US indices": "SPY QQQ IWM DIA MDY",
+  "US sectors": "XLK XLF XLE XLV XLI XLY XLP XLU XLB XLRE XLC",
+  "Industry and property": "SMH IBB VNQ",
+  "International equities": "EFA EEM EWJ FXI",
+  "Bonds": "TLT IEF HYG LQD",
+  "Commodities": "GLD SLV USO",
+  "Single stocks": "SKHY AAPL AXP BA CAT CSCO CVX DIS GE GS HD IBM INTC JNJ JPM KO MCD MMM MRK MSFT NKE PFE PG RTX TRV UNH V VZ WMT XOM"
+};
+const pages = {
+  overview: ["Overview", "Strategy overview", "Performance and allocation for the daily paper-trading system."],
+  backtests: ["Backtests", "Backtest results", "Compare two historical replays of the same trading rules."],
+  strategy: ["Strategy", "Strategy rules", "How the bot ranks candidates, sizes entries and exits positions."],
+  watchlist: ["Watchlist", "Symbol watchlist", "Explore the 60 symbols configured for the daily ranking pass."]
+};
+const icons = {
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1.3"/><rect x="14" y="3" width="7" height="7" rx="1.3"/><rect x="3" y="14" width="7" height="7" rx="1.3"/><rect x="14" y="14" width="7" height="7" rx="1.3"/>',
+  chart: '<path d="M3 4v16h18M6 15l4-5 4 3 6-8"/>',
+  sliders: '<path d="M3 7h5m6 0h7M3 17h9m6 0h3"/><circle cx="11" cy="7" r="3"/><circle cx="15" cy="17" r="3"/>',
+  list: '<path d="M9 5h12M9 12h12M9 19h12"/><circle cx="4" cy="5" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="19" r="1"/>',
+  terminal: '<path d="m5 7 5 5-5 5m8 1h6"/>',
+  panel: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/>',
+  github: '<path d="M9 20c-4 1-4-2-6-2m13 4v-3.6c0-1-.3-1.7-.8-2.2 2.7-.3 5.6-1.3 5.6-6.1a4.8 4.8 0 0 0-1.3-3.3c.2-.8.5-2.1-.1-3.5 0 0-1.1-.3-3.6 1.3a12.7 12.7 0 0 0-6.6 0C6.6 3 5.5 3.3 5.5 3.3c-.6 1.4-.3 2.7-.1 3.5a4.8 4.8 0 0 0-1.3 3.3c0 4.8 2.9 5.8 5.6 6.1-.5.5-.8 1.1-.8 2.2V22"/>',
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/>',
+  wave: '<path d="M2 13h4l3-8 5 14 3-8h5"/>',
+  rise: '<path d="m3 16 6-6 4 4 8-9m-6 0h6v6"/>',
+  fall: '<path d="m3 8 6 6 4-4 8 9m-6 0h6v-6"/>',
+  wallet: '<path d="M4 8V6l12-3v5"/><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M21 12h-6v5h6"/><circle cx="17.5" cy="14.5" r=".5"/>',
+  search: '<circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 5 5"/>'
+};
+function icon(name) {
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + icons[name] + '</svg>';
 }
-function download(){
-  const {models,dates,split}=study();
-  const rows=[["Strategy","Family","Frequency","Start","Split","Last bar","Start USD","End USD","Return %","Drawdown %","Volatility %","Sharpe","Fills","Avg exposure %","Early %","Late %","Double cost %"],
-    ...models.map(m=>[m.name,m.family,period,dates[0],dates[split],dates.at(-1),comparison.capital,m.end,m.total,m.drawdown,m.volatility,m.sharpe,m.fills,m.exposure,m.early.total,m.late.total,m.stress.total])];
-  const a=document.createElement("a");
-  a.href=URL.createObjectURL(new Blob([rows.map(row=>row.join(",")).join("\r\n")],{type:"text/csv;charset=utf-8"}));
-  a.download=`signal-lab-${period}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+document.querySelectorAll("[data-icon]").forEach(el => { el.innerHTML = icon(el.dataset.icon); });
+document.querySelectorAll("[data-route]").forEach(el => el.setAttribute("aria-label", pages[el.dataset.route][0]));
+const main = document.getElementById("main-content");
+let memory = "on";
+let measure = "annual";
+let allocation = 2;
+let observer;
+const pct = n => (n < 0 ? "−" : "") + Math.abs(n) + "%";
+
+function header(route) {
+  const period = route === "overview" || route === "backtests"
+    ? '<span class="period"><i data-icon>' + icon("calendar") + '</i>Nov 2017 – Nov 2026</span>' : "";
+  return '<section class="page-head"><div><h1>' + pages[route][1] + '</h1><p class="head-sub">' +
+    pages[route][2] + '</p></div>' + period + '</section>';
 }
-function numbers(pairs){
-  return pairs.map(([k,v,c=""])=>`<div><dt>${k}</dt><dd class="${c}">${v}</dd></div>`).join("");
+function metrics() {
+  const run = replays[memory];
+  return '<div class="metric-grid">' + [
+    ["Annualized return", "+" + run.annual, "Compounded per year", "rise"],
+    ["Max drawdown", run.drawdown, "Largest peak-to-trough drop", "fall"],
+    ["Final equity", run.equity, "From $50,000 starting capital", "wallet"]
+  ].map(([label, value, detail, glyph]) => '<article class="metric"><div class="metric-top"><span>' +
+    label + '</span><span class="glyph"><i>' + icon(glyph) + '</i></span></div><strong>' +
+    value + '</strong><small>' + detail + '</small></article>').join("") + '</div>';
 }
-function draw(){
-  const m=model(chosen), ref=model(chosen==="spy"?"memory":"spy"), {dates}=study();
-  const months=range==="All"?0:parseInt(range)*(range.endsWith("Y")?12:1);
-  const cut=new Date(dates.at(-1)+"T00:00Z");
-  cut.setUTCMonth(cut.getUTCMonth()-months);
-  const start=months?dates.findIndex(d=>d>=cut.toISOString().slice(0,10)):0;
-  const base=start?m.curve[start-1]:comparison.capital, b=start?ref.curve[start-1]:comparison.capital;
-  const data=[base,...m.curve.slice(start)], other=[base,...ref.curve.slice(start).map(n=>n*base/b)];
-  const times=[dates[Math.max(0,start-1)],...dates.slice(start)];
-  let peak=base,worst=0;
-  for(const v of data){peak=Math.max(peak,v);worst=Math.min(worst,(v/peak-1)*100);}
-  const diff=data.at(-1)-base;
-  $("#balance").textContent=cash(m.end);
-  $("#change").className="tag "+tone(diff);
-  $("#change").textContent=pct(100*diff/base);
-  $("#benchmark").innerHTML=`<i></i>${ref.name} <b>${pct((other.at(-1)/base-1)*100)}</b>`;
-  $("#stats").innerHTML=numbers([["Starting value",cash(base,0)],["Net change",(diff>0?"+":"")+cash(diff),tone(diff)],["Max drawdown",pct(worst)],["Exposure (full)",m.exposure.toFixed(1)+"%"]]);
-  const box=$("#graph"),svg=$("#plot"),tip=$("#tip");
-  const w=box.clientWidth,h=box.clientHeight;
-  if(!w||!h)return;
-  const right=w-49, bottom=h-30;
-  const vals=showRef?[...data,...other]:data;
-  const min=Math.min(...vals),max=Math.max(...vals);
-  const rough=Math.max(1,(max-min)/4), mag=10**Math.floor(Math.log10(rough));
-  const step=mag*([1,1.5,2,2.5,3,4,5,6,8,10].find(f=>f*mag>=rough)||10);
-  const lo=Math.floor(min/step-.08)*step,hi=Math.ceil(max/step+.08)*step;
-  const x=i=>4+i*(right-4)/(data.length-1),y=v=>14+(hi-v)/(hi-lo)*(bottom-14);
-  const path=series=>series.map((v,i)=>(i?"L":"M")+x(i).toFixed(2)+" "+y(v).toFixed(2)).join("");
-  let grid="";
-  for(let v=lo;v<=hi+.01;v+=step)grid+=`<path stroke="#e1e7f0" stroke-dasharray="3 4" d="M4 ${y(v)}H${right}"/><text x="${w-1}" text-anchor="end" y="${y(v)+4}">$${Number((v/1000).toFixed(2))}k</text>`;
-  const ticks=w<460?4:7;
-  for(let k=0;k<ticks;k++){
-    const i=Math.round((data.length-1)*k/(ticks-1));
-    const opts=months&&months<=3?{month:"short",day:"numeric"}:{month:"short",year:"2-digit"};
-    grid+=`<text x="${x(i)}" y="${h-5}" text-anchor="${k===0?"start":k===ticks-1?"end":"middle"}">${date(times[i],opts)}</text>`;
-  }
-  svg.setAttribute("viewBox",`0 0 ${w} ${h}`);
-  svg.innerHTML=`<defs><linearGradient id="wash" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#225fff" stop-opacity=".23"/><stop offset="1" stop-color="#225fff" stop-opacity=".012"/></linearGradient></defs>${grid}
-    <path fill="url(#wash)" d="${path(data)}L${right} ${bottom}H4Z"/>
-    ${showRef?`<path class="reference" d="${path(other)}" fill="none" stroke="#8496b4" stroke-width="1.8" stroke-dasharray="5 4"/>`:""}
-    <path class="equity" d="${path(data)}" stroke="#225ffc" fill="none" stroke-width="2.5" stroke-linejoin="round"/>
-    <circle cx="${right}" cy="${y(data.at(-1))}" r="5" fill="#225ffc" stroke="white" stroke-width="2"/>
-    <g id="marker" visibility="hidden"><path stroke="#8396b6" stroke-dasharray="3 3" d="M0 14V${bottom}"/><circle r="5" fill="#225ffc" stroke="white" stroke-width="2"/></g>`;
-  const marker=$("#marker");let current=data.length-1;
-  function inspect(i){
-    current=Math.max(0,Math.min(i,data.length-1));
-    const pos=x(current);
-    marker.setAttribute("visibility","visible");marker.setAttribute("transform",`translate(${pos},0)`);
-    marker.querySelector("circle").setAttribute("cy",y(data[current]));
-    tip.hidden=false;
-    tip.innerHTML=`<b>${date(times[current])}${!current&&!start?" · Open":""}</b><span>${m.name} <strong>${cash(data[current])}</strong></span>${showRef?`<span>${ref.name} <strong>${cash(other[current])}</strong></span>`:""}`;
-    tip.style.left=Math.max(0,Math.min(w-tip.offsetWidth,pos>w/2?pos-tip.offsetWidth-12:pos+12))+"px";
-    box.setAttribute("aria-valuenow",current);box.setAttribute("aria-valuetext",tip.innerText);
-  }
-  const hide=()=>{marker.setAttribute("visibility","hidden");tip.hidden=true;};
-  hide();
-  box.setAttribute("aria-valuemax",current);box.setAttribute("aria-valuenow",current);
-  box.setAttribute("aria-valuetext",`${date(times.at(-1))} ${cash(data.at(-1))}`);
-  box.onpointermove=box.onpointerdown=e=>inspect(Math.round((e.clientX-box.getBoundingClientRect().left-4)/(right-4)*(data.length-1)));
-  box.onpointerleave=box.onblur=hide;box.onfocus=()=>inspect(current);
-  box.onkeydown=e=>{
-    const moves={ArrowLeft:current-1,ArrowRight:current+1,Home:0,End:data.length-1};
-    if(Object.hasOwn(moves,e.key)){e.preventDefault();inspect(moves[e.key]);}
-    if(e.key==="Escape")hide();
-  };
+function overview() {
+  return '<article class="hero"><canvas id="terrain" aria-hidden="true"></canvas><div class="hero-copy">' +
+    '<div class="eyebrow"><i>' + icon("wave") + '</i>Daily strategy</div><h2><a href="#watchlist/SPY" aria-label="Open SPY instrument profile">SPY Core</a></h2>' +
+    '<p>A long-term SPY holding paired with systematic dip entries in the strongest half of the watchlist.</p>' +
+    '<div class="tags"><span>50% SPY target</span><span>Memory ' + memory + '</span><a class="profile-shortcut" href="#watchlist/SPY">SPY profile</a></div></div></article>' +
+    metrics() + '<div class="overview-grid"><section class="card"><div class="card-head"><div><h2>Allocation study</h2>' +
+    '<p class="sub">2016–2026 backtest by SPY weight</p></div><div class="seg" aria-label="Chart metric">' +
+    '<button data-measure="annual">Return</button><button data-measure="drawdown">Drawdown</button></div></div>' +
+    '<div class="study-reading" aria-live="polite"><b id="reading"></b><span id="reading-label"></span></div>' +
+    '<svg class="plot" role="group" aria-label="Historical results by SPY allocation" id="plot"></svg>' +
+    '<p class="chart-foot">SPY share of portfolio</p></section><section class="card"><h2>Capital allocation</h2>' +
+    '<p class="sub" id="mix-caption"></p><div class="ring-row"><div class="ring" id="ring"><div><b id="ring-label"></b><small>SPY core</small></div></div></div>' +
+    '<div class="legend-row"><span>SPY core</span><b id="core-weight"></b></div><div class="legend-row"><span>Active strategy</span><b id="active-weight"></b></div>' +
+    '</section></div>';
 }
 
-function quote(s,compact=false){
-  const p=instrumentProfiles[s],prices=watchPrices[s],latest=prices.at(-1);
-  const change=(latest/prices[0]-1)*100,low=Math.min(...prices),spread=Math.max(...prices)-low||1;
-  const pts=prices.map((v,i)=>`${(i*78/(prices.length-1)).toFixed(1)},${(28-24*(v-low)/spread).toFixed(1)}`).join(" ");
-  const short={SPY:"S&P 500 ETF",QQQ:"Nasdaq-100",GLD:"SPDR Gold",JPM:"JPMorgan",IWM:"Russell 2000"};
-  const pin=`<button data-pin="${s}" aria-label="${pins.includes(s)?"Unpin":"Pin"} ${s}" aria-pressed="${pins.includes(s)}">${icon("m12 2 3.1 6.3 7 1-5 4.9 1.2 6.9-6.3-3.3-6.3 3.3 1.2-6.9-5-4.9 7-1z")}</button>`;
-  return `<div class="instrument">${compact?"":pin}<a href="#watchlist/${s}" class="quote">
-    <span class="asset"><b>${s}</b><small>${esc(compact?(short[s]||p.name):p.name)}</small></span>
-    ${compact?"":`<span class="kind">${p.kind}</span>`}
-    <svg class="spark ${tone(change)}" viewBox="0 0 78 32" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" points="${pts}"/></svg>
-    <span class="prices"><b>${cash(latest)}</b><small class="${tone(change)}">${pct(change)}</small></span></a></div>`;
-}
-function results(rows,compact=false){
-  const headings=compact?["Strategy","Return","Max drawdown","Sharpe","Double cost"]:["Strategy","Return","Max drawdown","Sharpe","Fills","Early","Late","Double cost"];
-  return `<div class="scroller"><table class="${compact?"compact":""}"><thead><tr>${headings.map(k=>`<th scope="col">${k}</th>`).join("")}<th aria-label="Details"></th></tr></thead><tbody>${rows.map(m=>`<tr data-model="${m.id}">
-    <th scope="row"><button class="model-name">${m.name}</button><small>${m.family}</small></th><td class="${tone(m.total)}">${pct(m.total)}</td><td>${pct(m.drawdown)}</td><td>${m.sharpe?.toFixed(2)??"—"}</td>
-    ${compact?"":`<td>${m.fills}</td><td>${pct(m.early.total)}</td><td>${pct(m.late.total)}</td>`}
-    <td>${pct(m.stress.total)}</td><td>${icon("m9 6 6 6-6 6")}</td></tr>`).join("")}</tbody></table></div>`;
-}
-function details(id){
-  const m=model(id), d=$("#details");
-  d.innerHTML=`<div class="row"><span>${m.family} · ${period==="daily"?"Daily replay":"Weekly study"}</span><button aria-label="Close" id="close">×</button></div><h2>${m.name}</h2><p>${m.rule}</p>
-  <dl>${numbers([["Total return",pct(m.total)],["Max drawdown",pct(m.drawdown)],["Ending value",cash(m.end)],["Fills",m.fills],["Annual volatility",m.volatility.toFixed(2)+"%"],["Sharpe ratio",m.sharpe?.toFixed(2)??"—"],["Early return",pct(m.early.total)],["Late return",pct(m.late.total)],["Double cost",pct(m.stress.total)],["Avg. exposure",m.exposure.toFixed(1)+"%"]])}</dl>
-  <p class="note">Later period starts ${date(study().dates[study().split])}. ${id==="memory"?`${m.skipped} entries blocked by memory.`:""}</p><button class="btn primary" id="load-model">View on chart</button>`;
-  $("#close").onclick=()=>d.close();
-  $("#load-model").onclick=()=>{d.close();chosen=id;range="All";showRef=true;if(location.hash==="#overview")render();else location.hash="overview";};
-  d.showModal();
-}
-function overview(){
-  const ranges=period==="daily"?["1M","3M","6M","All"]:["1Y","3Y","5Y","All"];
-  const featured=[...new Set([chosen,"memory","raw","spy","active","balanced"])].slice(0,5);
-  main.innerHTML=intro("Portfolio overview")+`
-  <div class="layout">
-    <section class="panel performance">
-      <div class="row top"><span>Portfolio value</span><div class="ranges" aria-label="Chart range" role="group">${ranges.map(r=>`<button data-range="${r}" aria-pressed="${r===range}">${r}</button>`).join("")}</div></div>
-      <div class="amount"><strong id="balance"></strong><span id="change"></span></div>
-      <div class="legend"><label><i></i><select id="picker" aria-label="Chart strategy">${options(study().models.map(m=>[m.id,m.name]),chosen)}</select></label>
-      <button id="benchmark" aria-pressed="${showRef}" title="Toggle comparison"></button></div>
-      <div id="graph" role="slider" tabindex="0" aria-valuemin="0" aria-label="Portfolio value. Use left and right keys to inspect values."><svg id="plot" aria-hidden="true"></svg><div id="tip" hidden></div></div>
-      <dl id="stats"></dl>
-    </section>
-    <aside class="panel focus-list">
-      <div class="row"><h2>Watchlist</h2><a href="#watchlist">View all</a></div>
-      <div class="row light"><span>Symbol</span><span>Last close / 1M</span></div>
-      <div class="quotes">${pins.slice(0,6).map(s=>quote(s,true)).join("")||'<p>Pin symbols from the <a href="#watchlist">full watchlist</a> to see them here.</p>'}</div>
-      <p class="note">Prices as of 7 Dec 2026</p>
-    </aside>
-  </div>
-  <section class="panel compare"><div class="row section-head"><h2>Strategy comparison</h2><a href="#backtests">View all 28</a></div>
-    ${results(featured.map(model),true)}
-    <p class="context">${period==="daily"?"Daily results start at $50,000 and include 0.05% per fill.":"Weekly rules use different indicator periods. Dates mark the first session of each week."} Double cost uses 0.10% per fill. <a href="#strategy">How it works</a></p></section>
-  <dialog id="details" aria-label="Strategy details"></dialog>`;
-  const picker=$("#picker"), measure=document.createElement("span");
-  measure.textContent=picker.selectedOptions[0].text;measure.className="measure";
-  picker.parentNode.append(measure);picker.style.width=(Math.ceil(measure.getBoundingClientRect().width)+32)+"px";measure.remove();
-  picker.onchange=()=>{chosen=picker.value;cleanup();overview();$("#picker").focus({preventScroll:true});};
-  $("#benchmark").onclick=e=>{showRef=!showRef;e.currentTarget.setAttribute("aria-pressed",showRef);draw();};
-  const buttons=document.querySelectorAll(".ranges button");
-  buttons.forEach(btn=>btn.onclick=()=>{range=btn.dataset.range;buttons.forEach(b=>b.setAttribute("aria-pressed",btn===b));draw();});
-  const observer=new ResizeObserver(()=>{if($("#graph"))draw();});
-  observer.observe($("#graph"));cleanup=()=>observer.disconnect();draw();
-}
-function search(placeholder,value){
-  return `<label class="search">${icon("M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6")}<input id="find" type="search" placeholder="${placeholder}" aria-label="${placeholder}" value="${esc(value)}"></label>`;
-}
-function backtests(){
-  const {dates,split,models}=study();
-  const families=["All",...new Set(models.map(m=>m.family))];
-  main.innerHTML=intro("Backtests")+`<section class="panel compare">
-    <div class="filters">${search("Find a strategy",filter)}
-    <select id="family" aria-label="Strategy family">${options(families.map(f=>[f,f==="All"?"All families":f]),family)}</select>
-    <select id="sort" aria-label="Sort results">${options(Object.entries({default:"Default order",total:"Highest return",drawdown:"Smallest drawdown",sharpe:"Highest Sharpe",late:"Highest late return",stress:"Highest double-cost return"}),sort)}</select></div>
-    <p class="context" id="count" aria-live="polite"></p><div id="matrix"></div>
-    <p class="context">Early and late returns split at ${date(dates[split])}, carrying holdings forward. Double cost uses 0.10% per fill. Select a model for its rules and chart. <a href="#strategy">Methodology</a></p>
-  </section><dialog id="details" aria-label="Strategy details"></dialog>`;
-  function update(){
-    const rows=models.filter(m=>(family==="All"||family===m.family)&&`${m.name} ${m.family} ${m.rule}`.toLowerCase().includes(filter.trim().toLowerCase()));
-    const metric=m=>m[sort]?.total??m[sort]??-Infinity;
-    if(sort!=="default")rows.sort((a,b)=>metric(b)-metric(a));
-    $("#matrix").innerHTML=rows.length?results(rows):'<p class="context">No matches. Try another filter.</p>';
-    $("#count").textContent=`${rows.length} of 28 models · $50,000 start · 0.05% per fill · Later period from ${date(dates[split])}`;
+// An illustrative terrain surface for the strategy cover. It encodes no price data.
+function drawTerrain() {
+  const canvas = document.getElementById("terrain");
+  const width = canvas.clientWidth, height = canvas.clientHeight;
+  const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.round(width * pixelRatio);
+  canvas.height = Math.round(height * pixelRatio);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  ctx.scale(pixelRatio, pixelRatio);
+  const artWidth = Math.max(width * .63, 300), left = width - artWidth;
+  ctx.save(); ctx.beginPath(); ctx.rect(left, 0, artWidth, height); ctx.clip();
+  for (let x = left; x < width; x += 15) {
+    for (let y = 10; y < height; y += 15) {
+      ctx.fillStyle = "rgba(172,200,138,.21)"; ctx.fillRect(x, y, 1.1, 1.1);
+    }
   }
-  $("#find").oninput=e=>{filter=e.target.value;update();};
-  $("#sort").onchange=e=>{sort=e.target.value;update();};
-  $("#family").onchange=e=>{family=e.target.value;update();};
-  update();
-}
-function watchlist(){
-  main.innerHTML=heading("Watchlist","60 symbols · 7 Dec 2026 close · One-month price change")+`
-    <section class="panel catalogue"><div class="filters">${search("Search by ticker or name",query)}
-      <select id="group" aria-label="Filter instruments">${options(["All","Pinned","Stocks","Funds"].map(k=>[k,k==="All"?"All instruments":k]),group)}</select></div>
-      <p class="context" id="count" aria-live="polite"></p><div id="instruments"></div></section>`;
-  function update(){
-    const symbols=Object.keys(instrumentProfiles).filter(s=>{
-      const p=instrumentProfiles[s],stock=["Stock","Depositary receipt"].includes(p.kind);
-      return (group==="All"||(group==="Pinned"?pins.includes(s):(group==="Stocks")===stock))&&`${s} ${p.name} ${p.focus}`.toLowerCase().includes(query.trim().toLowerCase());
-    });
-    if(group==="Pinned")symbols.sort((a,b)=>pins.indexOf(a)-pins.indexOf(b));
-    $("#instruments").innerHTML=symbols.map(s=>quote(s)).join("")||'<p class="context">No matching instruments. Try another filter.</p>';
-    $("#count").textContent=`${symbols.length} instruments · Your first six stars appear on Overview.`;
+  function point(u,v) {
+    const crest = .39 + .13 * Math.sin(u * 6.1 - 1.4) + .10 * Math.sin(u * 11);
+    const amp = .35 + .39 * Math.exp(-Math.pow((u-.62)/.21, 2)) + .15 * Math.cos(u * 8.4);
+    const peak = amp * Math.exp(-Math.pow((v-crest)/.22, 2));
+    const second = .31 * Math.exp(-Math.pow((v-.75+.09*Math.sin(u*7))/.14,2)) * (.55+.4*Math.sin(u*9));
+    const z = peak + second;
+    return [left + artWidth * (-.22 + 1.35*u + .32*v), height * (.39+.8*v-.17*u-1.02*z), z];
   }
-  $("#find").oninput=e=>{query=e.target.value;update();};
-  $("#group").onchange=e=>{group=e.target.value;update();};
-  $("#instruments").onclick=e=>{
-    const btn=e.target.closest("[data-pin]");if(!btn)return;
-    const s=btn.dataset.pin;
-    if(pins.includes(s))pins=pins.filter(p=>p!==s);else pins.unshift(s);
-    update();
-    try{localStorage.setItem("signal-lab.pins",JSON.stringify(pins));}catch{$("#count").textContent="Pinned in this tab only. Browser storage is unavailable.";}
-    ($(`[data-pin="${s}"]`)||$("#group")).focus({preventScroll:true});
-  };
-  update();
+  // Paint strips from back to front so their nearer slopes hide the rear mesh.
+  let back;
+  const columns = 92, rows = 48;
+  for (let row=0; row<=rows; row++) {
+    const v = row / rows;
+    const front = Array.from({length:columns+1}, (_,col) => point(col/columns,v));
+    if (back) {
+      ctx.beginPath(); back.forEach(([x,y],i) => i ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
+      for (let i=columns;i>=0;i--) ctx.lineTo(front[i][0],front[i][1]);
+      ctx.closePath(); ctx.fillStyle="#1c2b1a";ctx.fill();
+      for(let i=0;i<=columns;i+=2){
+        ctx.beginPath();ctx.moveTo(back[i][0],back[i][1]);ctx.lineTo(front[i][0],front[i][1]);
+        ctx.strokeStyle="rgba(173,218,117,"+(.19+.48*front[i][2])+")";ctx.lineWidth=.7;ctx.stroke();
+      }
+    }
+    for(let i=1;i<=columns;i++){
+      const z=front[i][2], a=.35+.5*Math.min(1,z*1.5);
+      ctx.strokeStyle="rgba("+Math.round(113+112*z)+","+Math.round(161+85*z)+","+Math.round(78+63*z)+","+a+")";
+      ctx.lineWidth=.72+z*.65;ctx.beginPath();ctx.moveTo(front[i-1][0],front[i-1][1]);ctx.lineTo(front[i][0],front[i][1]);ctx.stroke();
+    }
+    back=front;
+  }
+  ctx.restore();
 }
 
-let loading;
-function loadCharts(){
-  const script=src=>new Promise((ok,fail)=>{
-    const node=document.createElement("script");
-    node.src=src;node.onload=ok;node.onerror=fail;document.head.append(node);
-  });
-  if(!loading)loading=(async()=>{
-    if(typeof instrumentBars==="undefined")await script("instrument-bars.js");
-    if(typeof instrumentChart==="undefined")await script("instrument-chart.js?v=5");
-  })().catch(error=>{loading=null;throw error;});
-  return loading;
+function drawStudy() {
+  const selected = study[allocation], isReturn = measure === "annual";
+  document.querySelectorAll("[data-measure]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.measure === measure)));
+  document.getElementById("reading").textContent = (isReturn ? "+" : "") + pct(selected[measure]);
+  document.getElementById("reading-label").textContent = (isReturn ? "annualized return" : "max drawdown") + " at " + selected.weight + "% SPY";
+  document.getElementById("mix-caption").textContent = allocation === 2 ? "Configured portfolio target" : "Selected historical test mix";
+  for (const id of ["ring-label","core-weight"]) document.getElementById(id).textContent = selected.weight + "%";
+  document.getElementById("active-weight").textContent = (100-selected.weight) + "%";
+  const ring = document.getElementById("ring");
+  const weight = selected.weight;
+  ring.style.background = weight === 0 ? "#839f96" : weight === 100 ? "var(--lime)" :
+    "conic-gradient(var(--lime) 0% "+(weight-.5)+"%,var(--panel) "+(weight-.5)+"% "+weight+"%,#839f96 "+weight+"% 99.5%,var(--panel) 99.5%)";
+  const plot = document.getElementById("plot");
+  const w = Math.max(200, plot.clientWidth), h = plot.clientHeight;
+  const x0 = 39, x1 = w-22, y0 = 13, y1 = h-27;
+  const min = isReturn ? 8 : -40, max = isReturn ? 16 : 0;
+  const x = i => x0 + (x1-x0)*i/(study.length-1);
+  const y = val => y1 - (val-min)*(y1-y0)/(max-min);
+  const ticks = isReturn ? [8,10,12,14,16] : [-40,-30,-20,-10,0];
+  const color = isReturn ? "#c3f879" : "#efb584";
+  const path = study.map((v,i)=>(i ? "L" : "M")+x(i)+" "+y(v[measure])).join(" ");
+  plot.setAttribute("viewBox","0 0 "+w+" "+h);
+  const focusedPoint = plot.contains(document.activeElement) ? document.activeElement.dataset.point : undefined;
+  plot.innerHTML = '<defs><linearGradient id="shade" x1="0%" y1="0%" x2="0%" y2="100%">' +
+    '<stop offset="0%" stop-color="'+color+'" stop-opacity=".24"/><stop offset="100%" stop-color="'+color+'" stop-opacity=".02"/></linearGradient></defs>' +
+    ticks.map(t=>'<line x1="'+x0+'" x2="'+x1+'" y1="'+y(t)+'" y2="'+y(t)+'" stroke="#353a31" stroke-dasharray="3 5"/><text x="'+(x0-8)+'" y="'+(y(t)+4)+'" text-anchor="end">'+pct(t)+'</text>').join("") +
+    '<path d="'+path+' L'+x1+' '+y1+' L'+x0+' '+y1+' Z" fill="url(#shade)"/><path d="'+path+'" fill="none" stroke="'+color+'" stroke-width="2.5" stroke-linejoin="round"/>' +
+    '<line x1="'+x(allocation)+'" x2="'+x(allocation)+'" y1="'+y0+'" y2="'+y1+'" stroke="'+color+'" opacity=".55" stroke-dasharray="3 4"/>' +
+    study.map((v,i)=>'<g class="hit" role="button" tabindex="0" data-point="'+i+'" aria-label="'+v.weight+'% SPY, '+pct(v[measure])+'" aria-pressed="'+(i===allocation)+'"><title>'+v.weight+'% SPY · '+pct(v[measure])+'</title>' +
+      '<rect x="'+(x(i)-Math.min(23,(x1-x0)/9))+'" width="'+Math.min(46,(x1-x0)/4.5)+'" y="0" height="'+h+'" fill="transparent"/>' +
+      (i===allocation ? '<circle cx="'+x(i)+'" cy="'+y(v[measure])+'" r="10" fill="'+color+'" opacity=".15"/>' : "") +
+      '<circle class="outer-dot" cx="'+x(i)+'" cy="'+y(v[measure])+'" r="'+(i===allocation?4.8:3.2)+'" fill="'+(i===allocation?color:"#1c2519")+'" stroke="'+color+'" stroke-width="1.6"/>' +
+      '<text x="'+x(i)+'" y="'+(h-5)+'" text-anchor="middle">'+v.weight+'%</text></g>').join("");
+  if (focusedPoint !== undefined) plot.querySelector('[data-point="'+focusedPoint+'"]').focus({preventScroll:true});
 }
-function instrument(s){
-  const p=instrumentProfiles[s];
-  main.innerHTML='<a class="trail" href="#watchlist">All instruments</a>'+
-    heading(`${s} <span>${cash(watchPrices[s].at(-1))}</span>`,`${esc(p.name)} · ${p.kind} · 7 Dec 2026`)+`
-    <section class="panel" id="candles">Loading price history…</section>
-    <div class="layout profile"><article class="panel prose"><h2>About ${s}</h2><p>${esc(p.about)}</p><h3>What moves the price</h3><p>${esc(p.drivers)}</p>
-    <h3>Role in the strategy</h3><p>${esc(p.role)}</p>
-    <a href="${esc(p.reference)}" target="_blank" rel="noopener noreferrer">Instrument reference</a></article>
-    <section class="panel news"><div class="row"><h2>News</h2><button id="news-refresh" class="btn">Refresh</button></div>
-    <p id="news-status" class="note" role="status"></p><ul id="news-list"></ul></section></div>`;
-  const target=$("#candles");let dispose;
-  loadCharts().then(()=>{if(target.isConnected)dispose=instrumentChart.mount(target,s);}).catch(()=>{
-    target.textContent="Price history could not load. ";const retry=document.createElement("button");retry.textContent="Try again";retry.onclick=render;target.append(retry);
-  });
-  $("#news-refresh").onclick=()=>instrumentNews.load(s,true);instrumentNews.load(s);
-  cleanup=()=>{instrumentNews.stop();dispose?.();};
+
+function backtests() {
+  return '<div class="card card-head" style="margin-bottom:14px"><div><h2>Trade memory</h2><p class="sub">Switch the filter used in the historical replay.</p></div>' +
+    '<div class="seg" aria-label="Trade memory"><button data-memory="on" aria-pressed="'+(memory==="on")+'">Memory on</button><button data-memory="off" aria-pressed="'+(memory==="off")+'">Memory off</button></div></div>' +
+    metrics() + '<div class="stack"><section class="card"><h2>Replay comparison</h2><p class="sub">50% SPY target · $50,000 initial capital · 0.05% slippage per fill</p>' +
+    '<div class="table-wrap"><table><thead><tr><th scope="col">Run</th><th scope="col">Annualized return</th><th scope="col">Max drawdown</th><th scope="col">Final equity</th></tr></thead><tbody>' +
+    Object.entries(replays).map(([mode,r])=>'<tr class="'+(mode===memory?"highlight":"")+'"><td>Memory '+mode+'</td><td>+'+r.annual+'</td><td>'+r.drawdown+'</td><td>'+r.equity+'</td></tr>').join("") +
+    '</tbody></table></div></section><section class="card"><h2>Reading the results</h2>' +
+    '<p class="note">Trade memory raised annualized return by 0.7 percentage points in this replay. The project describes that difference as within the noise of a single test period. The ETF universe was selected with hindsight, and actual fills, dividends and taxes can change outcomes.</p>' +
+    '<p class="note">The <a class="inline-link" href="#overview">allocation study</a> covers 2016–2026. Its 50% SPY result comes from a different test window.</p>' +
+    '<p class="note"><a class="inline-link" href="'+repository+'#backtest-results" target="_blank" rel="noopener">View the published backtest figures</a></p></section></div>';
 }
-function guide(){
-  main.innerHTML=heading("Strategy guide","How the daily paper bot makes decisions.")+`
-    <div class="guide"><article class="panel prose"><h2>Portfolio allocation</h2>
-      <div class="allocation"><span>50% SPY</span><span>50% active</span></div>
-      <p>Half the account tracks SPY. The bot rebalances when the weight drifts by more than five percentage points. The other half can buy stocks and ETFs or stay in cash.</p>
-      <h3>Find an entry</h3><p>Rank eligible symbols by their 252-session return. In the top half, look for a close above the 200-day average that has just recovered above the lower Bollinger band. The band sits two standard deviations below the 20-day average.</p>
-      <h3>Limit the order</h3><p>Use the smallest of available cash, a 20% active position cap and the size that risks 1% of active capital at a stop three average true ranges below entry. A gap through the stop can cause a larger loss.</p>
-      <h3>Consult memory</h3><p>Wait 20 calendar days after the latest closed loss on a symbol. Skip a similar setup with at least four losses, more losses than wins and negative combined profit. The replay reads only baseline trades closed before the signal date.</p>
-      <h3>Exit</h3><p>Sell on a stop, a close below the long average or a downward cross of the 20-day and 50-day exponential averages. The core is exempt from these exits.</p>
-    </article>
-    <aside><section class="panel prose"><h2>Run the paper bot</h2><p>Use Python 3.11 or later. Install the project dependencies and run a dry check before connecting an Alpaca paper account.</p>
-      <pre>python -m pip install -r requirements.txt
-python bot.py --dry-run</pre>
-      <a class="btn primary" href="${repo}#getting-started" target="_blank" rel="noopener">Setup on GitHub</a></section>
-      <section class="panel prose"><h2>Try the simulator</h2><p>Manage a portfolio or quote prices to clients. Practice uses fictional prices and local session saves.</p><a class="btn" href="#simulator">Open simulator</a></section>
-    </aside></div>
-    <article class="panel prose method"><h2>Reading the results</h2>
-      <p>Every model starts with $50,000. Signals use completed bars and orders fill at the next open. The study charges 0.05% per fill, then repeats at 0.10%. Returns include open positions at their final close. Cash earns no interest. There is no separate dividend or tax adjustment.</p>
-      <details open><summary>Daily and weekly studies</summary><p>The daily study has 251 sessions after warm-up. The weekly study uses 471 completed weeks, with 40 weeks for the trend, 4 and 10 for the EMA pair and 52 for ranking. Bands and volatility stops keep 20 and 14 observations respectively. Weekly results cannot establish how a daily strategy traded between weekly closes.</p></details>
-      <details><summary>Risk and performance</summary><p>Max drawdown is the largest decline from a prior peak, including starting cash. Sharpe divides average returns by their standard deviation and scales by the square root of 252 or 52, assuming a zero risk-free rate. Exposure is the average fraction invested at each close. The benchmark is rebased to the selected model’s opening value when you zoom.</p></details>
-      <details><summary>Limitations</summary><p>Positions carry across each historical split. The fixed watchlist, short daily sample and number of comparisons can make a lucky outcome look stronger. Historical simulations do not forecast future profits. The dashboard has no connection to a brokerage account.</p></details>
-      <details><summary>Earlier allocation and memory studies</summary><p>These previously reported 2016–2026 annualised returns and drawdowns use a different daily price history.</p>
-      <label>SPY weight <select id="allocation">${options([0,25,50,75,100].map((n,i)=>[i,n+"%"]),2)}</select></label><p id="old" aria-live="polite"></p>
-      <p>The separate November 2017 to November 2026 report recorded $156,999 with memory and $148,697 without, from $50,000. Those figures were not reproduced in this study.</p></details>
-      <p><a href="${repo}/tree/main/research" target="_blank" rel="noopener">Study notes and reproducible code</a></p></article>`;
-  const allocation=$("#allocation");
-  allocation.onchange=()=>{const i=+allocation.value;$("#old").textContent=`Annualised return ${[9.8,11.4,12.8,14.1,15.2][i]}% · Max drawdown −${[13,17,22,28,34][i]}%`;};
-  allocation.onchange();
+const rules = [
+  ["Core allocation","The bot targets 50% of account value in SPY. It rebalances when the allocation drifts more than five percentage points from target. The core holding has no trend exit or protective stop."],
+  ["Candidate ranking","Each trading day, two minutes after the open, the bot ranks eligible symbols by their return over 252 trading days. Only the strongest 50% qualify for a new entry."],
+  ["Entry signal","Price must close above the 200-day simple moving average. The previous close must have been below the lower 20-day Bollinger Band, followed by a close back above it."],
+  ["Position sizing and stops","Each active trade risks 1% of strategy capital at its initial stop. Position size is limited to 20% of strategy capital and available cash. The initial stop is three times the 14-day average true range below entry."],
+  ["Trend exit","The bot exits an active position when the 20-day EMA crosses below the 50-day EMA or the close falls below the 200-day simple moving average."],
+  ["Trade memory","A losing trade starts a 20-day cooldown for that symbol. The bot can also skip an entry when the same setup has at least four losses, more losses than wins and a net loss. Exits are always allowed."]
+];
+function strategy() {
+  return '<div class="stack"><div class="strategy-summary">'+[["50%","Core SPY target"],["252 days","Ranking lookback"],["1%","Risk per active trade"]].map(([n,l])=>'<div class="card"><b>'+n+'</b><span>'+l+'</span></div>').join("")+
+    '</div><section class="card"><h2>Daily decision rules</h2>'+rules.map(([title,desc],i)=>'<details'+(i===0?" open":"")+'><summary>'+title+'</summary><p>'+desc+'</p></details>').join("")+
+    '</section><p class="note"><a class="inline-link" href="'+repository+'/blob/main/config.toml" target="_blank" rel="noopener">View the strategy configuration</a></p></div>';
 }
-const routes={overview,backtests,watchlist,strategy:guide,simulator:()=>{}};
-const aliases={home:"overview",method:"strategy",replays:"backtests",start:"strategy",charts:"watchlist",plan:"strategy",faq:"strategy",tour:"strategy"};
-function render(){
-  cleanup();cleanup=()=>{};
-  const [key,requested]=location.hash.slice(1).split("/");
-  const page=Object.hasOwn(routes,key)?key:Object.hasOwn(aliases,key)?aliases[key]:"overview";
-  const symbol=page==="watchlist"&&requested&&Object.hasOwn(instrumentProfiles,requested.toUpperCase())?requested.toUpperCase():null;
-  document.title=(symbol||({overview:"Portfolio overview",backtests:"Backtests",watchlist:"Watchlist",strategy:"Strategy guide",simulator:"Simulator"})[page])+" · Signal Lab";
-  document.querySelectorAll("header a").forEach(a=>{
-    if(a.hash==="#"+page&&!a.classList.contains("brand"))a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
+let watchQuery = "";
+let returnTicker = "";
+let returnScroll = 0;
+function watch() {
+  return '<section class="card"><div class="watch-controls"><h2>Configured symbols</h2><label class="search"><i>'+icon("search")+'</i><input id="search" type="search" placeholder="Find a ticker or name" aria-label="Search tickers, names or groups" autocomplete="off"></label></div><p class="sub" id="count" aria-live="polite"></p><div id="groups"></div></section>';
+}
+function filterWatchlist(query) {
+  const needle = query.trim().toUpperCase();
+  let total=0;
+  const html = Object.entries(watchlist).map(([group,list])=>{
+    const symbols = list.split(" ").filter(s=>s.includes(needle)||instrumentProfiles[s].name.toUpperCase().includes(needle)||instrumentProfiles[s].focus.toUpperCase().includes(needle)||group.toUpperCase().includes(needle));
+    total+=symbols.length;
+    if (!symbols.length) return "";
+    return '<section class="watch-group"><h3>'+group+'</h3><div class="instrument-list">'+symbols.map(s=>'<a class="ticker-link" data-ticker="'+s+'" href="#watchlist/'+s+'"><b>'+s+'</b><span>'+instrumentProfiles[s].name+'</span></a>').join("")+'</div></section>';
+  }).join("");
+  document.getElementById("groups").innerHTML=html || '<p class="empty">No matching symbols. Try a ticker or group name.</p>';
+  document.getElementById("count").textContent=total+" of 60 symbols";
+}
+function instrumentView(symbol) {
+  const p = instrumentProfiles[symbol];
+  const newsUrl = "https://finance.yahoo.com/quote/" + symbol + "/news/";
+  return '<a class="back-link" href="#watchlist">Back to watchlist</a><section class="profile-intro"><div class="symbol-id">'+symbol+'</div><div><p class="eyebrow">'+p.kind+'</p><h1>'+p.name+'</h1><p class="head-sub">'+p.focus+'</p></div></section>'+
+    '<div class="instrument-columns"><section class="card profile-copy"><h2>'+((p.kind==="Stock"||p.kind==="Depositary receipt")?"About the company":"What it holds")+'</h2><p>'+p.about+'</p><h3>What to watch</h3><p>'+p.drivers+'</p><a class="inline-link" target="_blank" rel="noopener noreferrer" href="'+p.reference+'">Full instrument profile</a></section>'+
+    '<section class="card instrument-news" aria-labelledby="news-title"><div class="card-head"><h2 id="news-title">Recent news</h2><button type="button" class="refresh-btn" id="news-refresh">Refresh</button></div><p class="news-status" role="status" id="news-status"></p><ul class="news-list" id="news-list"></ul><a class="inline-link" target="_blank" rel="noopener noreferrer" href="'+newsUrl+'">More '+symbol+' headlines on Yahoo Finance</a></section></div>';
+}
+function render() {
+  observer?.disconnect();
+  instrumentNews.stop();
+  const [hash, rawSymbol] = location.hash.slice(1).split("/");
+  const base = hash.toLowerCase();
+  const route=Object.hasOwn(pages,base)?base:"overview";
+  const candidate = (rawSymbol || "").toUpperCase();
+  const symbol = route==="watchlist" && Object.hasOwn(instrumentProfiles,candidate) ? candidate : "";
+  document.title=(symbol || pages[route][0])+" · Signal Desk";
+  document.getElementById("crumb").textContent=symbol ? "Watchlist / "+symbol : pages[route][0];
+  document.querySelectorAll("[data-route]").forEach(a=>{
+    if(a.dataset.route===route) a.setAttribute("aria-current","page");
+    else a.removeAttribute("aria-current");
   });
-  const sim=$("#sim"),playing=page==="simulator";
-  sim.hidden=!playing;main.hidden=playing;
-  document.body.classList.toggle("playing",playing);
-  if(playing){
-    if(!sim.firstElementChild)sim.innerHTML='<iframe src="traderlab/index.html" title="Signal Lab market simulator"></iframe>';
-  }else{
-    if(sim.firstElementChild)sim.firstElementChild.contentWindow.postMessage("signal-lab:pause",location.origin==="null"?"*":location.origin);
-    if(symbol)instrument(symbol);else routes[page]();
-    main.focus({preventScroll:true});
+  if(symbol){
+    main.innerHTML=instrumentView(symbol);
+    document.getElementById("news-refresh").onclick=()=>instrumentNews.load(symbol,true);
+    instrumentNews.load(symbol);
+    return;
   }
-  window.scrollTo(0,0);
+  main.innerHTML=header(route)+({overview,backtests,strategy,watchlist:watch}[route])();
+  if(route==="overview"){
+    drawTerrain();drawStudy();
+    observer=new ResizeObserver(()=>{drawTerrain();drawStudy();});
+    observer.observe(document.querySelector(".hero"));observer.observe(document.getElementById("plot"));
+  }
+  if(route==="watchlist"){
+    document.getElementById("search").value=watchQuery;
+    filterWatchlist(watchQuery);
+  }
 }
-main.addEventListener("click",e=>{
-  const row=e.target.closest("[data-model]");
-  if(row)details(row.dataset.model);
-  if(e.target.closest("#export"))download();
+main.addEventListener("click",event=>{
+  const ticker = event.target.closest("[data-ticker]");
+  if(ticker){returnTicker=ticker.dataset.ticker;returnScroll=window.scrollY;}
+  const button=event.target.closest("[data-memory],[data-measure],[data-point]");
+  if (!button) return;
+  if(button.dataset.memory){memory=button.dataset.memory;render();main.querySelector('[data-memory="'+memory+'"]').focus({preventScroll:true});}
+  if(button.dataset.measure){measure=button.dataset.measure;drawStudy();}
+  if(button.dataset.point!==undefined){
+    allocation=Number(button.dataset.point);
+    drawStudy();
+    main.querySelector('[data-point="'+allocation+'"]').focus({preventScroll:true});
+  }
 });
-main.addEventListener("change",e=>{
-  if(e.target.id==="period"){period=e.target.value;range="All";render();$("#period").focus({preventScroll:true});}
+main.addEventListener("keydown",event=>{
+  const point=event.target.closest("[data-point]");
+  if(!point || !["Enter"," ","ArrowLeft","ArrowRight"].includes(event.key)) return;
+  event.preventDefault();
+  const shift=event.key==="ArrowLeft"?-1:event.key==="ArrowRight"?1:0;
+  allocation=Math.max(0,Math.min(study.length-1,Number(point.dataset.point)+shift));
+  drawStudy();main.querySelector('[data-point="'+allocation+'"]').focus();
 });
-window.addEventListener("message",e=>{
-  if(e.source===$("#sim iframe")?.contentWindow&&e.origin===location.origin&&e.data==="signal-lab:home")location.hash="overview";
+main.addEventListener("input",event=>{if(event.target.id==="search"){watchQuery=event.target.value;filterWatchlist(watchQuery);}});
+document.querySelector(".skip").addEventListener("click",event=>{event.preventDefault();main.focus();});
+window.addEventListener("hashchange",()=>{
+  render();
+  if(location.hash==="#watchlist" && returnTicker){
+    const link=main.querySelector('[data-ticker="'+returnTicker+'"]');
+    returnTicker="";
+    if(link){link.focus({preventScroll:true});window.scrollTo(0,returnScroll);return;}
+  }
+  main.focus({preventScroll:true});window.scrollTo(0,0);
 });
-$(".skip").onclick=e=>{e.preventDefault();(main.hidden?$("#sim iframe"):main).focus();};
-window.addEventListener("hashchange",render);
 render();

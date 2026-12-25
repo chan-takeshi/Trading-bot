@@ -48,7 +48,7 @@ const instrumentNews = (() => {
   function readCache(symbol) {
     let cached = cachedFeeds.get(symbol);
     if (!cached) {
-      try { cached = JSON.parse(localStorage.getItem("signallab.news.v1." + symbol)); }
+      try { cached = JSON.parse(localStorage.getItem("signaldesk.news.v1." + symbol)); }
       catch { return null; }
     }
     const now = Date.now();
@@ -59,7 +59,7 @@ const instrumentNews = (() => {
 
   function saveCache(symbol, feed) {
     cachedFeeds.set(symbol, feed);
-    try { localStorage.setItem("signallab.news.v1." + symbol, JSON.stringify(feed)); }
+    try { localStorage.setItem("signaldesk.news.v1." + symbol, JSON.stringify(feed)); }
     catch { /* Downloads opened in a private window can still use the in-memory cache. */ }
   }
 
