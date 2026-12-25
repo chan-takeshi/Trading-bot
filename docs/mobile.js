@@ -13,8 +13,8 @@ function installPhoneMenu() {
   }
   mast.classList.add("phone-menu-ready");
   button.addEventListener("click", () => setOpen(button.getAttribute("aria-expanded") !== "true"));
-  menu.addEventListener("click", event => {
-    if (event.target.closest("a")) setOpen(false);
+  mast.addEventListener("click", event => {
+    if (event.target.closest("a, [data-report]")) setOpen(false);
   });
   document.addEventListener("keydown", event => {
     if (event.key === "Escape" && mast.contains(document.activeElement) &&

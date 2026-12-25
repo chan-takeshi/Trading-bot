@@ -90,13 +90,13 @@ const instrumentChart = (() => {
       '<div class="history-ranges" role="group" aria-label="Chart date range">'+Object.keys(definitions).map(r=>'<button type="button" data-range="'+r+'">'+r+'</button>').join("")+'</div>'+
       '<p class="history-status" role="status"></p>'+
       '<svg class="instrument-plot" role="img"></svg><label class="history-inspect">Inspect bar<input type="range" min="0" step="1"><output></output></label>'+
-      '<dl class="history-values"></dl><div class="history-source"><span>New York time · Regular session · Historical snapshot</span>'+
+      '<dl class="history-values"></dl><div class="history-source"><span>New York time � Regular session � Historical snapshot</span>'+
       '<a class="inline-link" target="_blank" rel="noopener noreferrer" href="https://finance.yahoo.com/quote/'+symbol+'/history/">Yahoo Finance history</a></div>';
     const find = s => container.querySelector(s);
     const svg = find("svg"), slider = find("input"), count = find("select");
     const buttons = Array.from(container.querySelectorAll("[data-range]"));
     let shown = [], centres = [];
-    const stamp = t => intraday(interval) ? day.format(at(t))+" · "+time.format(at(t))+" ET" : day.format(at(t));
+    const stamp = t => intraday(interval) ? day.format(at(t))+" � "+time.format(at(t))+" ET" : day.format(at(t));
 
     function inspect(index) {
       const [t,o,h,l,c,v] = shown[index];
@@ -122,9 +122,9 @@ const instrumentChart = (() => {
       count.value=interval;
       const first = shown[0], lastSession=history.at(-1)[0];
       const start=iso(first[0])===iso(lastSession)?"":day.format(at(first[0]))+" - ";
-      const period=intraday(interval)?"":interval==="1d"?"": " · Dates mark the first trading session in each candle";
-      find("[data-caption]").textContent=symbol+" · USD · "+start+day.format(at(lastSession))+" · "+shown.length+" candles"+period;
-      const width = Math.max(224,Math.round(svg.getBoundingClientRect().width));
+      const period=intraday(interval)?"":interval==="1d"?"": " � Dates mark the first trading session in each candle";
+      find("[data-caption]").textContent=symbol+" � USD � "+start+day.format(at(lastSession))+" � "+shown.length+" candles"+period;
+      const width = Math.max(280,Math.round(svg.getBoundingClientRect().width));
       const right = width-58, left = 5, top = 14, bottom = 148;
       const min = Math.min(...shown.map(b=>b[3])), max = Math.max(...shown.map(b=>b[2]));
       const pad = Math.max((max-min)*.08,.01), floor = min-pad, ceiling = max+pad;
@@ -139,8 +139,8 @@ const instrumentChart = (() => {
         return '<path class="history-grid" d="M'+left+' '+p+'H'+right+'"/><text x="'+(right+5)+'" y="'+(p+4)+'">'+price.format(value)+'</text>';
       }).join("");
       const candles = shown.map(([t,o,h,l,c,v],i) => {
-        const x=centres[i], colour=c>=o?"var(--lime)":"#cd4a5c", height=v/peak*34;
-        return '<g fill="'+colour+'"><title>'+stamp(t)+' · Close $'+price.format(c)+'</title>'+
+        const x=centres[i], colour=c>=o?"var(--lime)":"#ff823d", height=v/peak*34;
+        return '<g fill="'+colour+'"><title>'+stamp(t)+' � Close $'+price.format(c)+'</title>'+
           '<path stroke="'+colour+'" d="M'+x+' '+y(h)+'V'+y(l)+'"/><rect x="'+(x-body/2)+'" y="'+Math.min(y(o),y(c))+'" width="'+body+'" height="'+Math.max(1,Math.abs(y(o)-y(c)))+'"/>'+
           '<rect opacity=".65" x="'+(x-body/2)+'" y="'+(208-height)+'" width="'+body+'" height="'+height+'"/></g>';
       }).join("");
@@ -151,7 +151,7 @@ const instrumentChart = (() => {
         const label=intraday(interval)?(range==="1D"?time.format(date):shortDay.format(date)+" "+time.format(date)):day.format(date);
         return '<text text-anchor="'+anchor+'" x="'+centres[i]+'" y="231">'+label+'</text>';
       }).join("");
-      svg.innerHTML = grid+candles+'<text x="'+left+'" y="169">Volume · shares</text>'+ticks+'<line data-marker y1="12" y2="210" stroke="currentColor" stroke-dasharray="2 4" opacity=".65"/>';
+      svg.innerHTML = grid+candles+'<text x="'+left+'" y="169">Volume � shares</text>'+ticks+'<line data-marker y1="12" y2="210" stroke="currentColor" stroke-dasharray="2 4" opacity=".65"/>';
       slider.max=shown.length-1;
       inspect(shown.length-1);
     }
