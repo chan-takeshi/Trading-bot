@@ -1,0 +1,52 @@
+#lab-layout[data-screen=brief] .top {position:relative;top:auto;border-bottom:1px solid var(--edge)}
+.lab-tour {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);column-gap:5%;position:relative;isolation:isolate}
+.lab-tour::before {content:"";position:absolute;inset:0 0 auto;height:86svh;background:linear-gradient(to bottom,#101b28 0%,transparent 60%,#101b28),url(../relief.webp) center/cover;opacity:.17;z-index:-1;mask-image:linear-gradient(90deg,transparent,#000 50%,transparent)}
+.tour-lead,.lab-step {grid-column:1;align-self:center;padding-block:64px;display:flex;flex-direction:column;justify-content:center;align-items:start;min-height:80svh}
+.lab-tour .tour-label,.lab-tape,.lab-screen {font:600 13px/1.5 Consolas,monospace;letter-spacing:.055em}
+.lab-tour .tour-label {color:var(--orange);text-transform:uppercase;margin:0}
+.lab-tour .tour-lead h1,.lab-tour h2 {font-size:clamp(48px,6.8vw,92px);line-height:1;letter-spacing:-.065em;margin:20px 0}
+.lab-tour h2 {font-size:clamp(36px,4.6vw,64px)}
+.lab-tour .tour-lead>p:not(.tour-label),.lab-step>p:not(.tour-label) {font:400 clamp(16px,1.4vw,19px)/1.55 Inter,"Segoe UI",Arial,sans-serif;max-width:40ch;color:var(--muted);margin:0}
+.lab-tour .entry-actions button {border-radius:9px}
+.tour-links,.lab-size {display:flex;gap:20px}
+.tour-links button,.lab-step button {color:var(--lime);background:transparent;min-height:44px;border:none;padding:0;font-size:15px}
+.tour-links button:hover,.lab-step button:hover {text-decoration:underline}
+.lab-step {border-top:1px solid var(--edge);min-height:76svh}
+.lab-step button {margin-top:18px}
+.lab-size button {border:1px solid var(--edge);padding:8px 14px}
+.lab-size button[aria-pressed=true] {background:var(--lime);color:var(--bg)}
+.lab-step output {color:var(--orange);font-size:32px;margin-top:10px;font-variant-numeric:tabular-nums}
+.lab-screen {grid-column:2;grid-row:1/5;position:sticky;top:max(12px,calc(50svh - 242px));align-self:start;margin:0;padding:clamp(14px,2vw,28px);background:linear-gradient(145deg,#1c3548,#101e2e);box-shadow:0 30px 80px #05132077;border:1px solid #39576b;border-radius:18px;letter-spacing:0;z-index:2}
+.lab-screen figcaption,.lab-depth,.lab-quote,.lab-tape {display:flex;justify-content:space-between;align-items:center}
+.lab-screen figcaption span,.lab-depth {color:var(--muted);font-weight:400}
+.lab-quote strong {font:600 clamp(28px,3vw,46px)/1.45 Arial,sans-serif;letter-spacing:-.05em}
+.lab-quote span,.lab-depth span:first-child b,.lab-tape b {color:var(--lime)}
+.lab-depth span:nth-child(2) b,.lab-screen[data-stage="2"] .lab-quote span {color:var(--orange)}
+.lab-screen svg {display:block;width:100%;height:clamp(120px,28svh,260px);background-image:linear-gradient(#87bed51a 1px,transparent 1px),linear-gradient(90deg,#87bed51a 1px,transparent 1px);background-size:10% 25%}
+.lab-depth {margin-block:16px}
+.lab-wire {padding-top:14px;border-top:1px solid var(--edge)}
+.lab-tape {grid-column:1/-1;position:fixed;inset:auto 0 0;z-index:4;background:#0a1623f7;border-top:1px solid var(--edge);padding:10px 6vw;color:var(--muted);pointer-events:none}
+.lab-tape[hidden] {display:none}
+@media(max-width:950px){
+ .lab-depth span:last-child {display:none}
+ .lab-tour .entry-actions button {padding:10px;font-size:14px}
+}
+@media(max-width:760px){
+ .lab-tour {display:block}
+ .tour-lead {min-height:auto;padding:38px 0 22px}
+ .lab-tour .tour-lead h1 {font-size:clamp(44px,12.8vw,76px);margin:12px 0}
+ .lab-screen {top:8px;padding:13px;font-size:12px}
+ .lab-screen svg {height:clamp(85px,19svh,174px)}
+ .lab-wire {padding-top:8px}
+ .lab-depth {margin:8px 0}
+ .lab-step {min-height:65svh;padding:32px 0 72px;scroll-margin-top:42svh}
+ .lab-tape {padding:9px 4vw;font-size:11px;letter-spacing:0}
+ .lab-tape span:last-child {display:none}
+ .lab-tour .entry-actions {width:100%;gap:6px}
+ .lab-tour .entry-actions button {flex:1;padding-inline:4px}
+}
+@media(max-height:620px){
+ .lab-screen {position:relative;top:auto;grid-row:1;align-self:center}
+ .lab-step {min-height:auto;grid-column:1/-1;scroll-margin-top:0}
+ .lab-tape {position:static}
+}

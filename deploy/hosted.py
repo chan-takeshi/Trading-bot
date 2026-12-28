@@ -56,12 +56,14 @@ def merge(assets):
     html = html.replace("v=quant28", "v=qh28")
     # Isolate anonymous practice on the public origin. Never expose account-only assets.
     landing, workspace = html.split(shell, 1)
-    for route in ["overview", "backtests", "simulator", "watchlist/BA", "strategy", "start"]:
+    for route in ["overview", "backtests", "simulator", "watchlist/BA", "watchlist/AAPL", "watchlist/MSFT", "watchlist/JNJ", "strategy", "start"]:
         landing = landing.replace('href="#'+route+'"', 'data-demo="'+route+'" href="'+GUEST+'#'+route+'"')
     html = landing + shell + workspace
     html = replace(html, '<a data-account-link class="mast-enter"', '<a data-login href="#signin">Sign in</a><a data-account-link class="mast-enter"')
     put("index.html", html)
     put("method.js", source("method.js"))
+    for asset in ("company-data.js", "company.js", "company.css"):
+        put(asset, source(asset))
     for name in ["mobile.css", "mobile.js", "guided-path.js", "guided-path.css", "experience.css", "style.css"]:
         dest = name.replace("guided-path", "path").replace("style.css", "base.css")
         put("landing-"+dest, source(name))
@@ -78,6 +80,9 @@ def merge(assets):
         app = replace(app, '.method-section,.results-section', '.qh-study,.method-section,.results-section')
     if "const splitBox = allocationImage." in app and "if (!allocationImage)" not in app:
         app = replace(app, "const splitBox = allocationImage.", "if (!allocationImage) return;\n  const splitBox = allocationImage.")
+    if "companyResearch.mount" not in app:
+        draw = "workspaceDashboard.draw(route,ticker,account.profile.risk);"
+        app = replace(app, draw, draw + '\n      if (route === "watchlist" && ticker) companyResearch.mount(main,ticker);')
     put("app.js", app)
     account = read("account.js")
     if "data-demo" not in account:
@@ -97,6 +102,15 @@ def merge(assets):
     lab = read("traderlab/index.html")
     if "hangar.css" not in lab:
         lab = replace(lab, "</head>", '<link rel="stylesheet" href="hangar.css?v=qh28"></head>')
+    template = source("traderlab/index.html")
+    start = '<div class="lab-tour">'
+    end = '<header class="practice-heading">'
+    previous = start if start in lab else '<header class="floor-hero">'
+    lab = replace(lab, section(lab, previous, end), section(template, start, end))
+    if "tour.js" not in lab:
+        lab = replace(lab, "</head>", section(template, '<link rel="stylesheet" href="tour.css', "</head>") + "</head>")
+    for file in ("tour.css", "tour.js"):
+        put("traderlab/" + file, source("traderlab/" + file))
     put("traderlab/index.html", lab)
     put("traderlab/hangar.css", source("traderlab/hangar.css"))
     # Keep the hosted journal sync code, replacing only the presentation of session scores.

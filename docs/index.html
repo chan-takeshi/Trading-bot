@@ -20,7 +20,10 @@
   <link rel="stylesheet" href="account.css?v=quant28">
   <link rel="stylesheet" href="mobile.css?v=quant28">
   <script src="comparison.js?v=quant28" defer></script>
-  <script src="app.js?v=method1" defer></script>
+  <link rel="stylesheet" href="company.css?v=equity1">
+  <script src="company-data.js?v=equity1" defer></script>
+  <script src="company.js?v=equity1" defer></script>
+  <script src="app.js?v=equity1" defer></script>
   <script src="feedback.js?v=quant28" defer></script>
   <script src="mobile.js?v=quant28" defer></script>
   <link rel="stylesheet" href="hangar.css?v=quant28">
@@ -88,6 +91,7 @@
             <div class="qh-axis"><span id="study-start"></span><span id="study-end"></span></div>
           </div>
           <details><summary>Trading costs and methodology</summary><p>Both portfolios include 0.05% cost per fill. Memory skips entries after recent losses. Drawdown shows the strategy’s percentage decline from its running peak, including the starting capital. This archived study uses price returns. It is separate from the longer replay below and excludes forward-test results.</p><a href="https://github.com/chan-takeshi/Trading-bot/blob/main/research/README.md">Read the calculation notes ↗</a></details>
+          <div class="cr-links"><strong>Company research</strong><a href="#watchlist/AAPL">Apple</a><a href="#watchlist/MSFT">Microsoft</a><a href="#watchlist/JNJ">Johnson &amp; Johnson</a></div>
         </div>
       </section>
       <section id="tour" class="desk-tour path-editorial" tabindex="-1" aria-labelledby="tour-heading">
@@ -167,7 +171,7 @@
         <div><div class="qh-stats"><span>Annualised return<b>+13.6%</b></span><span>Max drawdown<b>−26.6%</b></span></div><div class="replay-figure"><h3>Final equity</h3><small>USD · November 2026</small><div id="replay-bars"></div></div></div>
       </section>
       <section class="arena-feature" aria-labelledby="arena-head">
-        <div><p class="kicker"><span class="keyline"></span>QuantLab · Market simulator</p><h2 id="arena-head">Take a seat<br>on the desk.</h2><p>Manage $20 million across five stocks, or quote prices to clients and hedge the shares you take on. The market starts paused. You decide when the clock moves.</p><a class="enter-button" href="#simulator">Launch QuantLab</a></div>
+        <div><p class="kicker"><span class="keyline"></span>QuantLab · Market simulator</p><h2 id="arena-head">Choose your<br>trading desk.</h2><p>Manage $20 million across five stocks, or quote prices to clients and hedge the shares you take on. Start with a two-minute guided trade or play a full 30-minute simulation.</p><a class="enter-button" href="#simulator">Launch QuantLab</a></div>
         <div class="rival-profiles"><p class="kicker">Your competition</p><article><h3>A fresh pair of rivals</h3><p>Each new market draws two desks from six trading styles. One may chase momentum while another buys recent losers or reacts to company news.</p></article><article><h3>A different news day</h3><p>Fictional company and economic announcements move prices as the clock advances. Your rivals see them when you do.</p></article><small>Play the same scenario again by reusing its seed.</small></div>
       </section>
       <figure class="desk-note path-editorial"><p class="kicker">From the research desk</p><blockquote>“The market sets the price. Your position size decides what a one-dollar move means for your portfolio.”</blockquote><figcaption><b>QuantHangar</b><span>On position sizing</span><a href="#tour">Follow the 50-share trade</a></figcaption></figure>

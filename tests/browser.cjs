@@ -66,11 +66,37 @@ async function check(browser,width) {
   await page.locator('[data-route="watchlist"]').click();
   await page.locator("#search").fill("Boeing");
   await page.locator('[data-ticker="BA"]').click();
+  await page.locator(".cr-report").waitFor();
+  assert.match(await page.locator(".cr-report").innerText(),/deliveries release cash/);
   await page.locator('button[data-range="5Y"]:enabled').click();
   await fits();
+  for (const ticker of ["AAPL","MSFT","JNJ"]) {
+    await page.goto(url+"#watchlist/"+ticker);
+    await page.locator(".cr-report table").waitFor({state:"attached"});
+    await page.getByText("Earnings and revenue breakdown",{exact:true}).click();
+    await page.locator(".cr-report table").waitFor();
+    await page.getByText("Test a valuation",{exact:true}).click();
+    const result=page.locator(".cr-scenario");
+    const oldValue=await result.innerText();
+    await page.locator(".cr-inputs input").first().press("ArrowRight");
+    assert.notEqual(await result.innerText(),oldValue);
+    await fits();
+  }
+  await page.goto(url+"#watchlist/SPY");
+  await page.locator(".symbol-id").filter({hasText:"SPY"}).waitFor();
+  assert.equal(await page.locator(".cr-report").count(),0);
   await page.goto(url+"#home");
   await page.locator(".hero-lab").click();
   const sim=page.frameLocator("#lab-frame");
+  await sim.locator("#walkTrade").click();
+  await sim.locator('.lab-screen[data-stage="1"]').waitFor();
+  await fits(sim);
+  await sim.locator('[data-size="50"]').click();
+  assert.equal(await sim.locator(".lab-step output").innerText(),"−$101.00");
+  await sim.locator('[data-size="100"]').click();
+  assert.equal(await sim.locator(".lab-step output").innerText(),"−$202.00");
+  await sim.locator("#findPractice").click();
+  await sim.locator("#practice-start button:focus").waitFor();
   await sim.locator("#chooseBuy").click();
   await sim.locator("#buyWatch tr").first().waitFor();
   await sim.locator("#buyBtn").click();

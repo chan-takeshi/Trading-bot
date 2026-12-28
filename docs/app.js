@@ -151,6 +151,7 @@ async function render(focus = false) {
     }
     surface("workspace");
     workspaceDashboard.draw(base,symbol);
+    if (base === "watchlist" && symbol) companyResearch.mount(main, symbol);
     if(focus)routeFocus("workspace",base);
   } catch (error) {
     console.error(error);

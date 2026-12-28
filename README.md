@@ -235,3 +235,11 @@ The existing Google host serves a bundled worker. Build a candidate from the cur
 Use a new output path. The script imports the public page and chart data from this checkout, retains the server’s Google login, sign-out, private workspace and session synchronization, and copies the worker logic unchanged. Keep both the bundle and its backup outside the public repository.
 
 Check the candidate with Node before installing it. Keep a private rollback copy, replace the worker atomically, restart the existing service and verify the homepage, account status, signed-out asset restrictions and guest links. If verification fails, restore the backup and restart the service. Pages deploys separately.
+
+### Watchlist research
+
+The Research section links to Apple, Microsoft and Johnson & Johnson. Each profile includes the archived December 2026 PitchDesk thesis, prior-period comparison, segment revenue, filing links and a one-year P/E sensitivity calculator. The reference quotes and trailing EPS are from 21 December 2026. Changing a scenario has no effect on trading or stored settings.
+
+The other 27 existing equities have separate QuantHangar notes covering operating drivers, evidence to look for and risks. All 30 compare closing prices with SPY over the most recent 253 available daily observations through 7 December 2026, or the shorter available history. Drawdown is measured from the highest closing price reached so far in that window. These are archived price comparisons without distributions or trading costs.
+
+Only symbols already configured as stocks or depositary receipts in `docs/instruments.js` belong in `docs/company-data.js`. Run `node --test tests/company.test.cjs` to check membership, price comparisons and that reported revenue components add up. No credentials, private study workspace or external data service are needed.
