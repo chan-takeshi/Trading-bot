@@ -141,7 +141,7 @@ async function render(focus = false) {
   const base = hash.toLowerCase();
   if (homeRoutes.has(base)) {
     surface("home",base);
-    document.title = "Signal Desk | SPY strategy research";
+    document.title = "QuantHangar | SPY strategy research";
 
     showReplayBars();
     queueLandingMotion();
@@ -149,14 +149,14 @@ async function render(focus = false) {
     return;
   }
   if (["account","signin","signup","risk","plan","performance"].includes(base)) {
-    location.assign("https://spy-signal-desk-tc.keencamel2048.chatgpt.site/#"+base);
+    location.assign("https://quanthangar.duckdns.org/#"+base);
     return;
   }
   try {
     if (base === "simulator") {
       if (!labFrame.hasAttribute("src")) labFrame.src=labFrame.dataset.src;
       surface("lab");
-      document.title="SignalLab · Signal Desk";
+      document.title="QuantLab · QuantHangar";
       if(focus) routeFocus("lab",base);
       return;
     }
