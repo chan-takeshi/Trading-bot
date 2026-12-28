@@ -60,7 +60,9 @@ def merge(assets):
         landing = landing.replace('href="#'+route+'"', 'data-demo="'+route+'" href="'+GUEST+'#'+route+'"')
     html = landing + shell + workspace
     html = replace(html, '<a data-account-link class="mast-enter"', '<a data-login href="#signin">Sign in</a><a data-account-link class="mast-enter"')
+    html = html.replace('data-src="traderlab/index.html"', 'data-src="traderlab/index.html?v=desks1"')
     put("index.html", html)
+    put("floor.css", source("floor.css"))
     put("method.js", source("method.js"))
     for asset in ("company-data.js", "company.js", "company.css"):
         put(asset, source(asset))
@@ -112,6 +114,16 @@ def merge(assets):
         lab = replace(lab, "</head>", section(template, '<link rel="stylesheet" href="tour.css', "</head>") + "</head>")
     for file in ("tour.css", "tour.js"):
         put("traderlab/" + file, source("traderlab/" + file))
+    if "../floor.css" not in lab:
+        lab = replace(lab, "</head>", '<link rel="stylesheet" href="../floor.css?v=1"></head>')
+    lab = lab.replace('src="terminal.js"', 'src="terminal.js?v=desks1"')
+    # Keep the hosted terminal's own session and account code.
+    if "/traderlab/terminal.js" in assets:
+        terminal = read("traderlab/terminal.js")
+        for old_color, new_color in (("#bdc9b7", "#bccad7"), ("#374335", "#283541"),
+                                     ("#c4f177", "#58e0b6"), ("#ff8545", "#ffab46")):
+            terminal = terminal.replace(old_color, new_color)
+        put("traderlab/terminal.js", terminal)
     put("traderlab/index.html", lab)
     put("traderlab/hangar.css", source("traderlab/hangar.css"))
     # Keep the hosted journal sync code, replacing only the presentation of session scores.

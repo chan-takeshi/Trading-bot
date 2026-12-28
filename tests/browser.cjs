@@ -108,6 +108,16 @@ async function check(browser,width) {
   await sim.locator("#practice-start button:focus").waitFor();
   await sim.locator("#chooseBuy").click();
   await sim.locator("#buyWatch tr").first().waitFor();
+  async function checkDeskTabs(side, tabs) {
+    for (const tab of tabs) {
+      const control = sim.locator('#view-'+side+' [data-section="'+tab+'"]');
+      await control.click();
+      assert.equal(await control.getAttribute("aria-pressed"),"true");
+      await sim.locator("#"+await control.getAttribute("aria-controls")).waitFor();
+      await fits(sim);
+    }
+  }
+  await checkDeskTabs("buy",["holdings","research","trade"]);
   await sim.locator("#buyBtn").click();
   await fits(sim);
   await sim.locator("#leaveLab").click();
@@ -116,6 +126,9 @@ async function check(browser,width) {
   await page.reload();
   await sim.locator("#chooseSell").click();
   await sim.locator("#sellChart").waitFor();
+  await checkDeskTabs("sell",["inventory","clients","quotes"]);
+  await sim.locator("#useStreet").click();
+  assert.ok(Number(await sim.locator("#quoteAsk").inputValue()) > Number(await sim.locator("#quoteBid").inputValue()));
   await fits(sim);
   assert.deepEqual(errors,[]);
   console.log("QuantHangar and both simulator desks OK at "+width+"px");

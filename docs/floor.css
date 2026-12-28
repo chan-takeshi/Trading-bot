@@ -1,0 +1,150 @@
+/* Shared market colours and controls. Keep account and dashboard styles local. */
+:is(#landing,.site-mast,#lab-layout) {
+  --ink:#060b12; --panel:#0b121a; --panel2:#111c26; --edge:#2b3641;
+  --lime:#58e0b6; --orange:#ffab46; --green:var(--lime); --red:#ff8188;
+  --muted:#b8c7d2; --text:#f8fafb; --rule:var(--edge); --border:var(--edge);
+  --tag:bold 12px/1.35 Consolas,monospace;
+  --action:linear-gradient(#6aefc6,#25b890);
+  --secondary:linear-gradient(#242c35,#10151c);
+  --grid:linear-gradient(#a6cdeb0a 1px,transparent 1px),linear-gradient(90deg,#a6cdeb0a 1px,transparent 1px);
+}
+#landing,.site-mast {font-family:Arial,sans-serif}
+#landing {--home-orange:var(--orange);background:var(--ink)}
+.site-mast .mast-inner {background:#04080ef5;border:1px solid var(--edge);border-radius:1px}
+.site-mast .wordmark {font:bold 16px Arial;letter-spacing:-.02em;text-transform:uppercase}
+.site-mast .wordmark img {display:none}
+.site-mast .wordmark::before {content:"///";color:var(--orange);font:italic bold 16px monospace;letter-spacing:-.18em;border:2px solid;padding:3px 6px 3px 3px}
+.site-mast .site-navigation a,.site-mast .phone-plan-action {font:var(--tag);text-transform:uppercase;letter-spacing:.02em}
+.site-mast .mast-inner :is(.mast-enter,.phone-plan-action),#landing .enter-button,#landing .hero-lab {
+  display:inline-flex;justify-content:center;align-items:center;background:var(--action);border:1px solid #6ceed0;
+  border-radius:1px;color:#030f15;text-transform:uppercase;font:var(--tag);letter-spacing:.03em;text-decoration:none
+}
+.site-mast .mast-inner .phone-plan-action {padding:9px}
+@media(min-width:761px){.site-mast .mast-inner .phone-plan-action{display:none}}
+#landing .scene-actions a {min-height:46px;padding:10px 17px;gap:8px;font-size:13px}
+#landing .hero-lab {background:var(--secondary);color:#ffbf67;border-color:#38404a}
+#landing .scene-actions a:hover,.site-mast .mast-inner .mast-enter:hover {filter:brightness(1.18)}
+#landing .scene-stage {background:var(--grid),var(--ink);background-size:88px 78px}
+#landing .scene-content {width:51%}
+#landing #home-title {font:900 clamp(70px,min(9.2vw,14vh),152px)/.91 Arial;letter-spacing:-.073em;text-transform:uppercase;color:white}
+#home-title .hangar-name {color:var(--lime)}
+#landing #home-title .stop {color:var(--orange)}
+#landing .scene-description {color:#e4edf2;line-height:1.5;max-width:37ch}
+#landing .home-main .kicker {display:inline-flex;width:fit-content;max-width:100%;padding:4px 9px;color:#071019;background:var(--orange);font:var(--tag);letter-spacing:.045em;text-transform:uppercase}
+#landing .home-main .kicker :is(.keyline),#landing .kicker::after {display:none}
+#landing .spec-strip {background:#080e15;border-block:1px solid var(--edge)}
+#landing .spec-strip dd {font:700 clamp(22px,3.2vw,52px)/1.15 monospace;letter-spacing:-.055em;color:var(--lime)}
+#landing .spec-strip dd small {font:var(--tag);text-transform:uppercase}
+#landing .symbol-ribbon {--paper-ink:#ffbc66;--paper-muted:#d8e4ed;--paper-rule:#344251;background:#020407;border-color:var(--edge);padding-block:14px}
+#landing .symbol-ribbon :is(a,button,p,strong,b) {font:var(--tag);color:#ffbc66;text-transform:uppercase}
+#landing .symbol-ribbon span {color:#c5d0dc}
+#landing :is(.qh-study,.arena-feature,.results-section) {background:var(--ink)}
+#landing :is(.qh-panel,.rival-profiles,.replay-figure,.market-board,.method-figure,.tour-terminal) {border-radius:1px;border-color:var(--edge);border-top:3px solid var(--orange)}
+#landing :is(.qh-panel,.rival-profiles,.replay-figure) {background:#080f17}
+#landing :is(.qh-controls>div,.qh-controls button,.cr-links a,.allocation-options button,.market-switch button,.tour-choices button) {border-radius:1px}
+#landing :is(#study-title,#tour-heading,#market-title,#method-title,#arena-head,#replays-title,#faq-title) {
+  font:900 clamp(32px,4.3vw,70px)/.98 Arial;letter-spacing:-.064em;text-transform:uppercase;overflow-wrap:break-word
+}
+#landing :is(.desk-tour,.desk-faq,.market-section,.method-section) {
+  --paper:#0c131c;--paper-ink:#f5f8fc;--paper-rule:#374552;--paper-muted:#c1cdd9;--paper-accent:#58e0b6;
+  background:var(--paper);color:var(--paper-ink)
+}
+#landing :is(.method-copy,.market-heading,.desk-faq,.tour-heading) a {color:var(--lime)}
+#landing :is(.method-copy,.market-heading,.desk-faq,.tour-heading) h2 {color:white}
+#landing .desk-faq summary {color:#f6f9ff}
+@media(max-width:760px){
+ .site-mast .wordmark {font-size:14px;gap:7px}
+ #landing .scene-content {width:100%}
+ #landing #home-title {font-size:12.1vw;line-height:1}
+ #landing .scene-actions a {font-size:11px;padding:9px 7px;letter-spacing:0;gap:4px}
+ #landing .scene-content .kicker {font-size:11px}
+ #landing .spec-strip dd {font-size:23px}
+ #landing .asset-caption {display:none}
+}
+@media(max-width:365px){.site-mast .wordmark{font-size:12px}.site-mast .mast-inner .phone-plan-action{font-size:11px;padding:7px}}
+
+/* Both desks use the same panel hierarchy, with a side-specific active tab. */
+body:has(#lab-layout:is([data-screen=buy],[data-screen=sell])) {background:#060b12}
+#lab-layout:is([data-screen=buy],[data-screen=sell]) {
+  --side:var(--lime);--bg:var(--ink);--cyan:var(--lime);--amber:var(--orange);
+  background:var(--grid);background-size:86px 72px;font-family:Arial,sans-serif
+}
+#lab-layout[data-screen=sell] {--side:var(--orange)}
+#lab-layout:not([data-screen=brief]) .top {background:#060b12;border-color:var(--edge)}
+#lab-layout .content :focus-visible,#lab-layout .live-controls :focus-visible {outline:2px solid var(--orange);outline-offset:2px}
+#lab-layout:not([data-screen=brief]) #leaveLab {font:bold 15px Arial;text-transform:uppercase}
+#lab-layout:not([data-screen=brief]) .brand-icon {color:var(--orange);background:transparent;border:2px solid;border-radius:1px}
+#lab-layout:not([data-screen=brief]) .lab-brand strong {font:bold 15px Arial;text-transform:uppercase}
+#lab-layout:where(:not([data-screen=brief])) :is(button:not(:where(#leaveLab)),.pill,.session-menu summary,.workspace-menu summary){
+  background:var(--secondary);border:1px solid #35414e;border-radius:1px;font:var(--tag);color:#f0f5fa;letter-spacing:.015em
+}
+#lab-layout:not([data-screen=brief]) button:not(:disabled):hover {filter:brightness(1.3);border-color:var(--lime)}
+#lab-layout:where(:not([data-screen=brief])) :is(button.primary,#phone-clock-toggle,.workspace-menu summary,button[aria-pressed=true]) {
+  background:var(--action);color:#031516;border-color:#58e0b6;text-transform:uppercase
+}
+#lab-layout :is(#sellBtn,#sendQuote,#phone-order-jump) {background:linear-gradient(#ffc474,#f89539);color:#180e02;border-color:var(--orange);text-transform:uppercase}
+#lab-layout .live-controls {border-color:var(--edge);background:#080e15}
+#lab-layout :is(#clock,#phone-desk-time) {color:var(--lime);font:bold 14px monospace}
+#lab-layout :is(#status,#phone-desk-status,.report-link) {color:#ffc070}
+#lab-layout #phone-deskbar {background:#080f17;border-color:var(--edge);border-radius:0}
+#lab-layout :is(#view-buy,#view-sell) .page-title {display:flex;align-items:end;justify-content:space-between;gap:12px;margin:22px 0 14px}
+#lab-layout .page-title h1 {font:900 clamp(34px,3.8vw,54px)/1 Arial;letter-spacing:-.065em;text-transform:uppercase}
+#lab-layout .page-title h1::after {content:".";color:var(--side)}
+#lab-layout .page-title h1::before {display:block;width:fit-content;font:var(--tag);letter-spacing:.03em;padding:3px 8px;background:var(--orange);color:#060b12;margin-bottom:10px}
+#view-buy .page-title h1::before {content:"QuantLab // Buy side"}
+#view-sell .page-title h1::before {content:"QuantLab // Sell side"}
+#lab-layout .page-title p {margin:0 0 4px;color:var(--muted)}
+#lab-layout .metricrow {background:#080e15;border:1px solid var(--edge);padding:13px 0}
+#lab-layout .metric .lbl {font:var(--tag);letter-spacing:.02em;color:#bdcdd8}
+#lab-layout .metric .val {font:bold clamp(18px,1.9vw,28px)/1.35 monospace;letter-spacing:-.045em}
+#lab-layout .section-nav {border:0;gap:6px;margin:14px 0}
+#lab-layout .section-nav button {text-transform:uppercase;padding:11px 15px}
+#lab-layout .content .section-nav button[aria-pressed=true] {color:#041018;background:var(--side);border-color:var(--side);box-shadow:none}
+#lab-layout .panel {background:#070c12;border-radius:1px;border-color:#2e3a48}
+#lab-layout .panel .head {color:#10100a;background:var(--orange);font:var(--tag);text-transform:uppercase;letter-spacing:.04em;padding:7px 12px;border:0}
+#lab-layout .panel .head :is(.muted,.tiny,.badge) {font:var(--tag);color:#201707}
+#lab-layout .panel :is(input,select,textarea) {border-radius:1px;background:#05090f;border:1px solid #3f5365;color:white;accent-color:var(--lime)}
+#lab-layout .panel :is(.chartwrap,.scroll,table,th,.chat,.marketdepth div,.queueitem,.newsitem,.bubble,.summary,.notice,.logline,.alert,.rfq) {background:#0b131c;border-color:var(--edge);border-radius:0}
+#lab-layout .panel :is(th,.chartlabel,.badge,label) {font:var(--tag);text-transform:uppercase}
+#lab-layout .panel :is(td,.marketdepth,.summary,.chartlabel strong,.bigprice) {font-family:Consolas,monospace;font-variant-numeric:tabular-nums}
+#lab-layout .panel :is(td,th) {border-color:var(--edge)}
+#lab-layout .panel :is(tr.selected,.queueitem.active,.bubble.me,.newsitem:first-child) {background:#10302e;box-shadow:inset 3px 0 var(--lime)}
+#lab-layout .panel :is(tr.selectable,.queueitem):hover {background:#19333c}
+#lab-layout .panel .chart {touch-action:pan-y}
+#lab-layout .panel .muted {color:var(--muted)}
+#lab-layout .panel .head .muted {color:#201707}
+@media(max-width:760px){
+ #lab-layout :is(#view-buy,#view-sell) .page-title {display:block;margin-top:14px}
+ #lab-layout .page-title p {margin-top:6px;font-size:14px}
+ #lab-layout .metricrow {padding:0;gap:0}
+ #lab-layout .metric {padding:9px;border-bottom:1px solid var(--edge)}
+ #lab-layout .metric .lbl {font-size:10px}
+ #lab-layout .metric .val {font-size:clamp(16px,4.6vw,21px)}
+ #lab-layout .section-nav {display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:3px}
+ #lab-layout .section-nav button {font-size:11px;letter-spacing:0;padding:8px 5px;min-height:44px}
+ #lab-layout #buy-trade .work-stack {display:contents}
+ #buy-trade .work-stack>.panel:last-child {order:1}
+ #lab-layout .panel :is(input,select,textarea) {font-size:16px}
+ #lab-layout .panel .head {flex-wrap:wrap;gap:5px}
+ #lab-layout .panel .head :is(.muted,.tiny,.badge) {font-size:10px}
+}
+#landing :is(.tour-scroll,.tour-layout,.method-figure) {background:#080e15;border-color:var(--edge);border-radius:1px}
+#landing .tour-choices button:hover {background:#16202b}
+#landing .tour-choices button[aria-pressed=true] {background:#10302e;border-color:#30695b}
+#landing .market-section {--chart-bg:#070e17;--chart-green:var(--lime);--chart-orange:var(--orange)}
+#landing .market-source,#landing .market-source summary {color:var(--muted)}
+#landing .market-source a {color:var(--lime)}
+#landing .market-source .up-mark {border-color:var(--lime)}
+#landing .market-switch button[aria-pressed=true] {background:var(--lime);color:#040a12}
+#landing .market-instruments button[aria-pressed=true] {background:#10302e;box-shadow:inset 0 -3px var(--lime)}
+#landing .market-instruments button:hover {background:#18323b}
+#landing .arena-feature .rival-profiles {padding:24px}
+#lab-layout .panel .head select {padding:5px 8px;max-width:100%}
+#lab-layout .panel .chartwrap {background:linear-gradient(90deg,#a6cdeb12 1px,transparent 1px) 0 0/14% 100%,#050a10}
+#lab-layout[data-screen=sell] #view-sell .section-nav button[aria-pressed=true] {background:var(--orange);border-color:var(--orange)}
+@media(max-width:420px){
+ #buy-trade #buyWatch td:first-child {white-space:normal;overflow-wrap:anywhere}
+ #buy-trade #buyWatch td {padding:6px 5px;font-size:13px}
+ #buy-trade #buyWatch .tiny {font-size:12px}
+ #lab-layout .panel .chartlabel {flex-wrap:wrap;gap:4px}
+}

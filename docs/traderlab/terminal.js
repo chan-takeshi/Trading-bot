@@ -131,18 +131,18 @@ function drawDealerMarket(id) {
   const scaleY = value => bottom-(value-low+pad)/(high-low+2*pad)*(bottom-top);
   const step = Math.max(1, Math.ceil((values.length-1)/Math.max(1,right-left)));
   const scaleX = index => left+index/Math.max(1,values.length-1)*(right-left);
-  ctx.font = '12px monospace'; ctx.fillStyle = '#bdc9b7';
+  ctx.font = '12px monospace'; ctx.fillStyle = '#bccad7';
   for (let i=0;i<3;i++) {
     const level = high+pad-(high-low+2*pad)*i/2, y = scaleY(level);
-    ctx.strokeStyle='#374335'; ctx.beginPath(); ctx.moveTo(left,y); ctx.lineTo(right,y); ctx.stroke();
+    ctx.strokeStyle='#283541'; ctx.beginPath(); ctx.moveTo(left,y); ctx.lineTo(right,y); ctx.stroke();
     ctx.fillText(level.toFixed(2),right+5,y+4);
   }
-  ctx.strokeStyle='#c4f177'; ctx.lineWidth=2; ctx.beginPath();
+  ctx.strokeStyle='#58e0b6'; ctx.lineWidth=2; ctx.beginPath();
   ctx.moveTo(left,scaleY(values[0]));
   for(let i=step;i<values.length;i+=step) ctx.lineTo(scaleX(i),scaleY(values[i]));
   const end = values.length-1, x = scaleX(end), y = scaleY(values[end]);
-  ctx.lineTo(x,y); ctx.stroke(); ctx.fillStyle='#ff8545'; ctx.beginPath(); ctx.arc(x,y,3,0,2*Math.PI); ctx.fill();
-  ctx.fillStyle='#bdc9b7';ctx.fillText(formatTime(Math.max(0,s.t-end)),left,height-4);
+  ctx.lineTo(x,y); ctx.stroke(); ctx.fillStyle='#ffab46'; ctx.beginPath(); ctx.arc(x,y,3,0,2*Math.PI); ctx.fill();
+  ctx.fillStyle='#bccad7';ctx.fillText(formatTime(Math.max(0,s.t-end)),left,height-4);
   if(end) { ctx.textAlign='right'; ctx.fillText(formatTime(s.t),right,height-4); }
   $('dealerChartNote').textContent = end ? 'Mid-price in USD · Simulation time' : 'Opening price. Start the clock or advance 10 seconds to see the next move.';
   canvas.setAttribute('aria-label',id+' simulated mid-price from '+money(values[0],2)+' to '+money(values[end],2)+'.');
