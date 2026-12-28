@@ -32,7 +32,7 @@ window.addEventListener("message",event=>{
 });
 const homeMain = document.getElementById("home-main");
 const skipLink = document.querySelector(".skip");
-const homeRoutes = new Set(["", "home", "method", "replays", "charts", "faq", "tour"]);
+const homeRoutes = new Set(["", "home", "research", "method", "replays", "charts", "faq", "tour"]);
 const scene = document.querySelector(".zoom-scene");
 const mast = document.querySelector(".site-mast");
 const stage = document.querySelector(".scene-stage");
@@ -124,7 +124,7 @@ function routeFocus(type, base) {
     main.focus({preventScroll:true});
   } else {
     const anchor = type === "home" && document.getElementById(base);
-    if (anchor && anchor.matches(".method-section,.results-section,.market-section,.desk-faq,.desk-tour")) {
+    if (anchor && anchor.matches(".qh-study,.method-section,.results-section,.market-section,.desk-faq,.desk-tour")) {
       anchor.focus({preventScroll:true});
       anchor.scrollIntoView();
       return;
@@ -161,7 +161,7 @@ async function render(focus = false) {
       return;
     }
     for (const name of ["instrument-bars.js","instrument-chart.js","instruments.js","instrument-news.js","dashboard.js"]) {
-      await loadScript(name+"?v=desk25");
+      await loadScript(name+"?v=quant28");
       if(version!==routeVersion)return;
     }
     surface("workspace");

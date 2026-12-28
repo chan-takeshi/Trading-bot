@@ -5,38 +5,36 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101B28">
   <meta name="description" content="Explore a daily SPY strategy, then run a simulated portfolio or dealer desk against two competing trading agents.">
-  <script>
-    if (location.hostname === "chan-takeshi.github.io") {
-      location.replace("https://quanthangar.duckdns.org/" + location.hash);
-    }
-  </script>
+  
   <title>QuantHangar | SPY strategy research</title>
-  <link rel="icon" href="mark.svg?v=desk25" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=desk25">
-  <link rel="stylesheet" href="experience.css?v=desk25">
-  <link rel="stylesheet" href="market-charts.css?v=desk25">
-  <script src="market-chart-data.js?v=desk25" defer></script>
-  <script src="market-charts.js?v=desk25" defer></script>
-  <link rel="stylesheet" href="instrument-chart.css?v=desk25">
-  <link rel="stylesheet" href="feedback.css?v=desk25">
-  <link rel="stylesheet" href="guided-path.css?v=desk25">
-  <script src="guided-path.js?v=desk25" defer></script>
-  <link rel="stylesheet" href="account.css?v=desk25">
-  <link rel="stylesheet" href="mobile.css?v=desk25">
-  <script src="comparison.js?v=desk25" defer></script>
-  <script src="app.js?v=desk25" defer></script>
-  <script src="feedback.js?v=desk25" defer></script>
-  <script src="mobile.js?v=desk25" defer></script>
+  <link rel="icon" href="mark.svg?v=quant28" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css?v=quant28">
+  <link rel="stylesheet" href="experience.css?v=quant28">
+  <link rel="stylesheet" href="market-charts.css?v=quant28">
+  <script src="market-chart-data.js?v=quant28" defer></script>
+  <script src="market-charts.js?v=quant28" defer></script>
+  <link rel="stylesheet" href="instrument-chart.css?v=quant28">
+  <link rel="stylesheet" href="feedback.css?v=quant28">
+  <link rel="stylesheet" href="guided-path.css?v=quant28">
+  <script src="guided-path.js?v=quant28" defer></script>
+  <link rel="stylesheet" href="account.css?v=quant28">
+  <link rel="stylesheet" href="mobile.css?v=quant28">
+  <script src="comparison.js?v=quant28" defer></script>
+  <script src="app.js?v=quant28" defer></script>
+  <script src="feedback.js?v=quant28" defer></script>
+  <script src="mobile.js?v=quant28" defer></script>
+  <link rel="stylesheet" href="hangar.css?v=quant28">
+  <script defer src="research.js?v=quant28"></script>
 </head>
 <body>
   <a class="skip" href="#home-main">Skip to content</a>
   <header class="site-mast">
       <div class="mast-inner">
         <a class="wordmark" href="#home" aria-label="QuantHangar home"><img src="mark.svg" width="32" height="32" alt="">QuantHangar</a>
-        <a data-account-link class="phone-plan-action" href="https://quanthangar.duckdns.org/#signup">Create account</a>
+        <a data-account-link class="phone-plan-action" href="https://quanthangar.duckdns.org/#signin">Sign in</a>
         <button type="button" class="phone-menu-toggle" id="phone-menu-toggle" aria-controls="site-navigation" aria-expanded="false" aria-label="Menu"></button>
         <nav id="site-navigation" class="site-navigation" aria-label="Site">
-          <a href="#method">Method</a><a href="#replays">Replays</a><a href="#simulator">QuantLab</a><a href="#faq">FAQ</a><a href="#overview">Dashboard</a><a data-account-link class="mast-enter" href="https://quanthangar.duckdns.org/#signup">Create account</a>
+          <a href="#research">Research</a><a href="#method">Method</a><a href="#simulator">QuantLab</a><a href="#faq">FAQ</a><a href="#overview">QuantDesk</a><a data-account-link class="mast-enter" href="https://quanthangar.duckdns.org/#signup">Create account</a>
           <button type="button" data-report class="phone-menu-report">Report a problem</button>
         </nav>
       </div>
@@ -51,11 +49,11 @@
           </div>
           <div class="scene-content">
             <p class="kicker"><span class="keyline"></span>Systematic trading research</p>
-            <h1 id="home-title">Quant<br> Hangar<span>.</span></h1>
-            <p class="scene-description">Compare four paper-trading strategies<span class="desktop-detail">, see how each handles losses</span> and choose your bot’s risk profile.</p>
+            <h1 id="home-title">Quant<br>Hangar<span>.</span></h1>
+            <p class="scene-description">Compare strategies against SPY and practise trading on either side of the market.</p>
             <div class="scene-actions">
-              <a class="enter-button" href="#overview"><i data-icon="grid"></i><span><span class="action-verb">Open </span>Dashboard</span></a>
-              <a class="hero-lab" href="#simulator"><i data-icon="chart"></i><span><span class="action-verb">Launch </span>QuantLab</span></a>
+              <a class="enter-button" href="#overview"><i data-icon="grid"></i><span>Explore demo</span></a>
+              <a class="hero-lab" href="#simulator"><i data-icon="chart"></i><span>Try QuantLab</span></a>
             </div>
           </div>
           <div class="scene-base">
@@ -73,8 +71,26 @@
         <div class="ribbon-title"><p>From the watchlist</p><button type="button" id="ribbon-toggle" aria-label="Pause watchlist ticker">Pause</button></div>
         <div class="ribbon-window"><div class="ribbon-track" id="ribbon-track"></div></div>
       </section>
+      <section id="research" class="qh-study" aria-labelledby="study-title" tabindex="-1">
+        <div class="qh-wrap">
+          <p class="kicker">QuantResearch &nbsp; / &nbsp; Historical backtest</p>
+          <h2 id="study-title">Strategy vs SPY<span>.</span></h2>
+          <p class="qh-intro">Daily closing values for a $50,000 portfolio. Compare the dip recovery strategy with buying and holding SPY.</p>
+          <div class="qh-panel">
+            <div class="qh-controls">
+              <div role="group" aria-label="Trade memory"><button data-model="memory" aria-pressed="true">Memory on</button><button data-model="raw" aria-pressed="false">Off</button></div>
+              <label><input type="checkbox" id="show-loss"> Drawdown</label>
+            </div>
+            <div class="qh-values"><div>Strategy<strong id="model-value"></strong></div><div>SPY<strong id="spy-value"></strong></div><time id="sample-date"></time></div>
+            <svg id="equity" role="img" aria-label="Historical strategy and SPY equity in US dollars"></svg>
+            <input id="sample" type="range" min="0" aria-label="Inspect a trading date">
+            <div class="qh-axis"><span id="study-start"></span><span id="study-end"></span></div>
+          </div>
+          <details><summary>Trading costs and methodology</summary><p>Both portfolios include 0.05% cost per fill. Memory skips entries after recent losses. Drawdown shows the strategy’s percentage decline from its running peak, including the starting capital. This archived study uses price returns. It is separate from the longer replay below and excludes forward-test results.</p><a href="https://github.com/chan-takeshi/Trading-bot/blob/main/research/README.md">Read the calculation notes ↗</a></details>
+        </div>
+      </section>
       <section id="tour" class="desk-tour path-editorial" tabindex="-1" aria-labelledby="tour-heading">
-        <header class="tour-heading"><p class="kicker">Inside the desk</p><h2 id="tour-heading">Follow one trade<span>.</span></h2><p id="tour-instructions">Follow 50 shares of SPY from open to close. Scroll inside the panel or choose a step.</p></header>
+        <header class="tour-heading"><p class="kicker">Inside the desk</p><h2 id="tour-heading">Follow one trade<span>.</span></h2><p id="tour-instructions">Follow 50 shares of SPY from open to close. Choose a step to see how the trade changes.</p></header>
         <div class="tour-track"><div class="tour-scroll" tabindex="0" role="region" aria-labelledby="tour-heading" aria-describedby="tour-instructions"><div class="tour-layout"><div class="tour-choices" id="tour-choices"></div><article class="tour-terminal" aria-label="Historical trade illustration"><header><span>SPY <small>/ USD</small></span><small id="tour-counter" aria-live="polite">1 of 3</small></header><div id="tour-screen"></div></article></div><div class="tour-stops" aria-hidden="true"><i></i><i></i><i></i></div></div></div>
       </section>
       <section class="method-section" id="method" tabindex="-1" aria-labelledby="method-title">
@@ -135,7 +151,7 @@
           <p>Two runs started with $50,000 in November 2017. One allowed recent losses to filter new entries. Compare where they finished in November 2026.</p>
           <a class="text-action" href="#backtests">Compare the backtests</a>
         </div>
-        <div class="replay-figure"><h3>Final equity</h3><small>USD · November 2026</small><div id="replay-bars"></div></div>
+        <div><div class="qh-stats"><span>Annualised return<b>+13.6%</b></span><span>Max drawdown<b>−26.6%</b></span></div><div class="replay-figure"><h3>Final equity</h3><small>USD · November 2026</small><div id="replay-bars"></div></div></div>
       </section>
       <section class="arena-feature" aria-labelledby="arena-head">
         <div><p class="kicker"><span class="keyline"></span>QuantLab · Market simulator</p><h2 id="arena-head">Take a seat<br>on the desk.</h2><p>Manage $20 million across five stocks, or quote prices to clients and hedge the shares you take on. The market starts paused. You decide when the clock moves.</p><a class="enter-button" href="#simulator">Launch QuantLab</a></div>
@@ -143,7 +159,7 @@
       </section>
       <figure class="desk-note path-editorial"><p class="kicker">From the research desk</p><blockquote>“The market sets the price. Your position size decides what a one-dollar move means for your portfolio.”</blockquote><figcaption><b>QuantHangar</b><span>On position sizing</span><a href="#tour">Follow the 50-share trade</a></figcaption></figure>
       <section id="faq" class="desk-faq path-editorial" aria-labelledby="faq-title" tabindex="-1"><header><p class="kicker">FAQ</p><h2 id="faq-title">Before you start<span>.</span></h2></header>
-        <div><details open><summary>Where should I begin?</summary><p><a href="https://quanthangar.duckdns.org/#signup">Create a QuantHangar account</a> to choose a bot and use <a href="#simulator">QuantLab</a>. For a preview before signing in, explore the <a href="#tour">trade walkthrough</a>.</p></details>
+        <div><details open><summary>Where should I begin?</summary><p><a href="https://quanthangar.duckdns.org/#signup">Create a QuantHangar account</a> to save your risk profile online, or <a href="#overview">explore QuantDesk</a> and <a href="#simulator">try QuantLab</a> as a guest. Guest sessions stay on this device.</p></details>
         <details><summary>Are these real trades?</summary><p>QuantLab uses fictional prices, clients and rival desks. The downloadable Python bot runs separately on your computer and connects to an Alpaca paper account. The <a href="#start">setup guide</a> starts with a dry run.</p></details>
         <details><summary>What dates do the charts cover?</summary><p>The watchlist uses historical prices through 7 December 2026. Choose Max on a profile to see its earliest available history, or 1D to inspect individual minutes.</p></details>
         <details><summary>What does trade memory do?</summary><p>The bot checks its record of past losses before opening another position. The <a href="#backtests">backtests</a> let you compare the same strategy with this rule switched on and off.</p></details>
@@ -156,8 +172,8 @@
   <div class="shell" hidden>
     <header class="workspace-header">
       <div class="workspace-context">
-        <div class="crumb"><span>Workspace</span><em>/</em><strong id="crumb">Overview</strong></div>
-        <span class="paper"><b></b>Paper trading</span>
+        <div class="crumb"><span>QuantDesk</span><em>/</em><strong id="crumb">Overview</strong></div>
+        <span class="paper"><b></b>Guest demo</span>
       </div>
       <nav aria-label="Workspace" class="workspace-nav">
         <a href="#overview" data-route="overview">Overview</a>
@@ -171,7 +187,7 @@
     <footer><a class="source-btn" href="https://github.com/chan-takeshi/Trading-bot" target="_blank" rel="noopener"><i data-icon="github"></i>GitHub repository</a><a href="https://quanthangar.duckdns.org/#overview">Hosted dashboard</a><button type="button" class="report-link" data-report>Report a problem</button><span>Historical research &middot; USD</span></footer>
   </div>
   <div id="lab-host" hidden><iframe id="lab-frame" title="QuantLab competitive trading simulator" data-src="traderlab/index.html"></iframe></div>
-  <aside id="storage-notice" class="storage-notice" aria-labelledby="storage-title" hidden><button class="storage-close" id="storage-close" type="button" aria-label="Dismiss storage notice">&times;</button><p class="kicker">Privacy</p><h2 id="storage-title">How your data is saved</h2><p>This preview saves your bot choice locally. This device stores simulator saves and display preferences.</p><details><summary>See storage details</summary><p>This browser also caches recent headlines. Hosted features can send challenge results, journal entries, usage milestones and feedback to QuantHangar. Clearing site data removes local copies.</p></details><button type="button" id="storage-ok">Understood</button></aside>
+  <aside id="storage-notice" class="storage-notice" aria-labelledby="storage-title" hidden><button class="storage-close" id="storage-close" type="button" aria-label="Dismiss storage notice">&times;</button><h2 id="storage-title">Progress saved on this device</h2><details><summary>Storage details</summary><p>Preferences, simulator sessions and cached headlines stay in this browser. Hosted features can send challenge results, journal entries, usage milestones and feedback to QuantHangar. Clearing site data removes local copies.</p></details><button type="button" id="storage-ok">OK</button></aside>
   <noscript><p>Enable JavaScript to use the dashboard, or <a href="https://github.com/chan-takeshi/Trading-bot">read the strategy and replay results on GitHub</a>.</p></noscript>
 </body>
 </html>

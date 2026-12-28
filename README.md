@@ -80,7 +80,11 @@ Active only earned the highest daily return, then lost 4.30% in the later slice.
 - [QuantLab](https://quanthangar.duckdns.org/#simulator) includes guided practice, portfolio and dealer sessions, local saves and decision replay. Sign in on the hosted site for account features and ranked competition.
 - [Guide](https://quanthangar.duckdns.org/#strategy) explains the rules, setup, earlier allocation study and limitations.
 
-GitHub Pages forwards visitors to [QuantHangar](https://quanthangar.duckdns.org/) on Google Cloud. For the standalone version, serve the checkout with `python -m http.server 8000` and open `http://localhost:8000/docs/`. Run `node research/compare.cjs` to rebuild results and `node research/compare.cjs --check` to verify them. Node 24 and Python 3.11+ are required for the full test suite.
+[GitHub Pages](https://chan-takeshi.github.io/Trading-bot/) serves the guest site from `docs/`. [QuantDesk](https://chan-takeshi.github.io/Trading-bot/#overview) and [QuantLab](https://chan-takeshi.github.io/Trading-bot/#simulator) work without registration. Guest progress stays in this browser. [QuantResearch](https://chan-takeshi.github.io/Trading-bot/#research) compares daily strategy equity and SPY with an optional drawdown view. Drag the date slider or use its arrow keys to inspect each observation.
+
+[Google sign-in](https://quanthangar.duckdns.org/#signin) and account services run separately on Google Cloud. Publishing Pages does not deploy the signed-in app. Guest data is separate from the hosted account.
+
+For the standalone version, serve the checkout with `python -m http.server 8000` and open `http://localhost:8000/docs/`. Run `node research/compare.cjs` to rebuild results and `node research/compare.cjs --check` to verify them. Node 24 and Python 3.11+ are required for the full test suite.
 
 ```sh
 python -m unittest discover -s tests -v

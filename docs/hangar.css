@@ -1,0 +1,62 @@
+.site-mast .mast-inner{background:rgba(15,31,46,.88);backdrop-filter:blur(20px);transition:min-height .2s,padding .2s}
+.site-mast.compact .mast-inner{min-height:48px;padding-block:3px}
+.site-mast .site-navigation a:hover{color:#80e6cf}
+.scene-content h1{font-size:clamp(72px,min(8.8vw,13.7vh),155px);letter-spacing:-.048em}
+.terrain-image{transition:translate .5s ease-out}
+.scene-actions a,.qh-controls button{transition:transform .2s,background .2s}
+.scene-actions a:active,.qh-controls button:active{transform:scale(.97)}
+#storage-notice{inset:auto 12px max(12px,env(safe-area-inset-bottom)) auto;width:min(366px,calc(100% - 24px));padding:12px 86px 12px 16px;border-radius:16px;background:#162c3df5;box-shadow:0 6px 24px #0003}
+#storage-title{font-size:14px;letter-spacing:0;margin:0 0 3px}
+#storage-ok{position:absolute;right:40px;top:10px;margin:0;padding:9px 12px}
+#storage-close{top:10px;right:3px}
+#storage-notice summary{font-size:13px;color:#80e6cf;min-height:22px}
+#storage-notice details[open]{margin-right:-60px}
+.qh-study{background:linear-gradient(180deg,#101b28,#142838);color:#eff6fa;padding:clamp(52px,7vw,108px) var(--gutter);scroll-margin-top:72px}
+.qh-wrap{max-width:1112px;margin:auto}
+.qh-study h2{font-size:clamp(34px,5vw,70px);line-height:1.1;letter-spacing:-.055em;margin:16px 0}
+.qh-study h2 span,#model-value,.qh-study a{color:#72e3cd}
+.qh-intro,.qh-study details p{max-width:66ch;color:#bfcedb;line-height:1.6}
+.qh-study details{margin-top:18px;color:#d6e6ee;border:0}
+.qh-study summary{cursor:pointer;font-size:15px;color:#d6e6ee}
+.qh-panel{margin-top:32px;padding:clamp(14px,3vw,34px);border:1px solid #324b5e;border-radius:22px;background:#101e2c;font-variant-numeric:tabular-nums}
+.qh-controls,.qh-values,.qh-axis,.qh-stats{display:flex;align-items:center;gap:12px 24px;flex-wrap:wrap}
+.qh-controls>div{background:#233849;border-radius:12px;padding:3px}
+.qh-controls button{border:0;padding:10px 14px;color:white;border-radius:10px;background:transparent;font:600 14px system-ui;cursor:pointer}
+.qh-controls button[aria-pressed=true]{background:#72e3cd;color:#102531}
+.qh-controls label{display:flex;gap:6px;align-items:center;cursor:pointer;min-height:40px}
+.qh-panel input{accent-color:#72e3cd;cursor:pointer}
+.qh-controls input{width:18px;height:18px;margin:0}
+#loss-value{color:#ffa17c}
+#loss-value:empty{display:none}
+.qh-values{margin:24px 0 10px}
+.qh-values strong,.qh-stats b{display:block;font-size:clamp(20px,3vw,32px);letter-spacing:-.04em;margin-top:4px}
+#spy-value{color:#afc3e9}
+.qh-values time{margin-left:auto}
+.qh-panel{color:#cad9e2;font-size:14px}
+#equity{display:block;width:100%;height:240px;cursor:crosshair;touch-action:pan-y}
+#equity text{fill:#bdd0df;font-size:12px;text-anchor:end}
+.qh-line{fill:none;stroke-width:2;stroke-linejoin:round;animation:trace .55s ease-out}
+@keyframes trace{from{stroke-dasharray:0 1}to{stroke-dasharray:1 0}}
+#sample{width:calc(100% - 49px);height:28px;margin:0;display:block}
+.qh-axis{justify-content:space-between;margin-right:49px;font-size:13px}
+.qh-stats{margin:0 0 24px;justify-content:space-between;font-size:14px}
+.shell .ticker-link:hover,.shell .ticker-link:focus-visible,.shell .symbol-id{background:#daf6ee;color:#12363a;border-color:#63bfaf}
+.shell .ticker-link:hover :is(b,span){color:#124f46}
+.shell .seg button[aria-pressed=true]{background:#a9efdd;color:#113d38}
+@media(max-width:950px) and (min-width:761px){
+.site-mast .site-navigation{gap:12px}.site-mast .site-navigation a{font-size:14px}.site-navigation a[href="#faq"]{display:none}
+}
+@media(max-width:760px){
+.site-mast.phone-menu-ready .mast-inner{grid-template-columns:minmax(0,1fr) auto auto;gap:4px;background:#101b28ec;backdrop-filter:blur(14px)}
+.site-mast.phone-menu-ready.compact .mast-inner{min-height:52px;padding-block:4px}
+.site-mast.phone-menu-open .site-navigation .mast-enter{display:flex;align-items:center}
+.scene-content h1{font-size:min(12.6vw,82px);letter-spacing:-.055em}
+.scene-actions a{font-size:clamp(14px,3.8vw,16px);gap:6px}
+.qh-controls,.qh-values{gap:6px 14px}
+.qh-values time{width:100%;margin-top:6px}
+.qh-controls button{font-size:13px;padding:10px}
+.qh-panel{font-size:14px}
+.qh-axis{font-size:12px;gap:0}
+}
+@media(max-width:365px){.scene-actions a i,.scene-actions .hero-lab i{display:none}.site-mast .wordmark{font-size:16px;gap:5px}.qh-controls button{padding-inline:6px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

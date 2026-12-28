@@ -94,9 +94,13 @@ const guidedPath = (() => {
     byId("tour-counter").textContent = `${index + 1} of ${steps.length}`;
   }
   function syncSlide() {
-    if (scroller.clientHeight) show(Math.max(0, Math.min(steps.length - 1, Math.round(scroller.scrollTop / scroller.clientHeight))));
+    if (scroller.classList.contains("ready") && scroller.clientHeight) show(Math.max(0, Math.min(steps.length - 1, Math.round(scroller.scrollTop / scroller.clientHeight))));
   }
   function sizePanel() {
+    if (matchMedia("(max-width: 760px), (pointer: coarse)").matches) {
+      scroller.classList.remove("ready");
+      return;
+    }
     const height = layout.offsetHeight;
     if (!height) return;
     scroller.style.setProperty("--tour-height", height + "px");
@@ -105,7 +109,7 @@ const guidedPath = (() => {
   }
   function selectStep(index) {
     show(index);
-    scroller.scrollTo({top:index * scroller.clientHeight, behavior:"instant"});
+    if (scroller.classList.contains("ready")) scroller.scrollTo({top:index * scroller.clientHeight, behavior:"instant"});
   }
   chooser.onclick = event => {
     const button = event.target.closest("button[data-tour-step]");

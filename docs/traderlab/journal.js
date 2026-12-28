@@ -132,12 +132,28 @@ const tradeJournal = (() => {
       choices.includes(item.goal) && ["normal","easy","hard"].includes(item.difficulty)) return item;
     return s.journal={id:id(),goal:nextGoal,difficulty:$("difficulty").value||"normal"};
   }
+  function progressHTML() {
+    const all = [...archive.values()].sort((a,b)=>Date.parse(a.finishedAt)-Date.parse(b.finishedAt));
+    return ["buy","sell"].map(desk=>{
+      const runs = all.filter(run=>run.desk===desk);
+      if (!runs.length) return "";
+      const latest = runs.slice(-10);
+      const best = Math.max(...runs.map(r=>r.score));
+      const bars = latest.map(run=>{
+        const label = new Date(run.finishedAt).toLocaleDateString("en-GB")+" · "+run.score+"/100";
+        return '<li style="height:'+run.score+'%" aria-label="'+label+'" title="'+label+'"></li>';
+      }).join("");
+      return '<div class="qh-record"><b>'+(desk==="buy"?"Portfolio":"Dealer")+
+        '</b><ol aria-label="Recent scores, oldest first">'+bars+'</ol><span>Latest <strong>'+
+        latest.at(-1).score+'/100</strong> · Best '+best+' · Sessions '+runs.length+'</span></div>';
+    }).join("");
+  }
   function briefHTML() {
     const state=start();
     return '<article class="result-block"><h2>Practice goal</h2><label>Choose what to practise<select data-journal-goal>'+
       choices.map(g=>'<option value="'+g+'"'+(g===nextGoal?' selected':'')+'>'+(g||"Choose a goal")+'</option>').join("")+
       '</select></label><p>'+(unopened()?"Your selection applies to this market and future runs.":
-      "This run’s goal: "+(state.goal||"none selected")+". Your selection applies to the next market.")+'</p></article>';
+      "This run’s goal: "+(state.goal||"none selected")+". Your selection applies to the next market.")+'</p>'+progressHTML()+'</article>';
   }
   function renderBrief() {
     const box=$("journalBrief");

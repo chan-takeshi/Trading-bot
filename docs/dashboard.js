@@ -23,7 +23,7 @@ const watchlist = {
   "Single stocks": "SKHY AAPL AXP BA CAT CSCO CVX DIS GE GS HD IBM INTC JNJ JPM KO MCD MMM MRK MSFT NKE PFE PG RTX TRV UNH V VZ WMT XOM"
 };
 const pages = {
-  start: ["Get the bot", "Ready to start?", "Download the Python bot and run the Signal Desk strategy in your own Alpaca paper account."],
+  start: ["Get the bot", "Ready to start?", "Download the Python bot and run the QuantHangar strategy in your own Alpaca paper account."],
   overview: ["Overview", "Strategy overview", "Performance and allocation for the daily paper-trading system."],
   backtests: ["Backtests", "Backtest results", "Compare two historical replays of the same trading rules."],
   strategy: ["Strategy", "Strategy rules", "How the bot ranks candidates, sizes entries and exits positions."],
@@ -245,7 +245,7 @@ function draw(base,rawSymbol,entering=true){
   const route=Object.hasOwn(pages,base)?base:"overview";
   const candidate = (rawSymbol || "").toUpperCase();
   const symbol = route==="watchlist" && Object.hasOwn(instrumentProfiles,candidate) ? candidate : "";
-  document.title=(symbol || pages[route][0])+" · Signal Desk";
+  document.title=(symbol || pages[route][0])+" · QuantHangar";
   document.getElementById("crumb").textContent=symbol ? "Watchlist / "+symbol : pages[route][0];
   document.querySelectorAll("[data-route]").forEach(a=>{
     if(a.dataset.route===route) a.setAttribute("aria-current","page");
@@ -301,7 +301,7 @@ function showProfiles(){
  try{choice=localStorage.getItem("desk.preview.model")}catch{}
  const bar=document.createElement("div");
  bar.className="selected-bot";
- bar.innerHTML='<div><span>Risk profile</span><select aria-label="Strategy preview">'+choices.map(([id,name])=>'<option value="'+id+'">'+name+'</option>').join('')+'</select><small>Local preview</small></div><a href="https://spy-signal-desk-tc.keencamel2048.chatgpt.site/#risk">Account settings ↗</a>';
+ bar.innerHTML='<div><span>Risk profile</span><select aria-label="Strategy preview">'+choices.map(([id,name])=>'<option value="'+id+'">'+name+'</option>').join('')+'</select><small>Local preview</small></div><a href="https://quanthangar.duckdns.org/#risk">Account settings ↗</a>';
  main.querySelector(".overview-lead").before(bar);
  const select=bar.querySelector("select");
  if(choices.some(([id])=>id===choice))select.value=choice;

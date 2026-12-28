@@ -32,6 +32,7 @@ test("goals persist, loaded sessions use stable IDs, and comparison separates sc
   const snapshot=app.run("JSON.stringify(s)");
   assert.equal([...app.disk.keys()].filter(k=>k.includes(".run.")).length,2);
   app.run("newState();finish(75,20,70,30)");
+  assert.match(app.run("journalBriefHTML()"),/Portfolio.*80\/100.*Best 80 · Sessions 2/);
   const comparison=app.run("journalHTML('buy')");
   assert.match(comparison,/Peak exposure fell by \$25.00/);
   assert.match(comparison,/0:45/);assert.match(comparison,/different times/);assert.match(comparison,/\$40.00/);

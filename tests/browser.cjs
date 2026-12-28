@@ -14,7 +14,26 @@ async function check(browser,width) {
   }
   page.on("pageerror",e=>console.error(e.message));
   await page.goto(url);
+  assert.ok((await page.locator("#storage-notice").boundingBox()).height<120);
   await page.locator("#storage-ok").click();
+  if(width<=760){
+    const signIn=page.locator(".phone-plan-action");
+    const brand=await page.locator(".site-mast .wordmark").boundingBox();
+    assert.ok(brand.x+brand.width<=(await signIn.boundingBox()).x);
+    assert.match(await signIn.getAttribute("href"),/duckdns.org\/#signin$/);
+    await page.locator("#phone-menu-toggle").click();
+    assert.equal(await page.locator(".tour-scroll").evaluate(e=>getComputedStyle(e).overflowY),"visible");
+  }
+  await page.locator('a[href="#research"]').first().click();
+  await page.locator("#equity").waitFor();
+  assert.equal(await page.locator("#model-value").innerText(),"$55,194");
+  await page.locator('[data-model="raw"]').click();
+  assert.equal(await page.locator("#model-value").innerText(),"$55,140");
+  await page.locator("#show-loss").check();
+  await page.locator("#sample").press("Home");
+  assert.match(await page.locator("#loss-value").innerText(),/-0.24%/);
+  assert.equal(await page.locator("#sample-date").getAttribute("datetime"),"2025-12-08");
+  await page.locator(".site-mast .wordmark").click();
   await fits();
   await page.locator('.enter-button[href="#overview"]').click();
   await page.locator('[data-measure="drawdown"]').click();
@@ -46,7 +65,7 @@ async function check(browser,width) {
   await sim.locator("#sellChart").waitFor();
   await fits(sim);
   assert.deepEqual(errors,[]);
-  console.log("Signal Desk and both simulator desks OK at "+width+"px");
+  console.log("QuantHangar and both simulator desks OK at "+width+"px");
   await page.close();
 }
 (async()=>{
