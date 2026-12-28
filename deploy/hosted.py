@@ -107,6 +107,7 @@ def merge(assets):
     end = '<header class="practice-heading">'
     previous = start if start in lab else '<header class="floor-hero">'
     lab = replace(lab, section(lab, previous, end), section(template, start, end))
+    lab = lab.replace("tour.css?v=1", "tour.css?v=2").replace("tour.js?v=1", "tour.js?v=2")
     if "tour.js" not in lab:
         lab = replace(lab, "</head>", section(template, '<link rel="stylesheet" href="tour.css', "</head>") + "</head>")
     for file in ("tour.css", "tour.js"):

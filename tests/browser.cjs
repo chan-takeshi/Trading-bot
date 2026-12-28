@@ -92,8 +92,13 @@ async function check(browser,width) {
   await page.goto(url+"#home");
   await page.locator(".hero-lab").click();
   const sim=page.frameLocator("#lab-frame");
+  const motion=sim.locator(".lab-tape button");
+  await motion.click();
+  assert.equal(await motion.getAttribute("aria-label"),"Resume market animation");
+  await motion.click();
   await sim.locator("#walkTrade").click();
   await sim.locator('.lab-screen[data-stage="1"]').waitFor();
+  await sim.locator(".lab-quote strong").filter({hasText:"$140.00"}).waitFor();
   await fits(sim);
   await sim.locator('[data-size="50"]').click();
   assert.equal(await sim.locator(".lab-step output").innerText(),"−$101.00");
