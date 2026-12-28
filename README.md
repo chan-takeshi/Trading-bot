@@ -1,8 +1,8 @@
-# Signal Lab
+# QuantHangar
 
-[Open the research dashboard](https://chan-takeshi.github.io/Trading-bot/) · [Strategy](#strategy) · [Setup](#getting-started)
+[Open the research dashboard](https://quanthangar.duckdns.org/) · [Strategy](#strategy) · [Setup](#getting-started)
 
-Signal Lab combines a [historical strategy dashboard](https://chan-takeshi.github.io/Trading-bot/), an Alpaca paper bot and a fictional market simulator. The website displays historical research and local practice sessions. It has no brokerage credentials or order access.
+QuantHangar combines a [historical strategy dashboard](https://quanthangar.duckdns.org/), an Alpaca paper bot and a fictional market simulator. The website displays historical research and local practice sessions. It has no brokerage credentials or order access.
 
 > **Paper trading only.** This is a learning project. It connects to Alpaca's paper endpoint and has never traded real money. Nothing here is financial advice, and the backtest figures below are not a forecast.
 
@@ -12,7 +12,7 @@ Signal Lab combines a [historical strategy dashboard](https://chan-takeshi.githu
 - [Strategy](#strategy)
 - [Backtest results](#backtest-results)
 - [What the research found](#what-the-research-found)
-- [Signal Lab dashboard](#signal-lab-dashboard)
+- [QuantHangar dashboard](#quanthangar-dashboard)
 - [Getting started](#getting-started)
 - [Usage](#usage)
 - [Configuration](#configuration)
@@ -55,7 +55,7 @@ An earlier 15-minute mean-reversion mode (`mode = "intraday"`) is kept in the co
 
 ## Backtest results
 
-The [comparison](https://chan-takeshi.github.io/Trading-bot/#backtests) runs 26 long-only configurations and two benchmarks at 0.05% and 0.10% cost per fill. Starting value is $50,000. These are cumulative price-based returns from the project's archived bars. The Python test suite compares every daily value of both baseline curves with the dashboard.
+The [comparison](https://quanthangar.duckdns.org/#backtests) runs 26 long-only configurations and two benchmarks at 0.05% and 0.10% cost per fill. Starting value is $50,000. These are cumulative price-based returns from the project's archived bars. The Python test suite compares every daily value of both baseline curves with the dashboard.
 
 | Daily model | Return | Max drawdown | Later period | Double cost |
 | --- | ---: | ---: | ---: | ---: |
@@ -72,15 +72,15 @@ Daily evaluation runs from 8 December 2025 through 7 December 2026. The later sl
 
 Active only earned the highest daily return, then lost 4.30% in the later slice. SPY led the weekly study at 178.60% with a 32.11% drawdown. The weekly dip model gained 79.83% with an 18.38% drawdown. The results depend on frequency, sample, fills and costs. No model is automatically promoted to paper trading. This snapshot does not establish how these models would perform on unseen prices.
 
-## Signal Lab dashboard
+## QuantHangar dashboard
 
-- [Overview](https://chan-takeshi.github.io/Trading-bot/) plots portfolio value against a benchmark. Select a model and inspect points with a pointer, touch or the keyboard.
-- [Backtests](https://chan-takeshi.github.io/Trading-bot/#backtests) includes cost sensitivity, early and late returns, model details and CSV export.
-- [Watchlist](https://chan-takeshi.github.io/Trading-bot/#watchlist) covers 60 instruments. Pin favourites, inspect candles and browse news with saved coverage when live news is unavailable.
-- [Simulator](https://chan-takeshi.github.io/Trading-bot/#simulator) includes guided practice, portfolio and dealer sessions, local saves and decision replay. Shared accounts and ranked competition require a separate connected backend.
-- [Guide](https://chan-takeshi.github.io/Trading-bot/#strategy) explains the rules, setup, earlier allocation study and limitations.
+- [Overview](https://quanthangar.duckdns.org/) plots portfolio value against a benchmark. Select a model and inspect points with a pointer, touch or the keyboard.
+- [Backtests](https://quanthangar.duckdns.org/#backtests) includes cost sensitivity, early and late returns, model details and CSV export.
+- [Watchlist](https://quanthangar.duckdns.org/#watchlist) covers 60 instruments. Pin favourites, inspect candles and browse news with saved coverage when live news is unavailable.
+- [QuantLab](https://quanthangar.duckdns.org/#simulator) includes guided practice, portfolio and dealer sessions, local saves and decision replay. Sign in on the hosted site for account features and ranked competition.
+- [Guide](https://quanthangar.duckdns.org/#strategy) explains the rules, setup, earlier allocation study and limitations.
 
-Serve the checkout with `python -m http.server 8000` and open `http://localhost:8000/docs/`. Run `node research/compare.cjs` to rebuild results and `node research/compare.cjs --check` to verify them. Node 24 and Python 3.11+ are required for the full test suite.
+GitHub Pages forwards visitors to [QuantHangar](https://quanthangar.duckdns.org/) on Google Cloud. For the standalone version, serve the checkout with `python -m http.server 8000` and open `http://localhost:8000/docs/`. Run `node research/compare.cjs` to rebuild results and `node research/compare.cjs --check` to verify them. Node 24 and Python 3.11+ are required for the full test suite.
 
 ```sh
 python -m unittest discover -s tests -v
