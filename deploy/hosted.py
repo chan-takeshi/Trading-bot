@@ -37,17 +37,21 @@ def merge(assets):
     html = source("index.html")
     html = replace(html, section(html, shell, notice), section(old, shell, notice))
     html = html.replace("https://quanthangar.duckdns.org/#", "#").replace("SKHY-trading-bot", "Trading-bot")
-    html = html.replace("<span>Workspace</span>", "<span>QuantDesk</span>")
+    html = html.replace("<span>Workspace</span>", "<span>Dashboard</span>").replace("<span>QuantDesk</span>", "<span>Dashboard</span>")
     html = replace(html, "Progress saved on this device", "How your data is saved")
-    html = replace(html, section(html, "<details><summary>Storage details", "</details>"),
+    if "Your risk profile is saved to your account." not in old:
+        html = replace(html, section(html, "<details><summary>Storage details", "</details>"),
                    section(old[old.index(notice):], "<details>", "</details>").replace("See storage details", "Storage details").replace("<p>", "<p>Your risk profile is saved to your account. Simulator saves and preferences stay in this browser. ",1))
+    else:
+        begin = "<details><summary>Storage details"
+        html = replace(html, section(html, begin, "</details>"), section(old, begin, "</details>"))
     html = replace(html, '<script src="comparison.js?v=quant28" defer></script>',
-                   '<script src="account.js?v=qh28" defer></script>\n  <script src="public-study.js?v=qh28" defer></script>')
+                   '<script src="account.js?v=method1" defer></script>\n  <script src="public-study.js?v=qh28" defer></script>')
     html = html.replace("mobile.css?v=quant28", "landing-mobile.css?v=qh28")
     html = html.replace("mobile.js?v=quant28", "landing-mobile.js?v=qh28")
     html = html.replace("guided-path.js?v=quant28", "landing-path.js?v=qh28")
     html = html.replace("guided-path.css?v=quant28", "landing-path.css?v=qh28")
-    html = html.replace("experience.css?v=quant28", "landing-experience.css?v=qh28")
+    html = html.replace("experience.css?v=method1", "landing-experience.css?v=method1")
     html = html.replace("style.css?v=quant28", "landing-base.css?v=qh28")
     html = html.replace("v=quant28", "v=qh28")
     # Isolate anonymous practice on the public origin. Never expose account-only assets.
@@ -57,6 +61,7 @@ def merge(assets):
     html = landing + shell + workspace
     html = replace(html, '<a data-account-link class="mast-enter"', '<a data-login href="#signin">Sign in</a><a data-account-link class="mast-enter"')
     put("index.html", html)
+    put("method.js", source("method.js"))
     for name in ["mobile.css", "mobile.js", "guided-path.js", "guided-path.css", "experience.css", "style.css"]:
         dest = name.replace("guided-path", "path").replace("style.css", "base.css")
         put("landing-"+dest, source(name))
@@ -65,7 +70,7 @@ def merge(assets):
     put("hangar.css", source("hangar.css") + """
 .site-mast [data-login][hidden]{display:none}
 @media(max-width:760px){.site-mast .site-navigation [data-login]{display:none}}
-@media(min-width:761px) and (max-width:1020px){.site-mast .site-navigation a[href="#faq"],.site-mast .site-navigation a[href="#method"]{display:none}}
+@media(min-width:761px) and (max-width:1020px){.site-mast .site-navigation a[href="#faq"]{display:none}.site-mast .site-navigation{gap:10px}.site-mast .site-navigation a{font-size:13px}}
 """)
     app = read("app.js")
     if '"home", "research"' not in app:
@@ -80,7 +85,7 @@ def merge(assets):
     document.querySelector("[data-login]").hidden = state.registered;
     document.querySelectorAll("[data-demo]").forEach(link => {
       link.href=(state.registered ? "" : "GUEST_ORIGIN")+"#"+link.dataset.demo;
-      if (link.matches(".scene-actions .enter-button")) link.querySelector("span").textContent=state.registered?"Open QuantDesk":"Explore demo";
+      if (link.matches(".scene-actions .enter-button")) link.querySelector("span").textContent=state.registered?"Open dashboard":"Explore demo";
       if (link.matches(".hero-lab")) link.querySelector("span").textContent=state.registered?"Open QuantLab":"Try QuantLab";
     });
     document.querySelectorAll("[data-account-link]")'''.replace("GUEST_ORIGIN", GUEST))
@@ -88,7 +93,7 @@ def merge(assets):
                           'const phone=link.classList.contains("phone-plan-action");\n      link.textContent=state.registered ? (phone?"Account":"My account") : (phone?"Sign in":"Create account");')
         account = replace(account, 'link.href=state.registered ? "#account" : "#signup";',
                           'link.href=state.registered ? "#account" : (phone?"#signin":"#signup");')
-    put("account.js", account)
+    put("account.js", account.replace("Open QuantDesk", "Open dashboard"))
     lab = read("traderlab/index.html")
     if "hangar.css" not in lab:
         lab = replace(lab, "</head>", '<link rel="stylesheet" href="hangar.css?v=qh28"></head>')

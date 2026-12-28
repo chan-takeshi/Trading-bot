@@ -76,61 +76,27 @@
 .method-copy > p:not(.kicker) { color: #434b3d; }
 .text-action { display: inline-flex; padding: 8px 0 5px; margin-top: 18px; border-bottom: 1px solid currentColor; font-weight: 620; font-size: 15px; }
 .text-action:hover { border-bottom-width: 2px; margin-bottom: -1px; }
-/* Portfolio example. Each colour spans one quarter of the full circle. */
-.method-figure {
-  container-type: inline-size;
-  min-width: 0;
-  margin: 0;
-  padding: clamp(22px, 3vw, 44px) clamp(12px, 2vw, 32px);
-  color: var(--text);
-  background: radial-gradient(ellipse at 20% 26%, #1c3942, transparent 60%),
-              radial-gradient(ellipse at 88% 15%, #2c3039, transparent 56%), var(--ink);
-  border-radius: 16px;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-.allocation-arc {
-  width: min(94%, 390px);
-  aspect-ratio: 2;
-  position: relative;
-  overflow: hidden;
-  margin: auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: end;
-  gap: 4px;
-}
-.allocation-arc::before, .allocation-arc::after {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  pointer-events: none;
-}
-.allocation-arc::before {
-  background: conic-gradient(from -90deg, #39b7a6, var(--lime) 64deg, #a2f1d9 89deg,
-    transparent 89deg 91deg, #ffceaa 91deg, var(--amber) 116deg, #de855f 180deg);
-  mask: radial-gradient(closest-side, transparent 81%, black 82% 99%, transparent 100%);
-}
-.allocation-arc::after {
-  background: repeating-conic-gradient(from -1deg, #e2f4ff80 0 0.7deg, transparent 0.7deg 4deg);
-  mask: radial-gradient(closest-side, transparent 71%, black 72% 76%, transparent 77%);
-}
-.allocation-arc span { color: var(--muted); font-size: clamp(13px, 3.8cqi, 16px); }
-.allocation-arc strong { font-size: clamp(29px, 10cqi, 46px); font-weight: 540; line-height: 1.1; letter-spacing: -.055em; }
-.allocation-split {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  max-width: 470px;
-  margin: clamp(22px, 6cqi, 32px) auto;
-}
-.allocation-split div { color: var(--lime); }
-.allocation-split div + div { color: var(--amber); border-left: 1px solid var(--border); }
-.allocation-split dt { font-size: clamp(13px, 4cqi, 16px); font-weight: 550; }
-.allocation-split span { margin-left: .25em; font-family: var(--mono); font-size: .9em; }
-.allocation-split dd { margin: 5px 0 0; font-size: clamp(23px, 7.6cqi, 33px); letter-spacing: -.04em; color: var(--text); }
+.method-figure { container-type:inline-size; min-width:0; margin:0; color:var(--text); font-variant-numeric:tabular-nums; }
+.method-copy h2 {font-size:clamp(40px,5vw,76px)}
+.method-copy > p + p { margin-top:16px; }
+.method-figure { text-align:left; padding:clamp(18px,3vw,40px); background:linear-gradient(130deg,#192f42,#101b28); border-radius:22px; }
+.method-figure figcaption,.method-trade h3 { font-size:clamp(19px,5cqi,26px); font-weight:550; letter-spacing:-.025em; margin:0 0 14px; }
+.method-figure .allocation-options { max-width:none; }
+.method-figure .allocation-options button { cursor:pointer; color:#c4d3df; }
+.method-figure .allocation-options button[aria-pressed="true"] { background:#76e3ce; color:#102331; box-shadow:none; }
+.allocation-track { margin:24px 0 12px; height:10px; border-radius:8px; background:linear-gradient(90deg,#76e3ce calc(50% - 2px),transparent 0 calc(50% + 2px),#ff985e 0); }
+.allocation-split { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:0; }
+.allocation-split dt { color:#76e3ce; font-size:clamp(13px,4cqi,16px); }
+.allocation-split div+div dt { color:#ffad7d; }
+.allocation-split dd { margin:4px 0 0; color:#f3f8fc; font-size:clamp(23px,7cqi,33px); letter-spacing:-.04em; }
+.method-trade { margin-top:22px; border-top:1px solid #375169; padding-top:20px; }
+.method-trade h3 { margin-bottom:6px; }
+.method-trade p,.method-trade small { display:block; margin:0; font-size:15px; line-height:1.45; color:#c4d3df; }
+.method-trade small { font-size:13px; }
+.method-trade label { display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; align-items:center; font-size:15px; margin:16px 0 10px; }
+.method-trade select { cursor:pointer; font:inherit; font-size:16px; background:#20394a; border:1px solid #527187; border-radius:9px; color:white; min-height:44px; padding:6px 9px; }
+.method-trade output { display:block; color:#76e3ce; margin-bottom:12px; font-size:16px; line-height:1.5; }
+@container (max-width:310px){.method-trade select {width:100%}}
 .allocation-options {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

@@ -9,7 +9,7 @@
   <title>QuantHangar | SPY strategy research</title>
   <link rel="icon" href="mark.svg?v=quant28" type="image/svg+xml">
   <link rel="stylesheet" href="style.css?v=quant28">
-  <link rel="stylesheet" href="experience.css?v=quant28">
+  <link rel="stylesheet" href="experience.css?v=method1">
   <link rel="stylesheet" href="market-charts.css?v=quant28">
   <script src="market-chart-data.js?v=quant28" defer></script>
   <script src="market-charts.js?v=quant28" defer></script>
@@ -20,11 +20,12 @@
   <link rel="stylesheet" href="account.css?v=quant28">
   <link rel="stylesheet" href="mobile.css?v=quant28">
   <script src="comparison.js?v=quant28" defer></script>
-  <script src="app.js?v=quant28" defer></script>
+  <script src="app.js?v=method1" defer></script>
   <script src="feedback.js?v=quant28" defer></script>
   <script src="mobile.js?v=quant28" defer></script>
   <link rel="stylesheet" href="hangar.css?v=quant28">
   <script defer src="research.js?v=quant28"></script>
+  <script src="method.js?v=method1" defer></script>
 </head>
 <body>
   <a class="skip" href="#home-main">Skip to content</a>
@@ -34,7 +35,7 @@
         <a data-account-link class="phone-plan-action" href="https://quanthangar.duckdns.org/#signin">Sign in</a>
         <button type="button" class="phone-menu-toggle" id="phone-menu-toggle" aria-controls="site-navigation" aria-expanded="false" aria-label="Menu"></button>
         <nav id="site-navigation" class="site-navigation" aria-label="Site">
-          <a href="#research">Research</a><a href="#method">Method</a><a href="#simulator">QuantLab</a><a href="#faq">FAQ</a><a href="#overview">QuantDesk</a><a data-account-link class="mast-enter" href="https://quanthangar.duckdns.org/#signup">Create account</a>
+          <a href="#research">Research</a><a href="#method">Method</a><a href="#simulator">QuantLab</a><a href="#faq">FAQ</a><a href="#overview">Dashboard</a><a data-account-link class="mast-enter" href="https://quanthangar.duckdns.org/#signup">Create account</a>
           <button type="button" data-report class="phone-menu-report">Report a problem</button>
         </nav>
       </div>
@@ -96,23 +97,35 @@
       <section class="method-section" id="method" tabindex="-1" aria-labelledby="method-title">
         <div class="method-copy">
           <p class="kicker"><span class="keyline"></span>The method</p>
-          <h2 id="method-title">Half core.<br>Half active.</h2>
-          <p>Half the portfolio targets SPY. The other half looks for dips in the strongest names on the watchlist, using the same entry and exit rules each day.</p>
-          <div class="method-links"><a class="text-action" href="#charts">See a watchlist example</a><a href="#strategy">Read the strategy rules</a></div>
+          <h2 id="method-title">50% core.<br>50% active.</h2>
+          <p>Half stays invested in SPY, a fund that tracks the S&amp;P 500. The other half can buy stocks and funds when their prices start recovering after a dip.</p>
+          <p>The strategy ranks the watchlist by 12-month return and considers only the top half. If nothing qualifies, the unused money stays in cash.</p>
+          <div class="method-links"><a class="text-action" href="#strategy">Read the strategy rules</a><a href="#charts">See the watchlist example</a></div>
         </div>
-        <figure class="method-figure" aria-label="Example target allocation">
-          <div class="allocation-arc">
-            <span>Example portfolio</span>
-            <strong id="allocation-total">$50,000</strong>
-          </div>
-          <dl class="allocation-split" aria-live="polite" aria-atomic="true">
-            <div><dt>SPY core <span>50%</span></dt><dd>$25,000</dd></div>
-            <div><dt>Active trades <span>50%</span></dt><dd>$25,000</dd></div>
-          </dl>
-          <div class="allocation-options" role="group" aria-label="Choose an example portfolio size">
+        <figure class="method-figure" aria-labelledby="example-title">
+          <figcaption id="example-title">Choose a sample portfolio</figcaption>
+          <div class="allocation-options" role="group" aria-labelledby="example-title">
             <button type="button" value="10000" aria-pressed="false">$10k</button>
             <button type="button" value="50000" aria-pressed="true">$50k</button>
             <button type="button" value="100000" aria-pressed="false">$100k</button>
+          </div>
+          <div class="allocation-track" aria-hidden="true"></div>
+          <dl class="allocation-split">
+            <div><dt>SPY core · 50%</dt><dd>$25,000</dd></div>
+            <div><dt>Active · 50%</dt><dd>$25,000</dd></div>
+          </dl>
+          <div class="method-trade">
+            <h3>How big is one trade?</h3>
+            <p>Each trade can risk 1% of the active half. Try a wider stop to see how the share count changes.</p>
+            <label>Example entry at $100
+              <select id="stop-distance">
+                <option value="3">Stop at $97</option>
+                <option value="5" selected>Stop at $95</option>
+                <option value="10">Stop at $90</option>
+              </select>
+            </label>
+            <output id="trade-example" aria-live="polite" aria-atomic="true"></output>
+            <small>One position can use up to 20% of active capital. This example assumes enough cash. Actual losses can exceed the stop.</small>
           </div>
         </figure>
       </section>
@@ -159,7 +172,7 @@
       </section>
       <figure class="desk-note path-editorial"><p class="kicker">From the research desk</p><blockquote>“The market sets the price. Your position size decides what a one-dollar move means for your portfolio.”</blockquote><figcaption><b>QuantHangar</b><span>On position sizing</span><a href="#tour">Follow the 50-share trade</a></figcaption></figure>
       <section id="faq" class="desk-faq path-editorial" aria-labelledby="faq-title" tabindex="-1"><header><p class="kicker">FAQ</p><h2 id="faq-title">Before you start<span>.</span></h2></header>
-        <div><details open><summary>Where should I begin?</summary><p><a href="https://quanthangar.duckdns.org/#signup">Create a QuantHangar account</a> to save your risk profile online, or <a href="#overview">explore QuantDesk</a> and <a href="#simulator">try QuantLab</a> as a guest. Guest sessions stay on this device.</p></details>
+        <div><details open><summary>Where should I begin?</summary><p><a href="https://quanthangar.duckdns.org/#signup">Create a QuantHangar account</a> to save your risk profile online, or <a href="#overview">explore the dashboard</a> and <a href="#simulator">try QuantLab</a> as a guest. Guest sessions stay on this device.</p></details>
         <details><summary>Are these real trades?</summary><p>QuantLab uses fictional prices, clients and rival desks. The downloadable Python bot runs separately on your computer and connects to an Alpaca paper account. The <a href="#start">setup guide</a> starts with a dry run.</p></details>
         <details><summary>What dates do the charts cover?</summary><p>The watchlist uses historical prices through 7 December 2026. Choose Max on a profile to see its earliest available history, or 1D to inspect individual minutes.</p></details>
         <details><summary>What does trade memory do?</summary><p>The bot checks its record of past losses before opening another position. The <a href="#backtests">backtests</a> let you compare the same strategy with this rule switched on and off.</p></details>
@@ -172,7 +185,7 @@
   <div class="shell" hidden>
     <header class="workspace-header">
       <div class="workspace-context">
-        <div class="crumb"><span>QuantDesk</span><em>/</em><strong id="crumb">Overview</strong></div>
+        <div class="crumb"><span>Dashboard</span><em>/</em><strong id="crumb">Overview</strong></div>
         <span class="paper"><b></b>Guest demo</span>
       </div>
       <nav aria-label="Workspace" class="workspace-nav">

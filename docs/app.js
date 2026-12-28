@@ -36,21 +36,6 @@ const homeRoutes = new Set(["", "home", "research", "method", "replays", "charts
 const scene = document.querySelector(".zoom-scene");
 const mast = document.querySelector(".site-mast");
 const stage = document.querySelector(".scene-stage");
-const allocationOptions = document.querySelectorAll(".allocation-options button");
-const allocationDollars = new Intl.NumberFormat("en-US", {
-  style: "currency", currency: "USD", maximumFractionDigits: 0
-});
-allocationOptions.forEach(option => {
-  option.addEventListener("click", () => {
-    const total = Number(option.value);
-    allocationOptions.forEach(button => button.setAttribute("aria-pressed", String(button === option)));
-    document.getElementById("allocation-total").textContent = allocationDollars.format(total);
-    document.querySelectorAll(".allocation-split dd").forEach(amount => {
-      amount.textContent = allocationDollars.format(total / 2);
-    });
-  });
-});
-
 const replayFigure = document.querySelector(".replay-figure");
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 let frame = 0;

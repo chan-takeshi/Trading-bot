@@ -33,6 +33,24 @@ async function check(browser,width) {
   await page.locator("#sample").press("Home");
   assert.match(await page.locator("#loss-value").innerText(),/-0.24%/);
   assert.equal(await page.locator("#sample-date").getAttribute("datetime"),"2025-12-08");
+  await page.goto(url+"#method");
+  for (const [label,half,shares] of [["$10k","$5,000",10],["$100k","$50,000",100],["$50k","$25,000",50]]) {
+    const button=page.getByRole("button",{name:label,exact:true});
+    await button.click();
+    assert.equal(await button.getAttribute("aria-pressed"),"true");
+    assert.deepEqual(await page.locator(".allocation-split dd").allTextContents(),[half,half]);
+    assert.ok((await page.locator("#trade-example").innerText()).includes("· "+shares+" shares"));
+  }
+  await page.selectOption("#stop-distance","10");
+  assert.match(await page.locator("#trade-example").innerText(),/25 shares/);
+  await page.selectOption("#stop-distance","3");
+  assert.match(await page.locator("#trade-example").innerText(),/50 shares.*cap reached/);
+  await fits();
+  await page.locator('.method-links a[href="#charts"]').click();
+  assert.equal(page.url(),url+"#charts");
+  await page.goto(url+"#method");
+  await page.locator('.method-links a[href="#strategy"]').click();
+  await page.locator('[data-route="strategy"][aria-current="page"]').waitFor();
   await page.locator(".site-mast .wordmark").click();
   await fits();
   await page.locator('.enter-button[href="#overview"]').click();
