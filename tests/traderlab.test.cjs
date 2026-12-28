@@ -20,7 +20,7 @@ function terminal() {
   const context=vm.createContext({console,crypto:{getRandomValues(a){a[0]=2026;return a;}},document:{getElementById:element,querySelectorAll(){return [];},addEventListener(){}},
     window:{addEventListener(){}},localStorage:{setItem:(k,v)=>saved.set(k,v),getItem:k=>saved.get(k)},confirm:()=>true,
     clearTimeout(){},setTimeout(){},clearInterval(){},setInterval(){return 1;}});
-  for(const name of ["scenario.js","replay.js","terminal.js","../feedback.js","journal.js","debrief.js","weekly.js","weekly-ui.js","../mobile.js","insights.js","competition.js","practice.js"]) vm.runInContext(fs.readFileSync(path.join(base,name),"utf8"),context,{filename:name});
+  for(const name of ["scenario.js","replay.js","candles.js","terminal.js","../feedback.js","journal.js","debrief.js","weekly.js","weekly-ui.js","../mobile.js","insights.js","competition.js","practice.js"]) vm.runInContext(fs.readFileSync(path.join(base,name),"utf8"),context,{filename:name});
   return {run:code=>vm.runInContext(code,context),element,saved};
 }
 test("a full market closes with finite P&L, distinct competitive books and immutable results",()=>{

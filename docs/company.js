@@ -44,12 +44,12 @@ const companyResearch = (() => {
         '<p class="cr-scenario" role="status"></p><p>Illustrative one-year value = trailing EPS × (1 + growth) × exit P/E. This excludes dividends and trading costs. The inputs are assumptions, not a price forecast.</p>');
   }
 
-  function priceHistory(x){
+  function priceHistory(x,t){
     const h=x.history;
-    return section("Price performance vs SPY",
+    return section(t==="SPY"?"Price performance":"Price performance vs SPY",
       '<p>Archived closes · '+date(h.from)+' – '+date(h.end)+'</p><dl class="cr-stats">'+
-      stat(text(x.name),signed(h.gain))+stat("SPY",signed(h.benchmark))+stat("Max drawdown",signed(h.dd))+
-      '</dl><p>Price change over the same dates. Drawdown measures the largest fall from a previous closing high for this stock. Dividends and trading costs are excluded.</p>');
+      stat(text(x.name),signed(h.gain))+(t==="SPY"?"":stat("SPY",signed(h.benchmark)))+stat("Max drawdown",signed(h.dd))+
+      '</dl><p>Drawdown measures the largest fall from a previous closing high in this window. Distributions and trading costs are excluded.</p>');
   }
 
   function mount(main,ticker) {
@@ -61,13 +61,13 @@ const companyResearch = (() => {
     element.setAttribute("aria-labelledby","cr-title");
     const links=[[x.name+" · Stock Analysis",x.source]];
     if(r)links.unshift([r.form+" filed "+date(r.filed)+" · SEC",r.link],...x.links);
-    element.innerHTML='<header><span>'+(r?"PitchDesk research":"QuantHangar research note")+'</span><span>'+text(x.sector)+'</span></header>'+
+    element.innerHTML='<header><span>QuantHangar research note</span><span>'+text(x.kind?x.kind+" · "+x.sector:x.sector)+'</span></header>'+
       '<h2 id="cr-title">'+text(x.title)+'</h2><p>'+text(x.idea)+'</p>'+
-      (r?'<p class="cr-date">'+(r.form==="10-K"?"Year":"Quarter")+' ended '+date(r.end)+' · Year-on-year comparison</p>'+
+      (r?'<p class="cr-date">PitchDesk research · '+(r.form==="10-K"?"Year":"Quarter")+' ended '+date(r.end)+' · Year-on-year comparison</p>'+
        '<dl class="cr-stats">'+stat("Revenue",change(r.sales))+stat("Net income",change(r.net))+stat("Net margin",fmt(100*r.net[1]/r.sales[1])+"%")+'</dl>'+financials(t,x):"")+
       section("Catalysts and risks",note("What to check next",x.test)+note("What could go wrong",x.risk))+
-      priceHistory(x)+section("Sources and scope",'<div class="cr-sources">'+links.map(source).join("")+
-      '</div><p>'+(r?"Adapted from the December 2026 PitchDesk research snapshot. Financial figures are historical.":"QuantHangar research questions based on the company’s business model. No company valuation is assumed.")+
+      priceHistory(x,t)+section("Sources and scope",'<div class="cr-sources">'+links.map(source).join("")+
+      '</div><p>'+(r?"Adapted from the December 2026 PitchDesk research snapshot. Financial figures are historical.":x.kind?"QuantHangar fund research examines the underlying exposure and its risks. Fund holdings may change.":"QuantHangar research questions based on the company’s business model. No company valuation is assumed.")+
       ' Price comparisons use QuantHangar’s archived daily bars. Research does not affect the trading rules.</p>');
     const intro=main.querySelector(".profile-intro");
     if(intro)intro.after(element);

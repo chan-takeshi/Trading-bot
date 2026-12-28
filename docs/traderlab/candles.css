@@ -1,0 +1,24 @@
+.dc-values,.dc-nav,.dc-controls,.dc-controls>div {display:flex;align-items:center;gap:5px}
+.dc-nav,.dc-controls {justify-content:space-between;margin:12px 0;flex-wrap:wrap}
+#lab-layout .panel :is(.dc-nav,.dc-controls) button {min-height:36px;padding:6px 10px;font:bold 12px monospace}
+#lab-layout .panel .dc-average[aria-pressed=true] {background:#ffb351;color:#071019;border-color:#ffb351}
+.dc-values {font:12px/1.55 monospace;gap:0 14px;color:#dde7ec;flex-wrap:wrap;margin-bottom:8px}
+.dc-values span:first-child {width:100%;color:#58e0b6}
+.dc-values span {white-space:nowrap}
+#lab-layout .dc-nav input {flex:1;min-width:60px;width:0;min-height:36px;padding:0;cursor:pointer}
+.dc-note {margin-top:16px;border-top:1px solid var(--edge);padding:0}
+.dc-note summary {cursor:pointer;color:var(--lime);font:bold 12px/1.5 monospace;text-transform:uppercase;padding:13px 0}
+.dc-note h3 {font-size:20px;line-height:1.2;letter-spacing:-.03em}
+.dc-note h4 {color:#ffb351;font:bold 12px monospace;text-transform:uppercase;margin:14px 0 4px}
+.dc-note p,.dc-note small {font:15px/1.5 Arial,sans-serif;color:#d8e3eb;margin:5px 0}
+.dc-note small {font-size:13px;color:var(--muted)}
+.dealer-market:has(.dc-note[open]) {position:static}
+#lab-layout .dealer-market .chartwrap {height:clamp(210px,21vw,310px)}
+@media(max-width:760px){
+ #lab-layout .panel :is(.dc-nav,.dc-controls) button {min-height:42px;padding:6px 8px}
+ .dc-values {gap:0 9px}
+}
+.dc-values {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:5px}
+.dc-values span:first-child {grid-column:1/-1}
+@media(max-width:400px){.dc-values {grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:801px) and (max-width:960px){.dc-values {grid-template-columns:repeat(2,minmax(0,1fr))}}

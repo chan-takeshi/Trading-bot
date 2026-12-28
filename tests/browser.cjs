@@ -100,7 +100,14 @@ async function check(browser,width) {
   }
   await page.goto(url+"#watchlist/SPY");
   await page.locator(".symbol-id").filter({hasText:"SPY"}).waitFor();
-  assert.equal(await page.locator(".cr-report").count(),0);
+  assert.equal(await page.locator(".cr-report").count(),1);
+  await page.getByText("Price performance",{exact:true}).click();
+  assert.equal(await page.locator(".cr-stats dd").count(),2);
+  await page.goto(url+"#watchlist/TLT");
+  await page.locator(".cr-report").filter({hasText:"long bonds"}).waitFor();
+  await page.getByText("Price performance vs SPY",{exact:true}).click();
+  assert.equal(await page.locator(".cr-stats dd").count(),3);
+  await fits();
   await page.goto(url+"#home");
   await page.locator(".hero-lab").click();
   const sim=page.frameLocator("#lab-frame");
@@ -129,6 +136,24 @@ async function check(browser,width) {
       await fits(sim);
     }
   }
+  async function checkChart(side) {
+    const panel=sim.locator("#view-"+side);
+    const step=sim.locator(width<=760?"#phone-clock-step":"#step");
+    await step.click();
+    const slider=panel.locator(".dc-nav input");
+    assert.equal(await slider.getAttribute("max"),"1");
+    await slider.press("Home");
+    assert.match(await slider.getAttribute("aria-valuetext"),/00:00–00:05/);
+    await panel.locator(".dc-nav button").last().click();
+    await panel.locator('[data-seconds="15"]').click();
+    assert.match(await slider.getAttribute("aria-valuetext"),/00:00–00:10/);
+    await panel.locator(".dc-average").click();
+    await panel.locator(".dc-note summary").click();
+    await panel.locator(".dc-note h3").waitFor();
+    await fits(sim);
+    await panel.locator(".dc-note summary").click();
+  }
+  await checkChart("buy");
   await checkDeskTabs("buy",["holdings","research","trade"]);
   await sim.locator("#buyBtn").click();
   await fits(sim);
@@ -138,6 +163,7 @@ async function check(browser,width) {
   await page.reload();
   await sim.locator("#chooseSell").click();
   await sim.locator("#sellChart").waitFor();
+  await checkChart("sell");
   await checkDeskTabs("sell",["inventory","clients","quotes"]);
   await sim.locator("#useStreet").click();
   assert.ok(Number(await sim.locator("#quoteAsk").inputValue()) > Number(await sim.locator("#quoteBid").inputValue()));

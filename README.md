@@ -240,6 +240,14 @@ Check the candidate with Node before installing it. Keep a private rollback copy
 
 The Research section links to Apple, Microsoft and Johnson & Johnson. Each profile includes the archived December 2026 PitchDesk thesis, prior-period comparison, segment revenue, filing links and a one-year P/E sensitivity calculator. The reference quotes and trailing EPS are from 21 December 2026. Changing a scenario has no effect on trading or stored settings.
 
-The other 27 existing equities have separate QuantHangar notes covering operating drivers, evidence to look for and risks. All 30 compare closing prices with SPY over the most recent 253 available daily observations through 7 December 2026, or the shorter available history. Drawdown is measured from the highest closing price reached so far in that window. These are archived price comparisons without distributions or trading costs.
+Every watchlist symbol has a QuantHangar research note. The 30 equity profiles cover business drivers and risks. The remaining 30 profiles explain fund or trust exposure, what to monitor and how the investment could behave differently from its underlying market. All instruments except SPY itself compare closing prices with SPY over the most recent 253 available daily observations through 7 December 2026, or the shorter available history. Drawdown is measured from the highest closing price reached so far in that window. These are archived price comparisons without distributions or trading costs.
 
-Only symbols already configured as stocks or depositary receipts in `docs/instruments.js` belong in `docs/company-data.js`. Run `node --test tests/company.test.cjs` to check membership, price comparisons and that reported revenue components add up. No credentials, private study workspace or external data service are needed.
+Only symbols already configured in `docs/instruments.js` belong in `docs/company-data.js`. Run `node --test tests/company.test.cjs` to check membership, price comparisons and that reported revenue components add up. No credentials, private study workspace or external data service are needed.
+
+### QuantLab charts
+
+Both desks use the same simulated mid-price series. The opening mark is followed by one observation per simulated second. Each candle starts at the previous close. Its high and low include both boundaries. A partial candle updates as the clock advances. The orange line is a simple average of five closes, including the developing candle when present.
+
+Select 5, 15, 30 or 60 seconds per candle. Hover to inspect, tap to pin, use the slider or arrow keys to move through history and choose Latest to follow the clock again. Chart settings do not change orders or the market. The note below each chart follows the selected symbol. Alphabet is available only in the simulator.
+
+Run `node --test tests/candles.test.cjs tests/company.test.cjs` to verify the aggregation and watchlist coverage.

@@ -641,5 +641,515 @@ const companyCoverage = {
       "benchmark": 5.369745242190205,
       "dd": -20.65084271301102
     }
+  },
+  "SPY": {
+    "name": "State Street SPDR S&P 500 ETF",
+    "source": "https://stockanalysis.com/etf/spy/",
+    "sector": "US large-cap equities",
+    "kind": "ETF",
+    "title": "How broad is the rally?",
+    "idea": "Large companies have more influence on the index. A gain led by a handful of companies can hide falling prices across much of the portfolio.",
+    "test": "Compare the index with its equal-weighted equivalent and count how many sectors gained over the same period.",
+    "risk": "If the largest holdings reverse together, gains elsewhere may provide little protection.",
+    "history": {
+      "from": 1764858600,
+      "end": 1796653800,
+      "gain": 5.369745242190205,
+      "benchmark": 5.369745242190205,
+      "dd": -11.459526699372603
+    }
+  },
+  "QQQ": {
+    "name": "Invesco QQQ ETF",
+    "source": "https://stockanalysis.com/etf/qqq/",
+    "sector": "Nasdaq-100 equities",
+    "kind": "ETF",
+    "title": "Are profits keeping pace with valuations?",
+    "idea": "A high share of expected earnings far in the future makes growth companies sensitive to the rate investors use to value those earnings today.",
+    "test": "Compare changes in forward earnings estimates with changes in valuation multiples for the largest holdings.",
+    "risk": "Overlapping positions in SPY and QQQ can amplify exposure to the same businesses.",
+    "history": {
+      "from": 1764858600,
+      "end": 1796653800,
+      "gain": 3.406422769448092,
+      "benchmark": 5.369745242190205,
+      "dd": -19.904953001538306
+    }
+  },
+  "IWM": {
+    "name": "iShares Russell 2000 ETF",
+    "source": "https://stockanalysis.com/etf/iwm/",
+    "sector": "US small-cap equities",
+    "kind": "ETF",
+    "title": "Can smaller firms refinance on better terms?",
+    "idea": "Companies that depend on bank credit may benefit quickly when lenders loosen terms. Lower policy rates alone do not guarantee cheaper funding.",
+    "test": "Compare small business lending standards and interest expense with operating earnings.",
+    "risk": "Credit losses can lead banks to tighten lending even as benchmark rates fall.",
+    "history": {
+      "from": 1764858600,
+      "end": 1796653800,
+      "gain": 7.791275204857628,
+      "benchmark": 5.369745242190205,
+      "dd": -15.890396276508568
+    }
+  },
+  "DIA": {
+    "name": "SPDR Dow Jones Industrial Average ETF",
+    "source": "https://stockanalysis.com/etf/dia/",
+    "sector": "US blue-chip equities",
+    "kind": "ETF",
+    "title": "Which stocks actually moved the Dow?",
+    "idea": "A dollar move has the same index effect for each constituent before the index divisor is applied. A high-priced share therefore carries more weight for the same percentage move.",
+    "test": "Rank constituents by absolute dollar change and check for stock splits before interpreting performance.",
+    "risk": "A few high-priced stocks can dominate an index of just 30 companies.",
+    "history": {
+      "from": 1764858600,
+      "end": 1796653800,
+      "gain": 5.291502175224871,
+      "benchmark": 5.369745242190205,
+      "dd": -11.372305226506507
+    }
+  },
+  "MDY": {
+    "name": "SPDR S&P MidCap 400 ETF",
+    "source": "https://stockanalysis.com/etf/mdy/",
+    "sector": "US mid-cap equities",
+    "kind": "ETF",
+    "title": "Are mid-sized firms turning orders into cash?",
+    "idea": "Sales growth can absorb cash when inventory and receivables rise faster than revenue. That makes funding costs important even during expansion.",
+    "test": "Compare operating cash flow and working capital with sales across the largest cyclical holdings.",
+    "risk": "A slowdown can leave manufacturers with excess inventory and lower margins.",
+    "history": {
+      "from": 1764858600,
+      "end": 1796653800,
+      "gain": 9.043890009259957,
+      "benchmark": 5.369745242190205,
+      "dd": -12.67661823701518
+    }
+  },
+  "XLK": {
+    "name": "Technology Select Sector SPDR ETF",
+    "source": "https://stockanalysis.com/etf/xlk/",
+    "sector": "Information technology",
+    "kind": "ETF",
+    "title": "Is technology spending spreading beyond chips?",
+    "idea": "Strong semiconductor demand can lift the sector before customers see a return on the equipment. Software renewals offer a separate test of demand.",
+    "test": "Compare chip orders and customer capital budgets with software retention and operating margins.",
+    "risk": "A few large customers cutting budgets could affect several suppliers at once.",
+    "history": {
+      "from": 1764858600,
+      "end": 1796653800,
+      "gain": 8.03586766070017,
+      "benchmark": 5.369745242190205,
+      "dd": -26.232678217821793
+    }
+  },
+  "XLF": {
+    "name": "Financial Select Sector SPDR ETF",
+    "source": "https://stockanalysis.com/etf/xlf/",
+    "sector": "Financials",
+    "kind": "ETF",
+    "title": "Are lending profits covering credit losses?",
+    "idea": "A wider spread between loan yields and deposit costs can lift bank income. Higher provisions can absorb that benefit before it reaches earnings.",
+    "test": "Read deposit costs, net interest margins and charge-offs together. Separate banks from insurers and capital markets firms.",
+    "risk": "An abrupt rise in defaults can outweigh improved interest income.",
+    "history": {
+      "from": 1764858600,
+      "end": 1796653800,
+      "gain": 4.8266865449124285,
+      "benchmark": 5.369745242190205,
+      "dd": -15.230496453900699
+    }
+  },
+  "XLE": {
+    "name": "Energy Select Sector SPDR ETF",
+    "source": "https://stockanalysis.com/etf/xle/",
+    "sector": "Energy equities",
+    "kind": "ETF",
+    "title": "Do producers and refiners agree on the cycle?",
+    "idea": "Higher crude prices can benefit producers while squeezing refiners if fuel prices lag. Integrated businesses combine both exposures.",
+    "test": "Compare realised oil prices and production costs with refining margins and capital spending.",
+    "risk": "A supply shock can lift crude temporarily while weakening demand for refined products.",
+    "history": {
+      "from": 1764858600,
+      "end": 1796653800,
+      "gain": 35.52374756018217,
+      "benchmark": 5.369745242190205,
+      "dd": -15.585038363171355
+    }
+  },
+  "XLV": {
+    "name": "Health Care Select Sector SPDR ETF",
+    "source": "https://stockanalysis.com/etf/xlv/",
+    "sector": "Health care",
+    "kind": "ETF",
+    "title": "Where is healthcare spending going?",
+    "idea": "Rising treatment volumes can support manufacturers and providers while increasing claims for insurers. The portfolio can hold both sides of that transaction.",
+    "test": "Track procedure volumes, insurance loss ratios and drug patent expiries separately.",
+    "risk": "Payment reforms or a major patent expiry can offset steady demand for care.",
+    "history": {
+      "from": 1764858600,
+      "end": 1796653800,
+      "gain": 20.42885772767107,
+      "benchmark": 5.369745242190205,
+      "dd": -10.83645443196004
+    }
+  },
+  "XLI": {
+    "name": "Industrial Select Sector SPDR ETF",
+    "source": "https://stockanalysis.com/etf/xli/",
+    "sector": "Industrials",
+    "kind": "ETF",
+    "title": "How much of the backlog will become profit?",
+    "idea": "A backlog supports future production only if orders hold and companies can deliver at a profit. Fixed-price contracts leave manufacturers exposed to rising costs.",
+    "test": "Compare new orders with shipments, cancellation rates and the cash required for inventory.",
+    "risk": "Long delivery delays can push revenue out while labour and materials must be paid for now.",
+    "history": {
+      "from": 1764858600,
+      "end": 1796653800,
+      "gain": 7.676931015865507,
+      "benchmark": 5.369745242190205,
+      "dd": -16.159986926169466
+    }
+  },
+  "XLY": {
+    "name": "Consumer Discretionary Select Sector SPDR ETF",
+    "source": "https://stockanalysis.com/etf/xly/",
+    "sector": "Consumer discretionary",
+    "kind": "ETF",
+    "title": "Are households buying more or paying more?",
+    "idea": "Spending can rise because prices are higher even when shoppers buy fewer items. Discounting can reverse that pattern while reducing profits.",
+    "test": "Compare transaction counts, average order values and gross margins across the largest retailers.",
+    "risk": "A rise in borrowing costs can hit purchases financed with credit particularly hard.",
+    "history": {
+      "from": 1764858600,
+      "end": 1796653800,
+      "gain": -1.4613252708490787,
+      "benchmark": 5.369745242190205,
+      "dd": -15.14616125923547
+    }
+  },
+  "XLP": {
+    "name": "Consumer Staples Select Sector SPDR ETF",
+    "source": "https://stockanalysis.com/etf/xlp/",
+    "sector": "Consumer staples",
+    "kind": "ETF",
+    "title": "Can brands defend their shelf space?",
+    "idea": "Staples producers can protect margins through price increases until customers switch to cheaper substitutes. Volume trends reveal how much pricing power remains.",
+    "test": "Compare branded unit sales and promotions with private-label market share and input costs.",
+    "risk": "Reliable demand for a product category does not guarantee demand for a particular brand.",
+    "history": {
+      "from": 1764858600,
+      "end": 1796653800,
+      "gain": 17.84576163161249,
+      "benchmark": 5.369745242190205,
+      "dd": -10.754360626597048
+    }
+  },
+  "XLU": {
+    "name": "Utilities Select Sector SPDR ETF",
+    "source": "https://stockanalysis.com/etf/xlu/",
+    "sector": "Utilities",
+    "kind": "ETF",
+    "title": "Will new infrastructure earn an adequate return?",
+    "idea": "Power demand can justify investment in generation and networks. Shareholder returns depend on when regulators allow utilities to recover the cost.",
+    "test": "Compare approved returns, project timelines and borrowing costs with the timing of rate decisions.",
+    "risk": "Delays in cost recovery can leave utilities funding projects through debt or new shares.",
+    "history": {
+      "from": 1764858600,
+      "end": 1796653800,
+      "gain": 1.0295126973232538,
+      "benchmark": 5.369745242190205,
+      "dd": -17.766603813115434
+    }
+  },
+  "XLB": {
+    "name": "Materials Select Sector SPDR ETF",
+    "source": "https://stockanalysis.com/etf/xlb/",
+    "sector": "Materials",
+    "kind": "ETF",
+    "title": "Are materials producers retaining higher prices?",
+    "idea": "The difference between selling prices and feedstock costs can matter more than the commodity price itself. Producers may also lose volume as customers run down inventory.",
+    "test": "Compare realised selling prices, energy costs and utilisation across chemicals and metals holdings.",
+    "risk": "Additional production capacity can lower margins even as end demand improves.",
+    "history": {
+      "from": 1764858600,
+      "end": 1796653800,
+      "gain": 16.920990166158024,
+      "benchmark": 5.369745242190205,
+      "dd": -12.383439015292808
+    }
+  },
+  "XLRE": {
+    "name": "Real Estate Select Sector SPDR ETF",
+    "source": "https://stockanalysis.com/etf/xlre/",
+    "sector": "S&P 500 real estate",
+    "kind": "ETF",
+    "title": "Can rent growth absorb higher refinancing costs?",
+    "idea": "Many property owners reset rents and refinance debt on different schedules. A strong rental market can take years to flow through long leases.",
+    "test": "Match upcoming debt maturities against lease renewals, occupancy and changes in cash rents.",
+    "risk": "Expensive refinancing can reduce distributable cash before rents reset.",
+    "history": {
+      "from": 1764858600,
+      "end": 1796653800,
+      "gain": 7.7804878048780335,
+      "benchmark": 5.369745242190205,
+      "dd": -11.823516626820252
+    }
+  },
+  "XLC": {
+    "name": "Communication Services Select Sector SPDR ETF",
+    "source": "https://stockanalysis.com/etf/xlc/",
+    "sector": "Communication services",
+    "kind": "ETF",
+    "title": "Which businesses are driving communication services?",
+    "idea": "Advertising platforms earn more when demand for ads rises. Network operators rely more on subscriber revenue and must also fund infrastructure.",
+    "test": "Compare advertising prices and impressions with subscriber churn and network investment.",
+    "risk": "A decline in advertising budgets can overwhelm stable subscription revenue elsewhere in the fund.",
+    "history": {
+      "from": 1764858600,
+      "end": 1796653800,
+      "gain": -5.078158735642124,
+      "benchmark": 5.369745242190205,
+      "dd": -16.805463024650223
+    }
+  },
+  "SMH": {
+    "name": "VanEck Semiconductor ETF",
+    "source": "https://stockanalysis.com/etf/smh/",
+    "sector": "Semiconductor equities",
+    "kind": "ETF",
+    "title": "Is chip demand reaching equipment suppliers?",
+    "idea": "Designers, manufacturers and equipment suppliers earn revenue at different stages of the same cycle. Orders for new fabrication tools may lag sales of finished chips.",
+    "test": "Track customer inventories, foundry utilisation and equipment orders across consecutive quarters.",
+    "risk": "Double ordering during shortages can make underlying demand look stronger than it is.",
+    "history": {
+      "from": 1764858600,
+      "end": 1796653800,
+      "gain": 17.068583598767063,
+      "benchmark": 5.369745242190205,
+      "dd": -40.19225038610203
+    }
+  },
+  "IBB": {
+    "name": "iShares Biotechnology ETF",
+    "source": "https://stockanalysis.com/etf/ibb/",
+    "sector": "Biotechnology equities",
+    "kind": "ETF",
+    "title": "Can companies finance the next clinical milestone?",
+    "idea": "A trial result can change the value of a drug programme abruptly. Available cash determines whether a company may need to raise funds before that result arrives.",
+    "test": "Compare cash runway with trial readout dates and regulatory decisions. Distinguish established producers from development-stage firms.",
+    "risk": "Trial failures and discounted share issues can coincide when financing is scarce.",
+    "history": {
+      "from": 1764858600,
+      "end": 1796653800,
+      "gain": 31.45662657602695,
+      "benchmark": 5.369745242190205,
+      "dd": -9.763492063492063
+    }
+  },
+  "VNQ": {
+    "name": "Vanguard Real Estate ETF",
+    "source": "https://stockanalysis.com/etf/vnq/",
+    "sector": "US listed real estate",
+    "kind": "ETF",
+    "title": "Which property types have room to raise rents?",
+    "idea": "Different property types reprice leases at different speeds. New supply in one local market can change rents even when national occupancy is stable.",
+    "test": "Compare same-property income and leasing spreads across residential, industrial and commercial properties.",
+    "risk": "Higher capitalisation rates can lower property values even with stable rental income.",
+    "history": {
+      "from": 1764858600,
+      "end": 1796653800,
+      "gain": 6.968215158924207,
+      "benchmark": 5.369745242190205,
+      "dd": -12.14462605250124
+    }
+  },
+  "EFA": {
+    "name": "iShares MSCI EAFE ETF",
+    "source": "https://stockanalysis.com/etf/efa/",
+    "sector": "Developed markets outside North America",
+    "kind": "ETF",
+    "title": "How much of the return came from currencies?",
+    "idea": "A US dollar investor receives both the local share return and the effect of converting foreign currencies. Those components can pull in opposite directions.",
+    "test": "Compare local equity returns with changes in the yen, euro and other major portfolio currencies.",
+    "risk": "A strengthening dollar may erase local-market gains.",
+    "history": {
+      "from": 1764858600,
+      "end": 1796653800,
+      "gain": 5.959711929861178,
+      "benchmark": 5.369745242190205,
+      "dd": -11.644150353827776
+    }
+  },
+  "EEM": {
+    "name": "iShares MSCI Emerging Markets ETF",
+    "source": "https://stockanalysis.com/etf/eem/",
+    "sector": "Emerging-market equities",
+    "kind": "ETF",
+    "title": "Are emerging markets moving together?",
+    "idea": "Exporters, domestic lenders and commodity producers respond differently to dollar strength and global trade. Country weights can conceal those differences.",
+    "test": "Compare country contributions, local currencies and earnings revisions before attributing a move to emerging markets broadly.",
+    "risk": "Currency stress and tighter funding can reinforce each other in economies reliant on foreign borrowing.",
+    "history": {
+      "from": 1764858600,
+      "end": 1796653800,
+      "gain": 6.8102337566722015,
+      "benchmark": 5.369745242190205,
+      "dd": -24.392641482937783
+    }
+  },
+  "EWJ": {
+    "name": "iShares MSCI Japan ETF",
+    "source": "https://stockanalysis.com/etf/ewj/",
+    "sector": "Japanese equities",
+    "kind": "ETF",
+    "title": "Who benefits from a weaker yen?",
+    "idea": "A weaker yen may raise exporters’ reported profits while increasing import costs. It also reduces the dollar value of yen-denominated assets.",
+    "test": "Compare local share returns with the exchange rate and separate overseas sales from domestic demand.",
+    "risk": "An abrupt currency reversal can change earnings expectations and portfolio translation at the same time.",
+    "history": {
+      "from": 1764858600,
+      "end": 1796653800,
+      "gain": 7.043769433149971,
+      "benchmark": 5.369745242190205,
+      "dd": -15.998791784132083
+    }
+  },
+  "FXI": {
+    "name": "iShares China Large-Cap ETF",
+    "source": "https://stockanalysis.com/etf/fxi/",
+    "sector": "Chinese large-cap equities",
+    "kind": "ETF",
+    "title": "What does the large-cap basket capture?",
+    "idea": "Large Chinese companies listed in Hong Kong can react to policy changes differently from smaller domestic firms. Sector concentration affects how much economic growth reaches the fund.",
+    "test": "Compare major sector weights with changes in credit growth, consumer spending and earnings estimates.",
+    "risk": "Regulatory changes or shifts in foreign investor access can move valuations independently of profits.",
+    "history": {
+      "from": 1764858600,
+      "end": 1796653800,
+      "gain": -20.325616891376242,
+      "benchmark": 5.369745242190205,
+      "dd": -23.835213339872496
+    }
+  },
+  "TLT": {
+    "name": "iShares 20+ Year Treasury Bond ETF",
+    "source": "https://stockanalysis.com/etf/tlt/",
+    "sector": "Long-dated US Treasuries",
+    "kind": "ETF",
+    "title": "How sensitive are long bonds to changes in yields?",
+    "idea": "Long-dated Treasury prices can move sharply when investors revise inflation expectations or demand more compensation for holding long maturities.",
+    "test": "Compare changes in long-term yields with current effective duration. Separate rate expectations from changes in the term premium.",
+    "risk": "Long yields can rise even while short-term policy rates fall.",
+    "history": {
+      "from": 1764858600,
+      "end": 1796653800,
+      "gain": -8.974937909234592,
+      "benchmark": 5.369745242190205,
+      "dd": -15.09579387800043
+    }
+  },
+  "IEF": {
+    "name": "iShares 7-10 Year Treasury Bond ETF",
+    "source": "https://stockanalysis.com/etf/ief/",
+    "sector": "Intermediate US Treasuries",
+    "kind": "ETF",
+    "title": "Where is the Treasury curve moving?",
+    "idea": "Intermediate Treasury yields reflect expectations for rates over several years. Their sensitivity sits between short bills and long bonds.",
+    "test": "Compare movements in seven- and ten-year yields with the short end and check the fund’s duration.",
+    "risk": "Persistent inflation can push intermediate yields higher and reduce bond prices.",
+    "history": {
+      "from": 1764858600,
+      "end": 1796653800,
+      "gain": -5.89634840177925,
+      "benchmark": 5.369745242190205,
+      "dd": -9.25604653536074
+    }
+  },
+  "HYG": {
+    "name": "iShares iBoxx $ High Yield Corporate Bond ETF",
+    "source": "https://stockanalysis.com/etf/hyg/",
+    "sector": "High-yield corporate bonds",
+    "kind": "ETF",
+    "title": "Is the extra yield enough for credit risk?",
+    "idea": "High-yield bond returns depend on the spread over Treasuries and on how much investors recover when borrowers default. A large coupon alone reveals little about either.",
+    "test": "Compare spreads with default rates, refinancing needs and interest coverage among lower-rated issuers.",
+    "risk": "Credit spreads can widen quickly when liquidity falls, even if Treasury prices rise.",
+    "history": {
+      "from": 1764858600,
+      "end": 1796653800,
+      "gain": -5.684210526315791,
+      "benchmark": 5.369745242190205,
+      "dd": -6.183789110618387
+    }
+  },
+  "LQD": {
+    "name": "iShares iBoxx $ Investment Grade Corporate Bond ETF",
+    "source": "https://stockanalysis.com/etf/lqd/",
+    "sector": "Investment-grade corporate bonds",
+    "kind": "ETF",
+    "title": "Is duration or corporate credit driving returns?",
+    "idea": "Investment-grade bond prices respond to both Treasury yields and corporate spreads. Falling government yields can mask a deterioration in credit conditions.",
+    "test": "Compare the fund with Treasuries of similar duration and check changes in corporate spreads and ratings.",
+    "risk": "A simultaneous rise in yields and spreads can magnify losses.",
+    "history": {
+      "from": 1764858600,
+      "end": 1796653800,
+      "gain": -6.992880958817704,
+      "benchmark": 5.369745242190205,
+      "dd": -8.852488363766565
+    }
+  },
+  "GLD": {
+    "name": "SPDR Gold Shares",
+    "source": "https://stockanalysis.com/etf/gld/",
+    "sector": "Gold bullion trust",
+    "kind": "Bullion trust",
+    "title": "What is changing the cost of holding gold?",
+    "idea": "Gold produces no interest income. Higher real yields can raise the opportunity cost of holding it, while demand for a reserve asset can pull in the other direction.",
+    "test": "Compare gold with inflation-adjusted Treasury yields, the dollar and changes in bullion holdings.",
+    "risk": "The relationship with real yields can change during periods of unusually strong physical demand.",
+    "history": {
+      "from": 1764858600,
+      "end": 1796653800,
+      "gain": -10.526179836230721,
+      "benchmark": 5.369745242190205,
+      "dd": -34.89211403291216
+    }
+  },
+  "SLV": {
+    "name": "iShares Silver Trust",
+    "source": "https://stockanalysis.com/etf/slv/",
+    "sector": "Silver bullion trust",
+    "kind": "Bullion trust",
+    "title": "Is silver trading as a metal or a monetary asset?",
+    "idea": "Industrial demand links silver to manufacturing activity. Investment demand also makes it sensitive to real rates and the dollar.",
+    "test": "Compare silver with gold, industrial production and demand from electronics and solar manufacturers.",
+    "risk": "A manufacturing downturn can weaken silver even when demand for gold is resilient.",
+    "history": {
+      "from": 1764858600,
+      "end": 1796653800,
+      "gain": -21.000772797527045,
+      "benchmark": 5.369745242190205,
+      "dd": -65.11363636363636
+    }
+  },
+  "USO": {
+    "name": "United States Oil Fund",
+    "source": "https://stockanalysis.com/etf/uso/",
+    "sector": "Crude-oil futures fund",
+    "kind": "Commodity fund",
+    "title": "How does the futures curve affect the return?",
+    "idea": "The fund holds oil futures. Replacing expiring contracts with more expensive contracts in a rising curve can drag on returns even when spot crude is stable.",
+    "test": "Compare the prices and weights of the contracts held with the next delivery months and inspect the roll schedule.",
+    "risk": "A sharp change in the futures curve can make the fund diverge substantially from spot oil.",
+    "history": {
+      "from": 1764858600,
+      "end": 1796653800,
+      "gain": 89.76047065415325,
+      "benchmark": 5.369745242190205,
+      "dd": -32.48562156867014
+    }
   }
 };
