@@ -146,7 +146,7 @@ async function render(focus = false) {
       return;
     }
     for (const name of ["instrument-bars.js","instrument-chart.js","instruments.js","instrument-news.js","dashboard.js"]) {
-      await loadScript(name+"?v=quant28");
+      await loadScript(name+(name==="instrument-chart.js"?"?v=workspace2":"?v=quant28"));
       if(version!==routeVersion)return;
     }
     surface("workspace");

@@ -85,6 +85,9 @@ def merge(assets):
     if "companyResearch.mount" not in app:
         draw = "workspaceDashboard.draw(route,ticker,account.profile.risk);"
         app = replace(app, draw, draw + '\n      if (route === "watchlist" && ticker) companyResearch.mount(main,ticker);')
+    if "/instrument-chart.js" in assets:
+        chart = read("instrument-chart.js").replace(" \ufffd ", " · ")
+        put("instrument-chart.js", chart.replace('"#ff823d"', '"var(--orange, #ff823d)"'))
     put("app.js", app)
     account = read("account.js")
     if "data-demo" not in account:

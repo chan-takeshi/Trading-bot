@@ -55,20 +55,32 @@ async function check(browser,width) {
   await fits();
   await page.locator('.enter-button[href="#overview"]').click();
   await page.locator('[data-measure="drawdown"]').click();
+  const allocation=page.locator('[data-point="2"]');
+  await allocation.focus();
+  await allocation.press("ArrowRight");
+  assert.match(await page.locator("#ring-label").innerText(),/75/);
+  await page.locator('[data-measure="annual"]').click();
   await fits();
   const profiles=page.locator(".selected-bot select");
   await profiles.selectOption("growth");
-  assert.match(await page.locator(".profile-rules").innerText(),/Growth breakout/);
+  assert.match(await page.locator(".profile-rules").textContent(),/Growth breakout/);
   await profiles.selectOption("memory");
   await page.locator('[data-route="backtests"]').click();
-  await page.locator('[data-memory="off"]').click();
+  for (const mode of ["off","on","off"]) {
+    await page.locator('[data-memory="'+mode+'"]').click();
+    assert.match(await page.locator("tr.highlight").innerText(),new RegExp("Memory "+mode,"i"));
+    await fits();
+  }
   await fits();
   await page.locator('[data-route="watchlist"]').click();
+  await page.locator("#search").fill("no-such-ticker");
+  await page.locator("#groups .empty").waitFor();
   await page.locator("#search").fill("Boeing");
   await page.locator('[data-ticker="BA"]').click();
   await page.locator(".cr-report").waitFor();
   assert.match(await page.locator(".cr-report").innerText(),/deliveries release cash/);
   await page.locator('button[data-range="5Y"]:enabled').click();
+  assert.doesNotMatch(await page.locator(".instrument-history").textContent(), /\uFFFD/);
   await fits();
   for (const ticker of ["AAPL","MSFT","JNJ"]) {
     await page.goto(url+"#watchlist/"+ticker);
