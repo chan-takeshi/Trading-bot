@@ -72,10 +72,14 @@ async function check(browser,width) {
   await fits();
   for (const ticker of ["AAPL","MSFT","JNJ"]) {
     await page.goto(url+"#watchlist/"+ticker);
-    await page.locator(".cr-report table").waitFor({state:"attached"});
+    await page.locator(".symbol-id").filter({hasText:ticker}).waitFor();
+    await page.locator('button[data-range="5Y"]:enabled').waitFor();
     await page.getByText("Earnings and revenue breakdown",{exact:true}).click();
     await page.locator(".cr-report table").waitFor();
-    await page.getByText("Test a valuation",{exact:true}).click();
+    // Opening the earnings table moves the next disclosure below the viewport.
+    const valuation=page.getByText("Test a valuation",{exact:true});
+    await valuation.evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));
+    await valuation.click();
     const result=page.locator(".cr-scenario");
     const oldValue=await result.innerText();
     await page.locator(".cr-inputs input").first().press("ArrowRight");
