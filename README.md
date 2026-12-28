@@ -227,3 +227,11 @@ For each prompt that changes project files, the coding assistant reviews the cha
 Python · [alpaca-py](https://github.com/alpacahq/alpaca-py) · [yfinance](https://github.com/ranaroussi/yfinance) · pandas · python-dotenv
 
 Developed with assistance from Claude Code and Codex.
+
+### Updating the Google-hosted interface
+
+The existing Google host serves a bundled worker. Build a candidate from the current server file with
+`python3 deploy/hosted.py /path/to/current/worker.mjs /path/to/staged/worker.mjs`.
+Use a new output path. The script imports the public page and chart data from this checkout, retains the server’s Google login, sign-out, private workspace and session synchronization, and copies the worker logic unchanged. Keep both the bundle and its backup outside the public repository.
+
+Check the candidate with Node before installing it. Keep a private rollback copy, replace the worker atomically, restart the existing service and verify the homepage, account status, signed-out asset restrictions and guest links. If verification fails, restore the backup and restart the service. Pages deploys separately.

@@ -1,0 +1,118 @@
+"""Build a staged Google-host worker using the public Pages UI and existing account services."""
+import json
+from pathlib import Path
+import sys
+
+DOCS = Path(__file__).resolve().parents[1] / "docs"
+GUEST = "https://chan-takeshi.github.io/Trading-bot/"
+
+
+def replace(text, old, new):
+    if text.count(old) != 1:
+        raise ValueError(f"Unexpected template for {old[:55]!r}")
+    return text.replace(old, new)
+
+
+def section(text, start, end):
+    first = text.index(start)
+    return text[first:text.index(end, first)]
+
+
+def merge(assets):
+    def read(key):
+        return assets["/" + key][1].replace("\r\n", "\n")
+
+    def put(key, data):
+        kind = {".css": "text/css", ".js": "application/javascript", ".html": "text/html"}
+        assets["/" + key] = [kind[Path(key).suffix], data]
+
+    def source(name):
+        return (DOCS / name).read_text(encoding="utf-8")
+
+    old = read("index.html")
+    if "signout-with-google" not in old or "Google" not in read("account.js"):
+        raise ValueError("Expected the Google-hosted application")
+    shell = '<div class="shell" hidden>'
+    notice = '<aside id="storage-notice"'
+    html = source("index.html")
+    html = replace(html, section(html, shell, notice), section(old, shell, notice))
+    html = html.replace("https://quanthangar.duckdns.org/#", "#").replace("SKHY-trading-bot", "Trading-bot")
+    html = html.replace("<span>Workspace</span>", "<span>QuantDesk</span>")
+    html = replace(html, "Progress saved on this device", "How your data is saved")
+    html = replace(html, section(html, "<details><summary>Storage details", "</details>"),
+                   section(old[old.index(notice):], "<details>", "</details>").replace("See storage details", "Storage details").replace("<p>", "<p>Your risk profile is saved to your account. Simulator saves and preferences stay in this browser. ",1))
+    html = replace(html, '<script src="comparison.js?v=quant28" defer></script>',
+                   '<script src="account.js?v=qh28" defer></script>\n  <script src="public-study.js?v=qh28" defer></script>')
+    html = html.replace("mobile.css?v=quant28", "landing-mobile.css?v=qh28")
+    html = html.replace("mobile.js?v=quant28", "landing-mobile.js?v=qh28")
+    html = html.replace("guided-path.js?v=quant28", "landing-path.js?v=qh28")
+    html = html.replace("guided-path.css?v=quant28", "landing-path.css?v=qh28")
+    html = html.replace("experience.css?v=quant28", "landing-experience.css?v=qh28")
+    html = html.replace("style.css?v=quant28", "landing-base.css?v=qh28")
+    html = html.replace("v=quant28", "v=qh28")
+    # Isolate anonymous practice on the public origin. Never expose account-only assets.
+    landing, workspace = html.split(shell, 1)
+    for route in ["overview", "backtests", "simulator", "watchlist/BA", "strategy", "start"]:
+        landing = landing.replace('href="#'+route+'"', 'data-demo="'+route+'" href="'+GUEST+'#'+route+'"')
+    html = landing + shell + workspace
+    html = replace(html, '<a data-account-link class="mast-enter"', '<a data-login href="#signin">Sign in</a><a data-account-link class="mast-enter"')
+    put("index.html", html)
+    for name in ["mobile.css", "mobile.js", "guided-path.js", "guided-path.css", "experience.css", "style.css"]:
+        dest = name.replace("guided-path", "path").replace("style.css", "base.css")
+        put("landing-"+dest, source(name))
+    put("public-study.js", source("comparison.js").replace("const comparison =", "const publicStudy ="))
+    put("research.js", source("research.js").replace("comparison.", "publicStudy."))
+    put("hangar.css", source("hangar.css") + """
+.site-mast [data-login][hidden]{display:none}
+@media(max-width:760px){.site-mast .site-navigation [data-login]{display:none}}
+@media(min-width:761px) and (max-width:1020px){.site-mast .site-navigation a[href="#faq"],.site-mast .site-navigation a[href="#method"]{display:none}}
+""")
+    app = read("app.js")
+    if '"home", "research"' not in app:
+        app = replace(app, '"home", "method"', '"home", "research", "method"')
+        app = replace(app, '.method-section,.results-section', '.qh-study,.method-section,.results-section')
+    if "const splitBox = allocationImage." in app and "if (!allocationImage)" not in app:
+        app = replace(app, "const splitBox = allocationImage.", "if (!allocationImage) return;\n  const splitBox = allocationImage.")
+    put("app.js", app)
+    account = read("account.js")
+    if "data-demo" not in account:
+        account = replace(account, 'document.querySelectorAll("[data-account-link]")', '''
+    document.querySelector("[data-login]").hidden = state.registered;
+    document.querySelectorAll("[data-demo]").forEach(link => {
+      link.href=(state.registered ? "" : "GUEST_ORIGIN")+"#"+link.dataset.demo;
+      if (link.matches(".scene-actions .enter-button")) link.querySelector("span").textContent=state.registered?"Open QuantDesk":"Explore demo";
+      if (link.matches(".hero-lab")) link.querySelector("span").textContent=state.registered?"Open QuantLab":"Try QuantLab";
+    });
+    document.querySelectorAll("[data-account-link]")'''.replace("GUEST_ORIGIN", GUEST))
+        account = replace(account, 'link.textContent=state.registered ? "My account" : "Create account";',
+                          'const phone=link.classList.contains("phone-plan-action");\n      link.textContent=state.registered ? (phone?"Account":"My account") : (phone?"Sign in":"Create account");')
+        account = replace(account, 'link.href=state.registered ? "#account" : "#signup";',
+                          'link.href=state.registered ? "#account" : (phone?"#signin":"#signup");')
+    put("account.js", account)
+    lab = read("traderlab/index.html")
+    if "hangar.css" not in lab:
+        lab = replace(lab, "</head>", '<link rel="stylesheet" href="hangar.css?v=qh28"></head>')
+    put("traderlab/index.html", lab)
+    put("traderlab/hangar.css", source("traderlab/hangar.css"))
+    # Keep the hosted journal sync code, replacing only the presentation of session scores.
+    journal = read("traderlab/journal.js")
+    if "function progressHTML()" not in journal:
+        start, end = "  function briefHTML()", "  function renderBrief()"
+        journal = replace(journal, section(journal,start,end),
+                          section(source("traderlab/journal.js"),"  function progressHTML()",end))
+    put("traderlab/journal.js", journal)
+
+
+def build(worker, target):
+    line, body = worker.read_bytes().split(b"\n", 1)
+    prefix = b"const assets="
+    if not line.startswith(prefix) or not line.rstrip().endswith(b";"):
+        raise ValueError("Unexpected worker format")
+    assets = json.loads(line.rstrip()[len(prefix):-1])
+    merge(assets)
+    with target.open("xb") as output:
+        output.write(prefix + json.dumps(assets, separators=(",", ":")).encode() + b";\n" + body)
+
+
+if __name__ == "__main__":
+    build(Path(sys.argv[1]), Path(sys.argv[2]))
