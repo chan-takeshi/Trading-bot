@@ -93,23 +93,34 @@ const guidedPath = (() => {
     screen.innerHTML = reading(index);
     byId("tour-counter").textContent = `${index + 1} of ${steps.length}`;
   }
+  let frame = 0;
+  let inset = 0;
   function syncSlide() {
-    if (scroller.classList.contains("ready") && scroller.clientHeight) show(Math.max(0, Math.min(steps.length - 1, Math.round(scroller.scrollTop / scroller.clientHeight))));
+    frame = 0;
+    if (!track.classList.contains("follow")) return;
+    const distance = track.offsetHeight - scroller.offsetHeight;
+    if (distance <= 0) return;
+    const progress = (inset - track.getBoundingClientRect().top) / distance;
+    show(Math.max(0, Math.min(steps.length - 1, Math.round(progress * (steps.length - 1)))));
+  }
+  function queueSlide() {
+    if (!frame) frame = requestAnimationFrame(syncSlide);
   }
   function sizePanel() {
-    if (matchMedia("(max-width: 760px), (pointer: coarse)").matches) {
-      scroller.classList.remove("ready");
-      return;
-    }
     const height = layout.offsetHeight;
-    if (!height) return;
-    scroller.style.setProperty("--tour-height", height + "px");
-    scroller.classList.add("ready");
-    scroller.scrollTop = Math.max(slide, 0) * height;
+    // Keep the board clear of the mast. For zoomed text use the buttons alone.
+    const room = window.innerHeight - height;
+    inset = Math.round((room + 70) / 2);
+    track.style.setProperty("--board-top", inset + "px");
+    track.classList.toggle("follow", height > 0 && room >= 86);
+    queueSlide();
   }
   function selectStep(index) {
     show(index);
-    if (scroller.classList.contains("ready")) scroller.scrollTo({top:index * scroller.clientHeight, behavior:"instant"});
+    if (!track.classList.contains("follow")) return;
+    const distance = track.offsetHeight - scroller.offsetHeight;
+    const top = window.scrollY + track.getBoundingClientRect().top - inset;
+    window.scrollTo({top:top + distance * index / (steps.length - 1),behavior:"instant"});
   }
   chooser.onclick = event => {
     const button = event.target.closest("button[data-tour-step]");
@@ -126,13 +137,9 @@ const guidedPath = (() => {
     selectStep(index);
   };
   show(0);
-  scroller.addEventListener("scroll", syncSlide, {passive:true});
+  window.addEventListener("scroll", queueSlide, {passive:true});
+  window.addEventListener("resize", sizePanel);
   new ResizeObserver(sizePanel).observe(layout);
-  // Let visitors bring the board into view before wheel or touch scrolling
-  // starts moving through the example.
-  new IntersectionObserver(([entry]) => {
-    scroller.classList.toggle("in-view", entry.intersectionRatio >= .9);
-  }, {threshold:[0,.9], rootMargin:"-58px 0px 0px"}).observe(scroller);
   sizePanel();
 
   function closeNotice() {

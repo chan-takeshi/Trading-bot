@@ -58,13 +58,15 @@
 .tour-heading .kicker { justify-content:center; }.tour-heading p:last-child { line-height:1.5; color:var(--paper-muted); }
 .tour-track { max-width:1060px; margin-inline:auto; }
 .tour-scroll { position:relative; }
-.tour-stops { display:none; }
-.tour-scroll.ready { height:var(--tour-height); overflow-y:hidden; scroll-snap-type:y mandatory; scrollbar-gutter:stable; scrollbar-width:thin; scrollbar-color:#94b2bc transparent; border-radius:24px; }
-.tour-scroll.ready.in-view { overflow-y:auto; }
-.tour-scroll.ready:focus-visible { outline:2px solid var(--paper-accent); outline-offset:4px; }
-.tour-scroll.ready .tour-layout { position:sticky; top:0; z-index:1; }
-.tour-scroll.ready .tour-stops { display:block; margin-top:calc(-1 * var(--tour-height)); pointer-events:none; }
-.tour-stops i { display:block; height:var(--tour-height); scroll-snap-align:start; scroll-snap-stop:always; }
+/* Leave wheel and touch movement on the document. The extra space
+   belongs to the track, so the board releases at the end of the trade. */
+@media screen and (min-height:600px) and (prefers-reduced-motion:no-preference) {
+  .tour-track.follow::after {content:"";display:block;height:115svh}
+  .tour-track.follow .tour-scroll {position:sticky;top:var(--board-top);overflow:visible}
+  .tour-track.follow .tour-reading {animation:trade-reveal .24s ease-out}
+  .tour-track.follow .tour-choices button {transition:background-color .2s,border-color .2s}
+  @keyframes trade-reveal {from {opacity:.45;transform:translateY(5px)}}
+}
 .tour-layout { display:grid; grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr); align-items:stretch;
   gap:clamp(18px,4vw,56px); padding:clamp(20px,3.5vw,52px); border:1px solid #c2d2da;
   border-radius:24px; background:linear-gradient(125deg,#f1f6f8,#e2ecf0); }
@@ -122,7 +124,7 @@
   .ribbon-group span { font-size:.8rem; }.desk-tour { padding-inline:16px; }
 }
 @media (prefers-reduced-motion:reduce), (max-height:599px), print {
-  .tour-scroll,.tour-scroll.ready { display:none; }
+  .tour-scroll { display:none; }
   .tour-layout { display:none; }
   .tour-sequence { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr)); gap:14px; margin:0 auto; padding:0; list-style:none; max-width:1200px; }
   .tour-sequence li { border-radius:12px; background:var(--ink); color:var(--text); padding:20px; }

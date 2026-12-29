@@ -46,11 +46,11 @@ def merge(assets):
         begin = "<details><summary>Storage details"
         html = replace(html, section(html, begin, "</details>"), section(old, begin, "</details>"))
     html = replace(html, '<script src="comparison.js?v=quant28" defer></script>',
-                   '<script src="account.js?v=join1" defer></script>\n  <script src="public-study.js?v=qh28" defer></script>')
+                   '<script src="account.js?v=join2" defer></script>\n  <script src="public-study.js?v=qh28" defer></script>')
     html = html.replace("mobile.css?v=quant28", "landing-mobile.css?v=qh28")
     html = html.replace("mobile.js?v=quant28", "landing-mobile.js?v=qh28")
-    html = html.replace("guided-path.js?v=quant28", "landing-path.js?v=qh28")
-    html = html.replace("guided-path.css?v=quant28", "landing-path.css?v=qh28")
+    html = html.replace("guided-path.js?v=flow1", "landing-path.js?v=flow1")
+    html = html.replace("guided-path.css?v=flow1", "landing-path.css?v=flow1")
     html = html.replace("experience.css?v=method1", "landing-experience.css?v=method1")
     html = html.replace("style.css?v=quant28", "landing-base.css?v=qh28")
     html = html.replace("v=quant28", "v=qh28")

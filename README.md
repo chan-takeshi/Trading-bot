@@ -228,6 +228,10 @@ Python · [alpaca-py](https://github.com/alpacahq/alpaca-py) · [yfinance](https
 
 Developed with assistance from Claude Code and Codex.
 
+### Homepage trade walkthrough
+
+Follow one trade uses document scrolling to advance and rewind the three steps. The board stays visible while there is room for it below the header. Buttons and arrow keys let readers jump between steps. Reduced-motion and short screens show the whole sequence.
+
 ### Updating the Google-hosted interface
 
 The existing Google host serves a bundled worker. Build a candidate from the current server file with
@@ -239,6 +243,8 @@ Before installation, run `node --check /path/to/staged/worker.mjs` and `node dep
 For a UI-only rollout on the original account API, append `--preview-only` to the build command. In that mode no migration is needed, registration sends an empty object and suggestions are temporary. Run the learning API tests only for the full deployment.
 
 With the learning API installed, learning preferences are optional and editable under My account. They affect only a suggested starting activity. The server validates the submitted options against fixed lists and uses the session identity for ownership. Selecting Skip and saving clears that answer.
+
+On the Google host keep the service state directory private (0700), database and sidecar files owner-only (0600), and the service umask at 0077. The server entry point and migration files should be root-owned with mode 0644, and the migration directory root-owned with mode 0755. Verify a private SQLite backup before a migration.
 
 Keep a private rollback copy, replace the worker atomically, restart the existing service and verify the homepage, account status, signed-out asset restrictions and tour links. If verification fails, restore the backup and restart the service. Pages deploys separately.
 

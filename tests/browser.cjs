@@ -16,6 +16,21 @@ async function check(browser,width) {
   await page.goto(url);
   assert.ok((await page.locator("#storage-notice").boundingBox()).height<120);
   await page.locator("#storage-ok").click();
+  // Follow the trade with the page in both directions, without a nested scrollbar.
+  const track=page.locator(".tour-track.follow");
+  await track.waitFor();
+  const board=page.locator(".tour-scroll");
+  assert.equal(await board.evaluate(e=>getComputedStyle(e).overflowY),"visible");
+  for(const [fraction,index] of [[0.1,1],[0.5,2],[0.9,3],[0.5,2],[0.1,1]]){
+    await track.evaluate((e,f)=>{
+      const panel=e.querySelector(".tour-scroll");
+      const inset=parseFloat(getComputedStyle(panel).top);
+      window.scrollBy({top:e.getBoundingClientRect().top-inset+f*(e.offsetHeight-panel.offsetHeight),behavior:"instant"});
+    },fraction);
+    await page.locator("#tour-counter").filter({hasText:index+" of 3"}).waitFor();
+    assert.ok(await board.evaluate(e=>Math.abs(e.getBoundingClientRect().top-parseFloat(getComputedStyle(e).top))<8));
+  }
+  await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
   if(width<=760){
     const signIn=page.locator(".phone-plan-action");
     const brand=await page.locator(".site-mast .wordmark").boundingBox();
