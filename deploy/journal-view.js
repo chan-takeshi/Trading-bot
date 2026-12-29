@@ -14,39 +14,50 @@ const personalJournal=(()=>{
   }
   function patterns(rows,desk,notes){
     const findings=[];
-    function add(label,pool,check,exercise,source="Session data"){
+    function add(drill,label,pool,check,exercise,source="Session data"){
       const hits=pool.filter(check);
       if(hits.length>=2){
         const half=Math.min(5,Math.floor(pool.length/2));
         const count=from=>pool.slice(from,from+half).filter(check).length;
         const trend=half>=2?`Previous ${count(half)} of ${half} → Latest ${count(0)} of ${half}`:"";
-        findings.push({label,pool,hits,exercise,source,trend});
+        findings.push({drill,label,pool,hits,exercise,source,trend});
       }
     }
     const reviewed=rows.filter(r=>notes.has(r.id));
     for(const [key,label] of Object.entries(tags[desk])){
-      add(label,reviewed,r=>notes.get(r.id).tag===key,"Review your last action point before the next run.","Your tags");
+      add(key,label,reviewed,r=>notes.get(r.id).tag===key,"Review your last action point before the next run.","Your tags");
     }
     if(desk==="sell"){
-      add("Quotes without fills",rows.filter(r=>quantCoach.count(r.quotes)&&r.quotes>0&&
+      add("spread","Quotes without fills",rows.filter(r=>quantCoach.count(r.quotes)&&r.quotes>0&&
         quantCoach.count(r.fills)&&r.fills<=r.quotes),r=>r.fills===0,
         "Compare your spread with the market on the first unfilled request. Change one side on the next attempt.");
-      add("Inventory above $2m",rows,r=>r.exposure>2000000,
+      add("inventory","Inventory above $2m",rows,r=>r.exposure>2000000,
         "The dealer guide is $2m gross. Review the first large fill and test an earlier partial hedge.");
     }else{
-      add("Drawdown reached 12%",rows,r=>r.drawdown>=2400000,
+      add("dip","Drawdown reached 12%",rows,r=>r.drawdown>=2400000,
         "A $2.4m drawdown uses the full drawdown allowance on $20m. Test a smaller order before the trough.");
-      add("Drawdown exceeded profit",rows,r=>r.pnl>0 && r.drawdown>r.pnl+.005,
+      add("dip","Drawdown exceeded profit",rows,r=>r.pnl>0 && r.drawdown>r.pnl+.005,
         "The largest dip exceeded your closing profit. Replay a smaller order before the trough.");
     }
     const pairs=new Map(rows.map((r,i)=>[r,quantCoach.compare(r,rows.slice(i+1))]));
     const matched=rows.filter(r=>pairs.get(r));
-    add(desk==="buy"?"More exposure, lower P&L":"More inventory, lower P&L",matched,
+    add(desk==="buy"?"size":"inventory",desk==="buy"?"More exposure, lower P&L":"More inventory, lower P&L",matched,
       r=>r.exposure>pairs.get(r).exposure+.005 && r.pnl<pairs.get(r).pnl-.005,
       "Peak risk rose while profit fell on the same market, difficulty and clock. Compare sizes across those attempts.");
-    add("Larger repeat drawdown",matched,r=>r.drawdown>pairs.get(r).drawdown+.005,
+    add(desk==="buy"?"dip":"hedge","Larger repeat drawdown",matched,r=>r.drawdown>pairs.get(r).drawdown+.005,
       "Drawdown grew on the same market, difficulty and clock. Review the fills around the largest drop.");
     return findings;
+  }
+  let pending;
+  function enter(frame,scope){
+    const request=pending;pending=null;
+    if(!request||request.scope!==scope) return;
+    const start=()=>{
+      if(location.hash==="#simulator" && frame.contentWindow.startJournalDrill)
+        void frame.contentWindow.startJournalDrill(request.plan,scope);
+    };
+    if(frame.contentWindow.startJournalDrill) start();
+    else frame.addEventListener("load",start,{once:true});
   }
   const clean=f=>({tag:f.tag||"",note:f.note||"",next:f.next||""});
   function create(desk,scope,date,launch,all){
@@ -85,6 +96,23 @@ const personalJournal=(()=>{
     function draw(){
       const found=patterns(rows,desk,notes);
       const current=found[patternIndex];
+      const recommendation=coachDrills.recommend(desk,rows,found,current);
+      const coach=document.getElementById("qd-coach");
+      const begin=()=>{
+        pending={scope,plan:recommendation.plan};
+        location.hash="simulator";
+      };
+      if(recommendation){
+        const {choice,title,task,target,plan}=recommendation;
+        coach.innerHTML=`<aside class="qd-card"><span class="qd-kicker">Trading coach / ${current?"Selected pattern":"Recommended practice"}</span>
+          <h3>${title}</h3><p><b>${choice.label}</b> · ${choice.hits.length} of ${choice.pool.length} eligible sessions · ${choice.source}</p>
+          <p>${task}</p><strong>${target}</strong>
+          <small>Scenario ${plan.seed} · ${quantCoach.levels[plan.difficulty]} · Full market with journal scoring</small>
+          <button type="button">Start ${desk==="buy"?"buy-side":"sell-side"} drill ↗</button></aside>`;
+        coach.querySelector("button").onclick=begin;
+      }else{
+        coach.innerHTML=state==="loading"?"":'<p class="qd-empty">Trading coach · No recent repeat in this selection. Review two sessions with the same tag to get a targeted drill.</p>';
+      }
       subset=current?.hits||rows;
       if(!subset.includes(active)) active=subset[0];
       const options=(arr)=>arr.map((r,i)=>`<option value="${i}" ${r===active?"selected":""}>${date(r)} · ${r.score}/100${notes.has(r.id)?" · Reviewed":""}${drafts.has(r.id)?" · Draft":""}</option>`).join("");
@@ -96,7 +124,7 @@ const personalJournal=(()=>{
         <div class="qj-grid"><section><h3>Recurring patterns</h3>
         <p>Shown after two occurrences. Counts use eligible sessions in this filter. Market outcomes alone don’t prove a mistake.</p>
         ${found.map(control).join("")||'<p>No recurring patterns yet. Tag your decisions below to track what comes up again.</p>'}
-        ${current?`<p class="qj-tip">${current.exercise}</p>`:""}</section>
+        ${current?`<p class="qj-tip">${current.exercise}</p>${recommendation?`<button type="button" id="qd-selected">Practise · ${recommendation.title} ↗</button>`:""}`:""}</section>
         <section><div class="qp-toolbar"><h3>${current?"Matching sessions":"Session notes"}</h3>
         ${current?'<button type="button" data-pattern="-1">Show all</button>':""}</div>
         <label>Session<select id="qj-run">${options(subset)}</select></label>
@@ -113,6 +141,7 @@ const personalJournal=(()=>{
         const select=get("#qj-run");select.focus({preventScroll:true});select.scrollIntoView({block:"nearest"});
       });
       get("#qj-run").onchange=e=>{active=subset[+e.target.value];message="";draw();get("#qj-run").focus({preventScroll:true});};
+      if(get("#qd-selected")) get("#qd-selected").onclick=begin;
       if(get("#qj-retry")) get("#qj-retry").onclick=load;
       const form=get("form");
       if(!form) return;
@@ -148,5 +177,5 @@ const personalJournal=(()=>{
       root=target;rows=selection;active=run;patternIndex=-1;message="";draw();
     };
   }
-  return {create,progress,patterns};
+  return {create,progress,patterns,enter};
 })();

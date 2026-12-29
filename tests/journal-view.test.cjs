@@ -1,6 +1,6 @@
 const test=require("node:test"),assert=require("node:assert/strict");
 const read=name=>require("node:fs").readFileSync(require("node:path").join(__dirname,"../deploy/"+name+".js"),"utf8");
-const journal=require("node:vm").runInNewContext(read("coach")+"\n"+read("journal-view")+"\npersonalJournal");
+const journal=require("node:vm").runInNewContext(read("coach")+"\n"+read("drills")+"\n"+read("journal-view")+"\n({...personalJournal,...coachDrills})");
 const runs=Array.from({length:12},(_,i)=>({id:String(i),desk:"buy",version:1,difficulty:"normal",duration:300,seed:1,
     finishedAt:new Date(2026,10,20-i).toISOString(),drawdown:20-i,pnl:i,exposure:100-i,score:90-i}));
 test("journal compares equal disjoint windows and waits for enough data",()=>{
@@ -33,4 +33,31 @@ test("personal mistakes count only tagged sessions in the selection",()=>{
   assert.equal(p.hits.length,2);
   assert.equal(p.pool.length,3);
   assert.ok(!journal.patterns(runs.slice(1),"buy",notes).some(x=>x.source==="Your tags"));
+});
+test("every repeated tag suggests a matching scored drill without sending private text",()=>{
+  for(const [desk,keys] of Object.entries({buy:["entry","exit","size","cash"],sell:["response","inventory","hedge","spread"]})){
+    for(const key of keys){
+      const rows=runs.slice(0,3).map((r,i)=>({...r,desk,seed:12+i,difficulty:"hard"}));
+      const notes=new Map(rows.map(r=>[r.id,{tag:key,note:"private"}]));
+      const found=journal.patterns(rows,desk,notes);
+      const rec=journal.recommend(desk,rows,found);
+      assert.equal(rec.plan.key,key);
+      assert.equal(rec.plan.seed,12);
+      assert.equal(rec.plan.difficulty,"hard");
+      assert.equal(rec.plan.desk,desk);
+      assert.ok(!JSON.stringify(rec.plan).includes("private"));
+    }
+  }
+});
+test("recent repeats outrank stale patterns and explicit selection takes priority",()=>{
+  const old={hits:runs.slice(10),drill:"exit"},recent={hits:runs.slice(0,2),drill:"size"};
+  assert.equal(journal.recommend("buy",runs,[old]),null);
+  assert.equal(journal.recommend("buy",runs,[old,recent]).plan.key,"size");
+  assert.equal(journal.recommend("buy",runs,[recent,old],old).plan.key,"exit");
+  assert.equal(journal.recommend("sell",runs,[recent]),null);
+});
+test("unfilled dealer quotes lead to spread practice without any tagged entries",()=>{
+  const rows=runs.slice(0,2).map(r=>({...r,desk:"sell",quotes:3,fills:0}));
+  assert.equal(journal.recommend("sell",rows,journal.patterns(rows,"sell",new Map())).plan.key,"spread");
+  assert.equal(journal.recommend("sell",rows,journal.patterns(rows.slice(0,1),"sell",new Map())),null);
 });

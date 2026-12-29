@@ -53,7 +53,7 @@ const deskPerformance = (() => {
         <div id="qp-readout"></div><div id="qp-graph"></div>
         <input type="range" min="0" max="${n-1}" value="${n-1}" ${n===1?"disabled":""} id="qp-cursor" aria-label="Select session, oldest to latest">
         <div class="qp-axis"><span>${n===1?"First result":"Oldest"}</span><span>Latest</span></div>
-        <div id="qp-detail"></div></section><div id="qp-coach"></div></div>
+        <div id="qp-detail"></div></section><div><div id="qp-coach"></div><div id="qd-coach"></div></div></div>
         <section class="qj" id="qj" tabindex="-1" aria-label="Personal trading journal"></section>
         <div class="qp-log"><h2>Session history</h2><p>Choose a date for coaching. Replay opens the saved market without changing your score. Older sessions and sessions without fills may have no recording.</p>
         <div class="qp-table" tabindex="0" role="region" aria-label="Session results"><table>

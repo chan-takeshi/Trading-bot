@@ -246,6 +246,10 @@ On either performance dashboard, choose Trading journal or open Journal entry un
 
 The journal uses the dashboard filters. With at least four sessions it compares two equal groups of up to five sessions each, newest first. Patterns need two occurrences. Tag counts use reviewed sessions, quote counts require valid activity data and repeat comparisons match the market, duration, version, desk and difficulty. Open a pattern to review its matching sessions and available replays.
 
+### Journal-based practice
+
+The coach ranks recurring patterns by weighting hits in the ten newest filtered sessions from 10 down to 1. Select a pattern in the journal to override the suggestion. Start a drill to open the latest matching scenario and difficulty on the relevant desk. This creates a standard scored simulation and leaves the source run intact. Finish at the same elapsed time for a comparable result. The coach uses saved tags and desk statistics. Free-text reflections stay out of the launch request.
+
 ### Homepage trade walkthrough
 
 Follow one trade uses document scrolling to advance and rewind the three steps. The board stays visible while there is room for it below the header. Buttons and arrow keys let readers jump between steps. Reduced-motion and short screens show the whole sequence.

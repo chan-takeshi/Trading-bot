@@ -527,3 +527,15 @@ body:has(.qa-archive[open]) {overflow:hidden}
  .qj-stats strong,.qj-stats>div small:last-child {text-align:right}
  .qj-grid form {padding-top:2px}
 }
+
+/* Practice recommendations on the dashboard and in the market */
+.qd-card {background:linear-gradient(120deg,#12232b,#09121d);border:1px solid #324651;border-top:3px solid var(--desk,#5ae1b9);padding:clamp(15px,1.6vw,24px);margin:14px 0;overflow-wrap:anywhere}
+.qd-kicker {color:#ffb24e;font:bold 12px/1.4 monospace;letter-spacing:.06em;text-transform:uppercase}
+:is(#plan,#lab-layout) .qd-card h3 {color:white;font:bold clamp(21px,2vw,28px)/1.1 Arial;letter-spacing:-.035em;margin:12px 0}
+:is(#plan,#lab-layout) .qd-card :is(strong,p,small) {display:block;font:15px/1.45 Arial;color:#d6e5ee;margin:9px 0}
+:is(#plan,#lab-layout) .qd-card strong {color:#5ae1b9;font-weight:bold}
+:is(#plan,#lab-layout) .qd-card small {color:#b7c8d4;font-size:14px}
+#plan .qd-card button,#plan .qj #qd-selected {background:var(--desk);color:#061019;font:bold 15px Arial;margin-top:8px;padding:12px 15px}
+#view-sell .qd-card {--desk:#ffab46}
+#plan .qd-empty {padding-inline:10px}
+#plan #qp-coach .qc-panel {height:auto}

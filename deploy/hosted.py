@@ -73,6 +73,8 @@ def merge(assets):
     marker = "<details><summary>Storage details"
     html = replace(html, section(html, marker, "</details>"), marker + """</summary><p>Your account saves your profile, practice settings, latest manual simulator save, recent ticker headlines, journal entries and private notes. Up to 100 decision recordings per desk are kept for replay. Cached headlines expire after 30 days. Clearing this browser removes local copies only. Challenges, feedback and usage milestones can also be sent to QuantHangar.</p>""")
     html = html.replace("app.js?v=history1","app.js?v=journal2").replace("floor.css?v=history1","floor.css?v=journal2")
+    html = html.replace("app.js?v=journal2","app.js?v=drills1").replace("floor.css?v=journal2","floor.css?v=drills1")
+    html = html.replace("traderlab/index.html?v=history1","traderlab/index.html?v=drills1")
     put("index.html", html)
     put("floor.css", source("floor.css"))
     put("method.js", source("method.js"))
@@ -113,7 +115,7 @@ def merge(assets):
     validator = section(module("storage.js"), "function validRecording", "async function readRecording")
     shared = source("traderlab/replay.js")
     history = replace(module("history.js"), "// SHARED_REPLAY", shared[shared.index("function worstFall"):])
-    put("performance.js", '"use strict";\n' + coach + validator + history + module("journal-view.js") + performance)
+    put("performance.js", '"use strict";\n' + coach + validator + history + module("drills.js") + module("journal-view.js") + performance)
     if "deskPerformance.show(desk,result.runs);" in app:
         app = replace(app, "deskPerformance.show(desk,result.runs);",
                       "deskPerformance.show(desk,result.runs,account.learning);")
@@ -126,6 +128,9 @@ def merge(assets):
         app = replace(app, "labOwner = owner;", "labOwner = owner;newsAccount=owner;")
         app = replace(app, '"instrument-news.js"', '"instrument-news.js?v=history1"')
     app = app.replace("performance.js?v=history1","performance.js?v=journal2")
+    app = app.replace("performance.js?v=journal2","performance.js?v=drills1")
+    if "personalJournal.enter(" not in app:
+        app = replace(app, 'surface("lab");', 'surface("lab");\n      if(typeof personalJournal!=="undefined") personalJournal.enter(labFrame,account.scope);')
     put("app.js", app)
     if "/instrument-news.js" in assets:
         news = read("instrument-news.js")
@@ -211,6 +216,11 @@ def merge(assets):
         lab = lab.replace(old,old.split("?")[0]+"?v=history1")
     lab = lab.replace("Save in browser","Save to account").replace("Save a snapshot in this browser","Save a snapshot to your account")
     lab = lab.replace("Browser saves stay on this device.", "Save replaces your previous account snapshot. Load resumes it on any signed-in device.")
+    lab = lab.replace("../floor.css?v=history1","../floor.css?v=drills1")
+    lab = lab.replace('src="practice.js"', 'src="practice.js?v=drills1"')
+    marker = "// QuantLab journal drills"
+    practice = read("traderlab/practice.js") if "/traderlab/practice.js" in assets else source("traderlab/practice.js")
+    put("traderlab/practice.js", practice.split(marker)[0].rstrip()+"\n"+marker+"\n"+module("drills.js")+module("drill-desk.js"))
     put("traderlab/index.html", lab)
     if "/traderlab/terminal.js" in assets:
         terminal = read("traderlab/terminal.js")
