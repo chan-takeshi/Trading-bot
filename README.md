@@ -228,6 +228,12 @@ Python · [alpaca-py](https://github.com/alpacahq/alpaca-py) · [yfinance](https
 
 Developed with assistance from Claude Code and Codex.
 
+### Interactive decision replay
+
+After closing a QuantLab session, select either desk on the scorecard and open **Decision replay**. Choose an executed trade, client fill or hedge. Skip it or keep 25%, 50%, 75% or 100% of the shares. Scrub through market updates to compare recorded and replayed P&L. The shaded band marks the original drawdown and the vertical dashed line marks the selected fill.
+
+This exercise uses the full session recording. A synced performance summary alone cannot reconstruct the market. Execution prices remain fixed, costs scale with shares and later portfolio orders respect cash and holdings. Dealer fills and hedges stay fixed even if the resulting inventory changes direction. The official book and rankings are unchanged.
+
 ### Personal performance and trading coach
 
 Signed-in members can open [buy-side performance](https://quanthangar.duckdns.org/#performance/buy) or [sell-side performance](https://quanthangar.duckdns.org/#performance/sell) from the dashboard or QuantLab. Select a point or session to review the evidence and a replay exercise. The hosted build uses the existing private journal and runs the coaching rules in the browser without sending results to a model.

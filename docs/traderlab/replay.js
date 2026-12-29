@@ -27,6 +27,7 @@ function worstFall(points) {
   return {from,to,loss};
 }
 function replayLedger(desk,tape,fall,selected=-1,percent=100) {
+  let peakGross=0;
   let cash=desk==="buy"?CAPITAL:0,cursor=0,clipped=0;
   const holdings=Object.fromEntries(STOCKS.map(k=>[k.id,{shares:0,cash:0}]));
   const points=[],at={};
@@ -46,17 +47,18 @@ function replayLedger(desk,tape,fall,selected=-1,percent=100) {
       position.shares+=signedQty;position.cash+=flow;cash+=flow;
       cursor++;
     }
-    let value=cash;
+    let value=cash,gross=0;
     const snap={};
     for(const k of STOCKS){
       const mark=s.stocks[k.id].history[time],pos=holdings[k.id],stockValue=pos.shares*mark;
-      value+=stockValue;
+      value+=stockValue;gross+=Math.abs(stockValue);
       if(i===fall.from || i===fall.to) snap[k.id]={shares:pos.shares,mark,pnl:pos.cash+stockValue};
     }
     if(i===fall.from || i===fall.to) at[i]=snap;
+    peakGross=Math.max(peakGross,gross);
     points.push([time,count,value-(desk==="buy"?CAPITAL:0)]);
   }
-  return {points,at,worst:worstFall(points).loss,closing:points.at(-1)[2],window:points[fall.to][2]-points[fall.from][2],clipped};
+  return {points,at,peakGross,worst:worstFall(points).loss,closing:points.at(-1)[2],window:points[fall.to][2]-points[fall.from][2],clipped};
 }
 function replayChoices(tape,fall,base) {
   const peak=tape.marks[fall.from],low=tape.marks[fall.to];
@@ -87,8 +89,8 @@ function replayChoices(tape,fall,base) {
 const replayUI={desk:null,session:null,open:false,order:-1,percent:50};
 function reviewReplayLink(desk){
   const tape=s.decisionTape?.[desk];
-  if(!s.done || !tape || worstFall(tape.marks).loss<.005) return "";
-  return '<button type="button" data-review-fall>Inspect largest dollar drawdown</button>';
+  if(!s.done || !tape?.fills.length) return "";
+  return '<button type="button" data-review-fall>Replay decisions</button>';
 }
 function replayCard(desk) {
   const tape=s.decisionTape?.[desk];
@@ -96,11 +98,42 @@ function replayCard(desk) {
   if(!tape) return '<div class="lab-help"><h2>Decision replay</h2><p>This saved run predates decision recording. A new market will record both desks.</p></div>';
   if(replayUI.session!==s || replayUI.desk!==desk) Object.assign(replayUI,{session:s,desk,order:-1,open:false,percent:50});
   const fall=worstFall(tape.marks);
-  if(fall.loss<.005) return '<div class="lab-help"><h2>Decision replay</h2><p>Your recorded equity had no peak-to-trough loss on this desk.</p></div>';
-  const high=tape.marks[fall.from],low=tape.marks[fall.to];
-  const head=`<section class="decision-review"><p class="lab-kicker">Decision replay</p><button type="button" class="fall-toggle" data-fall aria-controls="fall-detail" aria-expanded="${replayUI.open}"><span>Largest drawdown <b>${money(fall.loss,2)}</b></span><span>${formatTime(high[0])} – ${formatTime(low[0])} · ${replayUI.open?"Close replay":"Inspect loss"}</span></button>`;
+  if(!tape.fills.length) return '<div class="lab-help"><h2>Decision replay</h2><p>There were no fills and no peak-to-trough loss on this desk. Complete a trade or hedge to replay it here.</p></div>';
+  const loss=fall.loss>=.005,high=tape.marks[fall.from],low=tape.marks[fall.to];
+  const head=`<section class="decision-review qr"><p class="lab-kicker">Decision replay / ${desk==="buy"?"Buy side":"Sell side"}</p>
+    <button type="button" class="fall-toggle" data-fall aria-controls="fall-detail" aria-expanded="${replayUI.open}">
+    <span>${tape.fills.length} executed ${tape.fills.length===1?"fill":"fills"} · ${loss?"Largest drawdown "+money(fall.loss,2):"No drawdown"}</span><b>${replayUI.open?"Close replay −":"Open replay +"}</b></button>`;
   if(!replayUI.open) return head+'<div id="fall-detail" hidden></div></section>';
   const actual=replayLedger(desk,tape,fall),choices=replayChoices(tape,fall,actual);
+  if(tape.marks.at(-1)[1]!==tape.fills.length || !actual.points.every((p,i)=>Math.abs(p[2]-tape.marks[i][2])<.005))
+    return head+'<div id="fall-detail">The saved fills do not reproduce this scorecard. Replay is unavailable.</div></section>';
+  const focus=choices.indices[0]??0;
+  if(!tape.fills[replayUI.order]) replayUI.order=focus;
+  const order=replayUI.order,f=tape.fills[order],size=replayUI.percent;
+  const alt=replayLedger(desk,tape,fall,order,size);
+  const options=tape.fills.map((item,i)=>`<option value="${i}" ${i===order?"selected":""}>#${i+1} · ${formatTime(item.t)} · ${item.side} ${n(item.qty,0)} ${item.id} · ${escapeHTML(item.source)}</option>`).join("");
+  const metrics=[["Closing net P&L",actual.closing,alt.closing],["Worst drawdown in full session",actual.worst,alt.worst],
+    [desk==="buy"?"Peak gross exposure":"Peak gross inventory",actual.peakGross,alt.peakGross]];
+  if(loss) metrics.push(["P&L from original peak to trough",actual.window,alt.window]);
+  const comparison=metrics.map(([label,a,b])=>`<tr><th scope="row">${label}</th><td>${money(a,2)}</td><td>${money(b,2)}</td></tr>`).join("");
+  const dd=alt.worst-actual.worst,end=alt.closing-actual.closing;
+  const reason=Math.abs(dd)<.005?"The worst drawdown was unchanged":`The worst drawdown ${dd<0?"fell":"rose"} by ${money(Math.abs(dd),2)}`;
+  const outcome=Math.abs(end)<.005?"Closing P&L was unchanged.":`Closing P&L ${end>0?"rose":"fell"} by ${money(Math.abs(end),2)}.`;
+  const tip=size===100?"Choose a smaller size to test how much risk this fill added.":dd<-.005?"On your next run, try splitting a similar order into smaller fills and compare the drawdown.":dd>.005?"This fill helped limit the worst loss. Test a different fill before reducing a similar position.":"Try another fill or review the stock with the largest negative contribution in the table.";
+  const jump=(label,i)=>`<button type="button" data-qr-order="${i}" ${tape.fills[i]?"":"disabled"}>${label}</button>`;
+  const qty=Math.floor(f.qty*size/100);
+  const key=desk==="buy"?"Portfolio trade":f.cost<0?"Client fill":"Dealer execution";
+  return head+`<div id="fall-detail"><div class="qr-steps">${jump("← Previous",order-1)}${loss?jump("Largest drop",focus):""}${jump("Next →",order+1)}</div>
+    <div class="replay-controls"><label>${key} · ${order+1} of ${tape.fills.length}<select id="decision-order">${options}</select></label>
+    <label>Replay size<select id="decision-size">${[0,25,50,75,100].map(v=>`<option value="${v}" ${v===size?"selected":""}>${v===0?"Skip fill":v===100?"100% · Original":v+"%"}</option>`).join("")}</select></label></div>
+    <p>${escapeHTML(f.source)} · ${f.side} ${f.id} at ${money(f.price,2)} · <b>${f.qty} → ${qty} shares</b> · ${f.cost<0?"commission earned":"fees paid"} ${money(Math.abs(f.cost),2)} → ${money(Math.abs(f.cost)*qty/f.qty,2)}</p>
+    ${decisionPlot(actual.points,alt.points,order,fall)}
+    <p aria-live="polite"><b>${reason}.</b> ${outcome} ${tip}</p>
+    <div class="replay-scroll"><table><thead><tr><th>Session comparison</th><th>Recorded</th><th>Replayed</th></tr></thead><tbody>${comparison}</tbody></table></div>
+    ${loss?decisionContext(actual,choices,fall,high,low):""}
+    <p class="replay-note">What if only this fill changed? Prices and later requests stay fixed. Costs and commissions scale with shares, rounded down to whole shares. ${desk==="buy"?"Cash and holdings limited "+alt.clipped+" later fills.":"Later hedges and client fills stay fixed, even if that reverses inventory."} Your score and journal stay unchanged.</p>${feedbackPrompt(desk)}</div></section>`;
+}
+function decisionContext(actual,choices,fall,high,low){
   const rows=STOCKS.filter(k=>actual.at[fall.from][k.id].shares||actual.at[fall.to][k.id].shares||Math.abs(choices.symbolLoss(k.id))>.0001)
     .sort((a,b)=>choices.symbolLoss(b.id)-choices.symbolLoss(a.id)).map(k=>{
       const a=actual.at[fall.from][k.id],b=actual.at[fall.to][k.id];
@@ -108,21 +141,47 @@ function replayCard(desk) {
     }).join("");
   const releases=s.news.filter(e=>Number.isFinite(e.shock) && e.t>high[0] && e.t<=low[0]).slice().reverse();
   const headlines=releases.length?'<h2>News during the drawdown</h2><ul>'+releases.map(e=>`<li>${formatTime(e.t)} · ${escapeHTML(e.headline)}</li>`).join("")+'</ul>':'';
-  const pos=`<div id="fall-detail"><h2>Positions behind the fall</h2><div class="replay-scroll"><table><thead><tr><th>Stock</th><th>Peak shares</th><th>Trough shares</th><th>P&L in interval</th></tr></thead><tbody>${rows}</tbody></table></div>${headlines}`;
-  if(!choices.indices.length) return head+pos+"</div></section>";
-  if(!choices.indices.includes(replayUI.order)) replayUI.order=choices.indices[0];
-  const order=replayUI.order,f=tape.fills[order],size=replayUI.percent;
-  const alt=replayLedger(desk,tape,fall,order,size);
-  const options=choices.indices.map(i=>{
-    const item=tape.fills[i];
-    return `<option value="${i}" ${i===order?"selected":""}>#${i+1} · ${formatTime(item.t)} · ${item.side} ${n(item.qty,0)} ${item.id} @ ${money(item.price,2)}</option>`;
-  }).join("");
-  const comparison=[["P&L from peak to trough",actual.window,alt.window],["Worst drawdown in full session",actual.worst,alt.worst],["Closing net P&L",actual.closing,alt.closing]].map(([label,a,b])=>`<tr><th scope="row">${label}</th><td>${money(a,2)}</td><td>${money(b,2)}</td></tr>`).join("");
-  const dd=alt.worst-actual.worst,end=alt.closing-actual.closing;
-  const reason=Math.abs(dd)<.005?"The worst drawdown was unchanged":`The worst drawdown ${dd<0?"fell":"rose"} by ${money(Math.abs(dd),2)}`;
-  const outcome=Math.abs(end)<.005?"Closing P&L was unchanged.":`Closing P&L ${end>0?"rose":"fell"} by ${money(Math.abs(end),2)}.`;
-  const tip=size===100?"Choose a smaller size to test how much risk this fill added.":dd<-.005?"On your next run, try splitting a similar order into smaller fills and compare the drawdown.":dd>.005?"This fill helped limit the worst loss. Test a different fill before reducing a similar position.":"Try another fill or review the stock with the largest negative contribution in the table.";
-  return head+pos+`<h2>Resize one fill</h2><p>Choose a trade that was open at the peak or executed during the fall.</p><div class="replay-controls"><label>Executed fill<select id="decision-order">${options}</select></label><label>Size to replay<select id="decision-size">${[0,25,50,75,100].map(v=>`<option value="${v}" ${v===size?"selected":""}>${v}% · ${n(Math.floor(f.qty*v/100),0)} shares</option>`).join("")}</select></label></div>
-  <p>Original execution · ${escapeHTML(f.source)} · ${f.cost<0?"commission earned":"fees paid"} ${money(Math.abs(f.cost),2)}</p><div class="replay-scroll"><table><thead><tr><th>Session comparison</th><th>Recorded</th><th>Replayed</th></tr></thead><tbody>${comparison}</tbody></table></div><p aria-live="polite"><b>${reason}.</b> ${outcome} ${tip}</p>
-  <p class="replay-note">Prices, execution prices and other order requests follow the recorded run. Costs and commissions scale with filled shares. Later portfolio orders are capped by available cash and holdings. ${alt.clipped} later fill(s) resized.</p>${feedbackPrompt(desk)}</div></section>`;
+  return `<details><summary>Largest drawdown · ${formatTime(high[0])} – ${formatTime(low[0])}</summary><h2>Positions behind the fall</h2><div class="replay-scroll"><table><thead><tr><th>Stock</th><th>Peak shares</th><th>Trough shares</th><th>P&L in interval</th></tr></thead><tbody>${rows}</tbody></table></div>${headlines}</details>`;
 }
+
+// Keep chart interaction outside the simulation and its serialised journal.
+let decisionSeries;
+function decisionPlot(base,trial,order,fall){
+  const last=base.length-1,entry=base.findIndex(p=>p[1]>order);
+  const values=[0,...base.map(p=>p[2]),...trial.map(p=>p[2])];
+  const high=Math.max(...values),low=Math.min(...values);
+  const x=i=>1000*i/Math.max(last,1),y=v=>12+196*(high-v)/(high-low||1);
+  const line=points=>points.map((p,i)=>x(i).toFixed(2)+","+y(p[2]).toFixed(2)).join(" ");
+  decisionSeries={base,trial};
+  return `<div class="qr-chart"><div class="qr-key"><b>Net P&L</b><span>━ Recorded</span><span>┅ Replay</span></div>
+    <div class="qr-plot"><svg viewBox="0 0 1000 220" preserveAspectRatio="none" role="img" aria-label="Recorded and replayed profit and loss by market update">
+      <rect x="${x(fall.from)}" width="${x(fall.to)-x(fall.from)}" height="220" fill="#ffab4614"/>
+      <path d="M0 ${y(0)}H1000 M${x(entry)} 0V220" stroke="#8295a8" stroke-dasharray="4 4"/>
+      <polyline points="${line(base)}" stroke="#58e0b6"/>
+      <polyline points="${line(trial)}" stroke="#ffad4e" stroke-dasharray="6 4"/>
+    </svg><i id="qr-marker" style="left:100%"></i></div>
+    <input id="qr-time" type="range" min="0" max="${last}" value="${last}" aria-label="Inspect market update">
+    <output id="qr-values" for="qr-time">${decisionReading(last)}</output>
+    <div class="qr-steps"><button type="button" data-qr-time="${entry}">Fill · ${formatTime(base[entry][0])}</button>${fall.loss>=.005?`<button type="button" data-qr-time="${fall.to}">Trough · ${formatTime(base[fall.to][0])}</button>`:""}<button type="button" data-qr-time="${last}">Close</button></div></div>`;
+}
+function decisionReading(i){
+  const {base,trial}=decisionSeries,a=base[i],b=trial[i];
+  return `${formatTime(a[0])} · Recorded ${money(a[2],2)} · Replay ${money(b[2],2)} · Change ${money(b[2]-a[2],2)}`;
+}
+function inspectDecision(i){
+  const slider=$("qr-time");
+  slider.value=i;
+  $("qr-values").textContent=decisionReading(i);
+  $("qr-marker").style.left=(100*i/Math.max(1,slider.max))+"%";
+}
+document.addEventListener("input",e=>{
+  if(e.target.id==="qr-time") inspectDecision(+e.target.value);
+});
+document.addEventListener("click",e=>{
+  const button=e.target.closest?.("[data-qr-order],[data-qr-time]");
+  if(!button) return;
+  if(button.dataset.qrTime!==undefined) return inspectDecision(+button.dataset.qrTime);
+  const select=$("decision-order");
+  select.value=button.dataset.qrOrder;
+  select.dispatchEvent(new Event("change",{bubbles:true}));
+});

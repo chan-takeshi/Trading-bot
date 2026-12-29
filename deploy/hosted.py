@@ -65,6 +65,8 @@ def merge(assets):
     html = html.replace("Your risk profile is saved to your account.", "Your risk profile and optional learning preferences are saved to your account. Clear your answers in My account.")
     html = html.replace("app.js?v=signin1", "app.js?v=coach1").replace("floor.css?v=join1", "floor.css?v=coach1")
     html = html.replace("traderlab/index.html?v=candles1", "traderlab/index.html?v=coach1")
+    for version in ("coach1", "focus1"):
+        html = html.replace("traderlab/index.html?v="+version, "traderlab/index.html?v=replay1")
     put("mark.svg", source("mark.svg"))
     put("index.html", html)
     put("floor.css", source("floor.css"))
@@ -173,6 +175,9 @@ def merge(assets):
                                section(source("traderlab/terminal.js"), start, end))
         put("traderlab/terminal.js", terminal)
     lab = lab.replace('src="journal.js"', 'src="journal.js?v=coach1"')
+    put("traderlab/replay.js", source("traderlab/replay.js"))
+    lab = lab.replace('src="replay.js"', 'src="replay.js?v=replay1"')
+    lab = lab.replace("../floor.css?v=coach1", "../floor.css?v=replay1")
     put("traderlab/index.html", lab)
     put("traderlab/hangar.css", source("traderlab/hangar.css"))
     # Keep the hosted journal sync code, replacing only the presentation of session scores.

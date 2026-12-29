@@ -220,3 +220,30 @@ test("dealer quote submission requires an open client request", () => {
   run("s.rfqs.length=0;updateUI()");
   assert.equal(element("sendQuote").disabled, true);
 });
+
+test("replay includes dealer hedges outside the drop and never changes a finished book",()=>{
+  const {run}=recordedDrop();
+  run("bankTrade('buy','GOOGL',100,120,5,'exchange hedge');finishMatch()");
+  const saved=run("JSON.stringify(s)");
+  run("replayCard('sell');Object.assign(replayUI,{open:true,order:1,percent:0})");
+  const view=run("replayCard('sell')");
+  assert.match(view,/exchange hedge/);
+  assert.match(view,/100 → 0 shares/);
+  assert.match(view,/Peak gross inventory/);
+  assert.match(view,/qr-time/);
+  assert.ok(Math.abs(run("decisionSeries.trial.at(-1)[2]-decisionSeries.base.at(-1)[2]")-5)<.00001);
+  run("replayUI.order=0; replayCard('sell')");
+  assert.ok(Math.abs(run("decisionSeries.trial.at(-1)[2]")+5)<.00001);
+  assert.equal(run("JSON.stringify(s)"),saved);
+});
+
+test("profitable trades without drawdown remain replayable and inconsistent records are rejected",()=>{
+  const {run}=terminal();
+  run(`buyTrade("buy","GOOGL",10,"broker",{price:mid("GOOGL"),fee:0});
+    stock("GOOGL").price+=2;s.t++;
+    for(const k of STOCKS) stock(k.id).history.push(mid(k.id));
+    finishMatch();replayCard("buy");replayUI.open=true;`);
+  assert.match(run("replayCard('buy')"),/No drawdown/);
+  assert.ok(Math.abs(run("decisionSeries.trial.at(-1)[2]")-10)<.00001);
+  assert.match(run("s.decisionTape.buy.marks.at(-1)[2]+=1;replayCard('buy')"),/Replay is unavailable/);
+});
