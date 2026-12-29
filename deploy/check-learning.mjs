@@ -84,3 +84,24 @@ for(const desk of ["buy","sell"]){
   await call(path,null,404);
 }
 console.log("Both desks and all three workspace types passed account isolation checks");
+
+for (const desk of ["buy","sell"]){
+  const key="workspace?kind=reflection&desk="+desk;
+  const other="workspace?kind=reflection&desk="+(desk==="sell"?"buy":"sell");
+  const entry={id:"market-1234-"+desk,tag:desk==="buy"?"entry":"hedge",note:"Price < limit",next:"Compare sizes"};
+  await call(key,entry,401,null);
+  await call(key,entry,409,"existing",first.scope);
+  await call(key,entry,404,"existing");
+  await call(other,{...entry,tag:""},404);
+  await call(key,{...entry,tag:"unknown"},400);
+  await call(key,{...entry,note:"x".repeat(601)},400);
+  await call(key,entry);
+  assert.deepEqual((await call(key)).notes,[entry]);
+  assert.deepEqual((await call(key,null,200,"existing")).notes,[]);
+  assert.deepEqual((await call(other)).notes,[]);
+  await call(key,{...entry,next:"Review tomorrow"});
+  assert.equal((await call(key)).notes[0].next,"Review tomorrow");
+  await call(key,{...entry,next:"",tag:"",note:""});
+  assert.deepEqual((await call(key)).notes,[]);
+}
+console.log("Journal notes passed ownership, validation, editing and deletion checks");

@@ -1,0 +1,152 @@
+const personalJournal=(()=>{
+  const tags={
+    buy:{size:"Position sizing",entry:"Entry timing",exit:"Exit timing",cash:"Cash allocation"},
+    sell:{spread:"Quote width",hedge:"Hedge timing",inventory:"Inventory sizing",response:"Missed request"}
+  };
+  // Runs arrive newest first. Use disjoint windows and preserve missing counts.
+  function progress(rows){
+    const size=Math.min(5,Math.floor(rows.length/2));
+    if(size<2) return null;
+    const mean=(a,key)=>a.reduce((s,r)=>s+r[key],0)/a.length;
+    const before=rows.slice(size,size*2),after=rows.slice(0,size);
+    const pair=key=>[mean(before,key),mean(after,key)];
+    return {size,score:pair("score"),drawdown:pair("drawdown"),pnl:pair("pnl")};
+  }
+  function patterns(rows,desk,notes){
+    const findings=[];
+    function add(label,pool,check,exercise,source="Session data"){
+      const hits=pool.filter(check);
+      if(hits.length>=2){
+        const half=Math.min(5,Math.floor(pool.length/2));
+        const count=from=>pool.slice(from,from+half).filter(check).length;
+        const trend=half>=2?`Previous ${count(half)} of ${half} → Latest ${count(0)} of ${half}`:"";
+        findings.push({label,pool,hits,exercise,source,trend});
+      }
+    }
+    const reviewed=rows.filter(r=>notes.has(r.id));
+    for(const [key,label] of Object.entries(tags[desk])){
+      add(label,reviewed,r=>notes.get(r.id).tag===key,"Review your last action point before the next run.","Your tags");
+    }
+    if(desk==="sell"){
+      add("Quotes without fills",rows.filter(r=>quantCoach.count(r.quotes)&&r.quotes>0&&
+        quantCoach.count(r.fills)&&r.fills<=r.quotes),r=>r.fills===0,
+        "Compare your spread with the market on the first unfilled request. Change one side on the next attempt.");
+      add("Inventory above $2m",rows,r=>r.exposure>2000000,
+        "The dealer guide is $2m gross. Review the first large fill and test an earlier partial hedge.");
+    }else{
+      add("Drawdown reached 12%",rows,r=>r.drawdown>=2400000,
+        "A $2.4m drawdown uses the full drawdown allowance on $20m. Test a smaller order before the trough.");
+      add("Drawdown exceeded profit",rows,r=>r.pnl>0 && r.drawdown>r.pnl+.005,
+        "The largest dip exceeded your closing profit. Replay a smaller order before the trough.");
+    }
+    const pairs=new Map(rows.map((r,i)=>[r,quantCoach.compare(r,rows.slice(i+1))]));
+    const matched=rows.filter(r=>pairs.get(r));
+    add(desk==="buy"?"More exposure, lower P&L":"More inventory, lower P&L",matched,
+      r=>r.exposure>pairs.get(r).exposure+.005 && r.pnl<pairs.get(r).pnl-.005,
+      "Peak risk rose while profit fell on the same market, difficulty and clock. Compare sizes across those attempts.");
+    add("Larger repeat drawdown",matched,r=>r.drawdown>pairs.get(r).drawdown+.005,
+      "Drawdown grew on the same market, difficulty and clock. Review the fills around the largest drop.");
+    return findings;
+  }
+  const clean=f=>({tag:f.tag||"",note:f.note||"",next:f.next||""});
+  function create(desk,scope,date,launch,all){
+    const notes=new Map(),drafts=new Map();
+    let state="loading",root,rows,active,subset,patternIndex=-1,busy=false,message="";
+    const url="/api/workspace?kind=reflection&desk="+desk;
+    const headers={"X-Signal-Desk-Scope":scope,"Content-Type":"application/json"};
+    async function request(payload){
+      const res=await fetch(url,{headers,cache:"no-store",method:payload?"POST":"GET",body:payload?JSON.stringify(payload):undefined});
+      if(!res.ok) throw Error();
+      const d=await res.json();
+      if(d.scope!==scope||d.desk!==desk) throw Error();
+      return d;
+    }
+    async function load(){
+      state="loading";
+      try{
+        const data=await request();
+        for(const entry of data.notes) notes.set(entry.id,clean(entry));
+        state="ready";
+      }catch{state="error";}
+      if(root?.isConnected) draw();
+    }
+    const fmt=quantCoach.money;
+    function comparison(){
+      const trend=progress(rows);
+      if(!trend) return '<p>Complete at least four sessions in this filter to compare two periods.</p>';
+      const card=(label,[old,current],format,lower=false)=>{
+        const change=+(current-old).toFixed(2);
+        const good=lower?change<0:change>0;
+        return `<div><small>${label}</small><strong>${format(current)}</strong><span class="${change===0?"":good?"positive":"negative"}">${change===0?"Unchanged":(change>0?"+":"−")+format(Math.abs(change))}</span> <small>from ${format(old)}</small></div>`;
+      };
+      return `<p>Latest ${trend.size} sessions vs previous ${trend.size} · averages across the selected results. Markets and durations may vary.</p>
+        <div class="qj-stats">${card("Score",trend.score,v=>v.toFixed(1))}${card("Net P&L",trend.pnl,fmt)}${card("Drawdown",trend.drawdown,fmt,true)}</div>`;
+    }
+    function draw(){
+      const found=patterns(rows,desk,notes);
+      const current=found[patternIndex];
+      subset=current?.hits||rows;
+      if(!subset.includes(active)) active=subset[0];
+      const options=(arr)=>arr.map((r,i)=>`<option value="${i}" ${r===active?"selected":""}>${date(r)} · ${r.score}/100${notes.has(r.id)?" · Reviewed":""}${drafts.has(r.id)?" · Draft":""}</option>`).join("");
+      const saved=notes.get(active.id),value=drafts.get(active.id)||saved||clean({});
+      const control=(p,i)=>`<button type="button" data-pattern="${i}" aria-pressed="${i===patternIndex}">
+        <small>${p.source}</small><strong>${p.label}</strong><span>${p.hits.length} of ${p.pool.length}</span>${p.trend?`<small>${p.trend}</small>`:""}</button>`;
+      root.innerHTML=`<div class="qj-top"><span class="qc-label">${desk==="buy"?"Buy side":"Sell side"} / ${rows.length} ${rows.length===1?"session":"sessions"}</span><h2>Trading journal</h2></div>
+        ${comparison()}
+        <div class="qj-grid"><section><h3>Recurring patterns</h3>
+        <p>Shown after two occurrences. Counts use eligible sessions in this filter. Market outcomes alone don’t prove a mistake.</p>
+        ${found.map(control).join("")||'<p>No recurring patterns yet. Tag your decisions below to track what comes up again.</p>'}
+        ${current?`<p class="qj-tip">${current.exercise}</p>`:""}</section>
+        <section><div class="qp-toolbar"><h3>${current?"Matching sessions":"Session notes"}</h3>
+        ${current?'<button type="button" data-pattern="-1">Show all</button>':""}</div>
+        <label>Session<select id="qj-run">${options(subset)}</select></label>
+        <div class="qp-toolbar"><p>${quantCoach.levels[active.difficulty]} · Scenario ${active.seed} · ${fmt(active.pnl)}</p>${launch(active,all.indexOf(active))}</div>
+        ${state!=="ready"?(state==="loading"?"Loading notes…":'<button id="qj-retry" type="button">Retry loading notes</button>'):`
+        <form><label>Mistake to track<select name="tag"><option value="">No tag</option>${Object.entries(tags[desk]).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></label>
+        <label>What happened?<textarea name="note" rows="3" maxlength="600" placeholder="What did you notice about this decision?"></textarea></label>
+        <label>Next time<textarea name="next" rows="2" maxlength="240" placeholder="One change to test in your next session"></textarea></label>
+        <div class="qp-toolbar"><button type="submit">Save entry</button>${saved?'<button id="qj-delete" type="button">Delete entry</button>':""}</div>
+        <p role="status"></p></form>`}</section></div>`;
+      const get=q=>root.querySelector(q);
+      root.querySelectorAll("[data-pattern]").forEach(b=>b.onclick=()=>{
+        patternIndex=Number(b.dataset.pattern);active=null;message="";draw();
+        const select=get("#qj-run");select.focus({preventScroll:true});select.scrollIntoView({block:"nearest"});
+      });
+      get("#qj-run").onchange=e=>{active=subset[+e.target.value];message="";draw();get("#qj-run").focus({preventScroll:true});};
+      if(get("#qj-retry")) get("#qj-retry").onclick=load;
+      const form=get("form");
+      if(!form) return;
+      for(const [key,v] of Object.entries(value)) form.elements.namedItem(key).value=v;
+      if(busy) for(const item of form.elements) item.disabled=true;
+      const id=active.id,status=get('[role="status"]');
+      status.textContent=message||(drafts.has(id)?"Unsaved draft":"Private to your account");
+      form.oninput=()=>{
+        drafts.set(id,clean(Object.fromEntries(new FormData(form))));
+        status.textContent="Unsaved draft";message="";
+      };
+      async function save(remove){
+        if(busy) return;
+        const entry=remove?clean({}):clean(Object.fromEntries(new FormData(form)));
+        if(!remove&&!entry.tag&&!entry.note.trim()&&!entry.next.trim()){status.textContent="Add a tag or a note first.";return;}
+        busy=true;status.textContent="Saving…";
+        for(const item of form.elements) item.disabled=true;
+        try{
+          const res=await request({id,...entry});
+          if(res.id!==id||!res.ok) throw Error();
+          if(remove) notes.delete(id);else notes.set(id,entry);
+          drafts.delete(id);
+          patternIndex=-1;
+          message=remove?"Entry deleted":"Entry saved";
+        }catch{message="Could not save. Check your connection and retry.";}
+        finally{busy=false;if(root?.isConnected) draw();}
+      }
+      form.onsubmit=e=>{e.preventDefault();save(false);};
+      if(saved) get("#qj-delete").onclick=()=>{if(confirm("Delete this journal entry? The simulation and its replay will stay.")) save(true);};
+    }
+    load();
+    return (target,selection,run)=>{
+      root=target;rows=selection;active=run;patternIndex=-1;message="";draw();
+    };
+  }
+  return {create,progress,patterns};
+})();

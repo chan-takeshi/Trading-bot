@@ -499,3 +499,31 @@ body:has(.qa-archive[open]) {overflow:hidden}
 .qa-archive table {text-align:right;font:15px Arial}
 .qa-archive table th:first-child {text-align:left}
 .qa-archive summary {margin-top:12px}
+
+/* Personal session journal */
+#plan .qp #qj-jump {border-color:var(--desk);color:var(--desk)}
+#plan .qj {background:#0a131d;border:1px solid #2a3b4a;border-top:3px solid var(--desk);margin:20px 0;padding:clamp(14px,2vw,28px);scroll-margin-top:96px}
+#plan .qj h2 {font:900 clamp(26px,3vw,40px)/1.1 Arial;letter-spacing:-.05em;text-transform:uppercase;margin:7px 0}
+#plan .qj h3 {font:700 20px Arial;color:white;margin:0}
+.qj-stats,.qj-grid {display:grid;gap:14px;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:18px}
+.qj-grid {grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(16px,3vw,44px);padding-top:23px;border-top:1px solid #2b3d4b}
+.qj-stats>div {padding:14px;background:#101e2b;overflow-wrap:anywhere;font:600 14px monospace}
+.qj-stats strong {display:block;color:white;font:bold clamp(19px,2vw,28px) Arial;margin:5px 0}
+.qj-grid section {min-width:0}
+#plan .qj [data-pattern][aria-pressed] {display:grid;grid-template-columns:1fr auto;align-items:center;text-align:left;gap:5px;width:100%;margin:9px 0;padding:14px;line-height:1.4}
+.qj [data-pattern][aria-pressed] small {grid-column:1/-1}
+.qj [data-pattern][aria-pressed] span {color:var(--desk);font:bold 15px monospace}
+#plan .qj [data-pattern][aria-pressed][aria-pressed=true],#plan .qj [data-pattern][aria-pressed]:hover {border-color:var(--desk);background:#112735}
+.qj .qj-tip {border-left:2px solid #ffab46;padding:10px 14px;background:#111d29}
+.qj label {display:block;margin-top:13px}
+#plan .qj :is(select,textarea) {display:block;width:100%;min-width:0;margin:5px 0 12px;border:1px solid #354959;resize:vertical;padding:10px;color:white;background:#060f18;font:16px/1.35 Arial}
+#plan .qj button[type=submit] {color:#061117;background:var(--desk);font-weight:bold}
+.qj [role=status] {margin-bottom:0}
+.qj textarea:focus-visible {outline:2px solid #ffab46}
+@media(max-width:800px){
+ .qj-grid,.qj-stats {grid-template-columns:minmax(0,1fr)}
+ .qj-stats {gap:5px}
+ .qj-stats>div {padding:10px;display:grid;grid-template-columns:1fr 1fr;align-items:center}
+ .qj-stats strong,.qj-stats>div small:last-child {text-align:right}
+ .qj-grid form {padding-top:2px}
+}

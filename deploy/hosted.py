@@ -71,7 +71,8 @@ def merge(assets):
     html = html.replace("app.js?v=coach1","app.js?v=history1").replace("floor.css?v=coach1","floor.css?v=history1")
     html = html.replace("traderlab/index.html?v=replay1","traderlab/index.html?v=history1")
     marker = "<details><summary>Storage details"
-    html = replace(html, section(html, marker, "</details>"), marker + """</summary><p>Your account saves your profile, practice settings, latest manual simulator save, recent ticker headlines and journal. Up to 100 decision recordings per desk are kept for replay. Cached headlines expire after 30 days. Clearing this browser removes local copies only. Challenges, feedback and usage milestones can also be sent to QuantHangar.</p>""")
+    html = replace(html, section(html, marker, "</details>"), marker + """</summary><p>Your account saves your profile, practice settings, latest manual simulator save, recent ticker headlines, journal entries and private notes. Up to 100 decision recordings per desk are kept for replay. Cached headlines expire after 30 days. Clearing this browser removes local copies only. Challenges, feedback and usage milestones can also be sent to QuantHangar.</p>""")
+    html = html.replace("app.js?v=history1","app.js?v=journal2").replace("floor.css?v=history1","floor.css?v=journal2")
     put("index.html", html)
     put("floor.css", source("floor.css"))
     put("method.js", source("method.js"))
@@ -112,7 +113,7 @@ def merge(assets):
     validator = section(module("storage.js"), "function validRecording", "async function readRecording")
     shared = source("traderlab/replay.js")
     history = replace(module("history.js"), "// SHARED_REPLAY", shared[shared.index("function worstFall"):])
-    put("performance.js", '"use strict";\n' + coach + validator + history + performance)
+    put("performance.js", '"use strict";\n' + coach + validator + history + module("journal-view.js") + performance)
     if "deskPerformance.show(desk,result.runs);" in app:
         app = replace(app, "deskPerformance.show(desk,result.runs);",
                       "deskPerformance.show(desk,result.runs,account.learning);")
@@ -124,6 +125,7 @@ def merge(assets):
         app = replace(app, "function loadScript(name)", "let newsAccount=null;\nfunction loadScript(name)")
         app = replace(app, "labOwner = owner;", "labOwner = owner;newsAccount=owner;")
         app = replace(app, '"instrument-news.js"', '"instrument-news.js?v=history1"')
+    app = app.replace("performance.js?v=history1","performance.js?v=journal2")
     put("app.js", app)
     if "/instrument-news.js" in assets:
         news = read("instrument-news.js")

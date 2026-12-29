@@ -240,6 +240,12 @@ Signed-in members can open [buy-side performance](https://quanthangar.duckdns.or
 
 Each desk shows up to 100 recent synced results. P&L sums independent simulations. Fill rate divides recorded fills by recorded quotes, excluding incomplete pairs. Comparisons match the desk, seed, version, difficulty and elapsed time. Run `node --test tests/coach.test.cjs` to check these rules.
 
+### Personal trading journal
+
+On either performance dashboard, choose Trading journal or open Journal entry under a chart point. Add a private mistake tag, reflection and next action to a synced session. Editing or deleting that entry leaves the score and replay untouched. Notes use the existing workspace storage and are restricted to the account and desk that own the run.
+
+The journal uses the dashboard filters. With at least four sessions it compares two equal groups of up to five sessions each, newest first. Patterns need two occurrences. Tag counts use reviewed sessions, quote counts require valid activity data and repeat comparisons match the market, duration, version, desk and difficulty. Open a pattern to review its matching sessions and available replays.
+
 ### Homepage trade walkthrough
 
 Follow one trade uses document scrolling to advance and rewind the three steps. The board stays visible while there is room for it below the header. Buttons and arrow keys let readers jump between steps. Reduced-motion and short screens show the whole sequence.

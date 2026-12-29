@@ -1,6 +1,7 @@
 // Called inside the existing authenticated API after registration and scope checks.
 async function workspaceItem(db,user,url,scope,body,ts){
   const kind=url.searchParams.get("kind"),slot=url.searchParams.get("slot")||"";
+  if(kind==="reflection") return reflections(db,user,url,scope,body,ts);
   const news=kind==="news";
   if(news?!/^[A-Z][A-Z0-9.-]{0,11}$/.test(slot):!["session","preferences"].includes(kind)||slot)
     fail(400,"Unknown workspace item.");
@@ -64,4 +65,31 @@ async function readRecording(db,user,url,scope){
   const row=await db.prepare("SELECT entry,replay FROM journal WHERE owner=? AND id=? AND json_extract(entry,'$.desk')=? AND replay IS NOT NULL").bind(user,id,desk).first();
   if(!row) return outcome({error:"Recording unavailable."},404);
   return outcome({scope,run:JSON.parse(row.entry),recording:JSON.parse(row.replay)});
+}
+// Notes use the authenticated owner and an existing journal entry, never a supplied owner.
+async function reflections(db,user,url,scope,body,ts){
+  const desk=url.searchParams.get("desk");
+  if(!["buy","sell"].includes(desk)) fail(400,"Unknown desk.");
+  if(!body){
+    const {results}=await db.prepare(`SELECT j.id,w.value FROM journal j
+      JOIN workspace_items w ON w.owner=j.owner AND w.slot=j.id AND w.kind='reflection'
+      WHERE j.owner=? AND json_extract(j.entry,'$.desk')=?
+      ORDER BY j.finished_at DESC,j.id DESC LIMIT 100`).bind(user,desk).all();
+    return outcome({scope,desk,notes:results.map(r=>({id:r.id,...JSON.parse(r.value)}))});
+  }
+  const {id,tag,note,next}=body;
+  const tags=desk==="buy"?["size","entry","exit","cash"]:["spread","hedge","inventory","response"];
+  if(!identifier(id)||![...tags,""].includes(tag)||typeof note!=="string"||note.length>600||
+     typeof next!=="string"||next.length>240) fail(400,"Invalid journal note.");
+  const owned=await db.prepare("SELECT 1 FROM journal WHERE owner=? AND id=? AND json_extract(entry,'$.desk')=?").bind(user,id,desk).first();
+  if(!owned) return outcome({error:"Session unavailable."},404);
+  const value={tag,note:note.trim(),next:next.trim()};
+  if(!value.tag&&!value.note&&!value.next){
+    await db.prepare("DELETE FROM workspace_items WHERE owner=? AND kind='reflection' AND slot=?").bind(user,id).run();
+  }else{
+    await db.prepare(`INSERT INTO workspace_items(owner,kind,slot,value,updated) VALUES(?,'reflection',?,?,?)
+      ON CONFLICT(owner,kind,slot) DO UPDATE SET value=excluded.value,updated=excluded.updated`)
+      .bind(user,id,JSON.stringify(value),ts).run();
+  }
+  return outcome({scope,desk,id,ok:true});
 }
