@@ -236,13 +236,13 @@ Follow one trade uses document scrolling to advance and rewind the three steps. 
 
 The existing Google host serves a bundled worker. Build a candidate from the current server file with
 `python3 deploy/hosted.py /path/to/current/worker.mjs /path/to/staged/worker.mjs`.
-Use a new output path. The script imports the public page and chart data from this checkout, retains the server’s Google login, sign-out, private workspace and session synchronization, and updates the hosted account routes for optional learning preferences. Keep the deploy directory together, including the desk template and signup scripts. Keep both the bundle and its backup outside the public repository.
+Use a new output path. The script imports the public page and chart data from this checkout, retains the server’s Google login, sign-out, private workspace and session synchronization, and updates the hosted account routes for optional learning preferences. Keep the deploy directory together, including the desk template, signup scripts and personalise.js. Keep both the bundle and its backup outside the public repository.
 
 Before installation, run `node --check /path/to/staged/worker.mjs` and `node deploy/check-learning.mjs /path/to/staged/worker.mjs`. The second command tests the candidate with an in-memory SQLite database. Install `deploy/0007_learning.sql` once in the Google server’s existing drizzle migration directory before starting the upgraded worker. The migration adds two nullable fields to accounts. Existing users can leave them blank.
 
 For a UI-only rollout on the original account API, append `--preview-only` to the build command. In that mode no migration is needed, registration sends an empty object and suggestions are temporary. Run the learning API tests only for the full deployment.
 
-With the learning API installed, learning preferences are optional and editable under My account. They affect only a suggested starting activity. The server validates the submitted options against fixed lists and uses the session identity for ownership. Selecting Skip and saving clears that answer.
+With the learning API installed, learning preferences are optional and editable under My account. The dashboard highlights an activity based on the chosen goal. QuantLab suggests a walkthrough or desk exercise, with a separate prompt inside each desk. Neither choice changes risk, orders, difficulty or scoring. Skipping both restores the standard layout. The server validates the submitted options against fixed lists and uses the session identity for ownership. Selecting Skip and saving clears that answer.
 
 On the Google host keep the service state directory private (0700), database and sidecar files owner-only (0600), and the service umask at 0077. The server entry point and migration files should be root-owned with mode 0644, and the migration directory root-owned with mode 0755. Verify a private SQLite backup before a migration.
 

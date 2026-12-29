@@ -39,14 +39,14 @@ def merge(assets):
     html = html.replace("https://quanthangar.duckdns.org/#", "#").replace("SKHY-trading-bot", "Trading-bot")
     html = html.replace("<span>Workspace</span>", "<span>Dashboard</span>").replace("<span>QuantDesk</span>", "<span>Dashboard</span>")
     html = replace(html, "Progress saved on this device", "How your data is saved")
-    if "Your risk profile is saved to your account." not in old:
+    if "Your risk profile" not in old[old.index(notice):]:
         html = replace(html, section(html, "<details><summary>Storage details", "</details>"),
                    section(old[old.index(notice):], "<details>", "</details>").replace("See storage details", "Storage details").replace("<p>", "<p>Your risk profile is saved to your account. Simulator saves and preferences stay in this browser. ",1))
     else:
         begin = "<details><summary>Storage details"
         html = replace(html, section(html, begin, "</details>"), section(old, begin, "</details>"))
     html = replace(html, '<script src="comparison.js?v=quant28" defer></script>',
-                   '<script src="account.js?v=join2" defer></script>\n  <script src="public-study.js?v=qh28" defer></script>')
+                   '<script src="account.js?v=focus1" defer></script>\n  <script src="public-study.js?v=qh28" defer></script>')
     html = html.replace("mobile.css?v=quant28", "landing-mobile.css?v=qh28")
     html = html.replace("mobile.js?v=quant28", "landing-mobile.js?v=qh28")
     html = html.replace("guided-path.js?v=flow1", "landing-path.js?v=flow1")
@@ -63,6 +63,8 @@ def merge(assets):
     html = html.replace('data-src="traderlab/index.html"', 'data-src="traderlab/index.html?v=desks1"')
     html = html.replace("traderlab/index.html?v=desks1", "traderlab/index.html?v=candles1")
     html = html.replace("Your risk profile is saved to your account.", "Your risk profile and optional learning preferences are saved to your account. Clear your answers in My account.")
+    html = html.replace("app.js?v=signin1", "app.js?v=focus1").replace("floor.css?v=join1", "floor.css?v=focus1")
+    html = html.replace("traderlab/index.html?v=candles1", "traderlab/index.html?v=focus1")
     put("mark.svg", source("mark.svg"))
     put("index.html", html)
     put("floor.css", source("floor.css"))
@@ -91,6 +93,12 @@ def merge(assets):
     if "/instrument-chart.js" in assets:
         chart = read("instrument-chart.js").replace(" \ufffd ", " · ")
         put("instrument-chart.js", chart.replace('"#ff823d"', '"var(--orange, #ff823d)"'))
+    if "deskAccount.personaliseDashboard" not in app:
+        draw = "workspaceDashboard.draw(route,ticker,account.profile.risk);"
+        app = replace(app, draw, draw + '\n      if (route === "overview") deskAccount.personaliseDashboard(main,account.learning);')
+        start_lab = 'if (!labFrame.hasAttribute("src")) labFrame.src = labFrame.dataset.src;'
+        app = replace(app, start_lab, start_lab + '\n      deskAccount.personaliseLab(labFrame,account.learning);')
+        app = replace(app, "state.profile?.risk ?? null]", "state.profile?.risk ?? null,state.learning?.experience,state.learning?.goal]")
     put("app.js", app)
     account = read("account.js")
     if "data-demo" not in account:
@@ -113,6 +121,9 @@ def merge(assets):
     else:
         account = replace(account, end, navigation + "\n    " + end)
     signup = Path(__file__).with_name("signup.js").read_text(encoding="utf-8")
+    signup += Path(__file__).with_name("personalise.js").read_text(encoding="utf-8")
+    if "standalone,validRoute,personaliseDashboard" not in account:
+        account = replace(account, "standalone,validRoute};", "standalone,validRoute,personaliseDashboard,personaliseLab};")
     account = replace(account, section(account, "  function signup(", "  function accountPage("), signup)
     account = account.replace("Step 2 of 2 · Risk preference", "Step 3 of 3 · Bot settings")
     if "    learningSettings(state);" not in account:
@@ -134,6 +145,7 @@ def merge(assets):
         put("traderlab/" + file, source("traderlab/" + file))
     if "../floor.css" not in lab:
         lab = replace(lab, "</head>", '<link rel="stylesheet" href="../floor.css?v=1"></head>')
+    lab = lab.replace("../floor.css?v=1", "../floor.css?v=focus1")
     lab = lab.replace('src="terminal.js"', 'src="terminal.js?v=desks1"')
     if "candles.js" not in lab:
         lab = replace(lab, "</head>", '<link rel="stylesheet" href="candles.css?v=1"></head>')
