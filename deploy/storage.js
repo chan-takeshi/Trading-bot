@@ -1,0 +1,67 @@
+// Called inside the existing authenticated API after registration and scope checks.
+async function workspaceItem(db,user,url,scope,body,ts){
+  const kind=url.searchParams.get("kind"),slot=url.searchParams.get("slot")||"";
+  const news=kind==="news";
+  if(news?!/^[A-Z][A-Z0-9.-]{0,11}$/.test(slot):!["session","preferences"].includes(kind)||slot)
+    fail(400,"Unknown workspace item.");
+  if(!body){
+    const row=await db.prepare("SELECT value FROM workspace_items WHERE owner=? AND kind=? AND slot=?").bind(user,kind,slot).first();
+    const value=row?JSON.parse(row.value):null;
+    return outcome({scope,value:news && value?.checked<Date.now()-2592000000?null:value});
+  }
+  let value=body.value;
+  if(!value || typeof value!=="object" || Array.isArray(value)) fail(400,"Invalid item.");
+  if(news){
+    if(!Number.isFinite(value.checked)||value.checked>Date.now()+300000||value.checked<Date.now()-2592000000||
+       !Array.isArray(value.items)||value.items.length>6||!value.items.length) fail(400,"Invalid feed.");
+    const items=value.items.map(item=>{
+      if(!item || typeof item.title!=="string" || item.title.length>600 || !Number.isFinite(item.time) ||
+        typeof item.url!=="string" || !/^https?:\/\//i.test(item.url) || item.url.length>4096) fail(400,"Invalid story.");
+      return {title:item.title,url:item.url,time:item.time,publisher:String(item.publisher||"").slice(0,160),context:String(item.context||"").slice(0,250)};
+    });
+    value={checked:value.checked,items};
+  }else if(kind==="preferences"){
+    const {difficulty,speed,goal}=value;
+    if(!["normal","easy","hard"].includes(difficulty)||!["1","3","8"].includes(speed)||
+       !["","Reduce peak exposure","Limit drawdown","Improve closing profit"].includes(goal)) fail(400,"Invalid preferences.");
+    value={difficulty,speed,goal};
+  }else if(value.version!==2 || !Number.isSafeInteger(value.seed)||!value.data?.stocks||
+       !Array.isArray(value.extended?.orders)||!["easy","normal","hard"].includes(value.difficulty)){
+    fail(400,"Invalid saved market.");
+  }
+  await db.prepare(`INSERT INTO workspace_items(owner,kind,slot,value,updated) VALUES(?,?,?,?,?)
+    ON CONFLICT(owner,kind,slot) DO UPDATE SET value=excluded.value,updated=excluded.updated
+    WHERE excluded.kind!='news' OR json_extract(excluded.value,'$.checked')>=json_extract(workspace_items.value,'$.checked')`)
+    .bind(user,kind,slot,JSON.stringify(value),ts).run();
+  if(news) await db.prepare("DELETE FROM workspace_items WHERE owner=? AND kind='news' AND slot IN (SELECT slot FROM workspace_items WHERE owner=? AND kind='news' ORDER BY updated DESC LIMIT -1 OFFSET 100)").bind(user,user).run();
+  return outcome({scope,ok:true});
+}
+
+function validRecording(r,run){
+  const integer=Number.isSafeInteger;
+  if(!r || r.version!==1 || !Array.isArray(r.fills)||!r.fills.length||r.fills.length>5000||
+     !Array.isArray(r.marks)||r.marks.length<2||r.marks.length>7500||
+     !r.prices||Array.isArray(r.prices)||typeof r.prices!=="object") return false;
+  const symbols=Object.keys(r.prices);
+  if(!symbols.length||symbols.length>100||!symbols.every(id=>/^[A-Z][A-Z0-9.-]{0,15}$/.test(id)&&
+    Array.isArray(r.prices[id])&&r.prices[id].length===run.duration+1&&r.prices[id].every(v=>Number.isFinite(v)&&v>0))) return false;
+  if(!r.fills.every(f=>f&&integer(f.t)&&f.t>=0&&f.t<=run.duration&&typeof f.id==="string"&&symbols.includes(f.id)&&
+    ["buy","sell"].includes(f.side)&&integer(f.qty)&&f.qty>0&&Number.isFinite(f.price)&&f.price>0&&
+    Number.isFinite(f.cost)&&typeof f.source==="string"&&f.source.length<=160)) return false;
+  let t=0,n=0;
+  for(const mark of r.marks){
+    if(!Array.isArray(mark)||mark.length!==3||!integer(mark[0])||mark[0]<t||mark[0]>run.duration||
+       !integer(mark[1])||mark[1]<n||mark[1]>r.fills.length||!Number.isFinite(mark[2])) return false;
+    t=mark[0];
+    while(n<mark[1]) if(r.fills[n++].t!==t) return false;
+  }
+  return r.marks[0].every(v=>v===0)&&n===r.fills.length&&t===run.duration&&Math.abs(r.marks.at(-1)[2]-run.pnl)<.005;
+}
+
+async function readRecording(db,user,url,scope){
+  const id=url.searchParams.get("id"),desk=url.searchParams.get("desk");
+  if(!identifier(id)||!["buy","sell"].includes(desk)) fail(400,"Invalid recording.");
+  const row=await db.prepare("SELECT entry,replay FROM journal WHERE owner=? AND id=? AND json_extract(entry,'$.desk')=? AND replay IS NOT NULL").bind(user,id,desk).first();
+  if(!row) return outcome({error:"Recording unavailable."},404);
+  return outcome({scope,run:JSON.parse(row.entry),recording:JSON.parse(row.replay)});
+}

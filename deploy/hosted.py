@@ -68,6 +68,10 @@ def merge(assets):
     for version in ("coach1", "focus1"):
         html = html.replace("traderlab/index.html?v="+version, "traderlab/index.html?v=replay1")
     put("mark.svg", source("mark.svg"))
+    html = html.replace("app.js?v=coach1","app.js?v=history1").replace("floor.css?v=coach1","floor.css?v=history1")
+    html = html.replace("traderlab/index.html?v=replay1","traderlab/index.html?v=history1")
+    marker = "<details><summary>Storage details"
+    html = replace(html, section(html, marker, "</details>"), marker + """</summary><p>Your account saves your profile, practice settings, latest manual simulator save, recent ticker headlines and journal. Up to 100 decision recordings per desk are kept for replay. Cached headlines expire after 30 days. Clearing this browser removes local copies only. Challenges, feedback and usage milestones can also be sent to QuantHangar.</p>""")
     put("index.html", html)
     put("floor.css", source("floor.css"))
     put("method.js", source("method.js"))
@@ -103,12 +107,35 @@ def merge(assets):
         app = replace(app, "state.profile?.risk ?? null]", "state.profile?.risk ?? null,state.learning?.experience,state.learning?.goal]")
     coach = Path(__file__).with_name("coach.js").read_text(encoding="utf-8")
     performance = Path(__file__).with_name("performance.js").read_text(encoding="utf-8")
-    put("performance.js", '"use strict";\n' + coach + performance)
-    if "deskPerformance.show(desk,result.runs,account.learning)" not in app:
+    def module(name):
+        return Path(__file__).with_name(name).read_text()
+    validator = section(module("storage.js"), "function validRecording", "async function readRecording")
+    shared = source("traderlab/replay.js")
+    history = replace(module("history.js"), "// SHARED_REPLAY", shared[shared.index("function worstFall"):])
+    put("performance.js", '"use strict";\n' + coach + validator + history + performance)
+    if "deskPerformance.show(desk,result.runs);" in app:
         app = replace(app, "deskPerformance.show(desk,result.runs);",
                       "deskPerformance.show(desk,result.runs,account.learning);")
     app = app.replace('loadScript("performance.js")', 'loadScript("performance.js?v=coach1")')
+    app = app.replace("performance.js?v=coach1","performance.js?v=history1")
+    app = app.replace("deskPerformance.show(desk,result.runs,account.learning);",
+                      "deskPerformance.show(desk,result.runs,account.learning,account.scope);")
+    if "let newsAccount" not in app:
+        app = replace(app, "function loadScript(name)", "let newsAccount=null;\nfunction loadScript(name)")
+        app = replace(app, "labOwner = owner;", "labOwner = owner;newsAccount=owner;")
+        app = replace(app, '"instrument-news.js"', '"instrument-news.js?v=history1"')
     put("app.js", app)
+    if "/instrument-news.js" in assets:
+        news = read("instrument-news.js")
+        if "async function syncedFeed" not in news:
+            news = replace(news, section(news,"  function readCache(","  function showStories("),module("cloud-news.js"))
+            news = replace(news, "const saved = readCache(symbol);", """const saved = await syncedFeed(symbol,null,owner.signal);
+    if(owner.signal.aborted || active!==owner) return;""")
+            news = replace(news, "saveCache(symbol, {items, checked});","void syncedFeed(symbol,{items,checked});")
+            news = news.replace("const cachedFeeds = new Map();","")
+        else:
+            news = replace(news,section(news,"  async function syncedFeed","  function showStories("),module("cloud-news.js"))
+        put("instrument-news.js",news)
     account = read("account.js")
     if "data-demo" not in account:
         account = replace(account, 'link.textContent=state.registered ? "My account" : "Create account";',
@@ -178,7 +205,15 @@ def merge(assets):
     put("traderlab/replay.js", source("traderlab/replay.js"))
     lab = lab.replace('src="replay.js"', 'src="replay.js?v=replay1"')
     lab = lab.replace("../floor.css?v=coach1", "../floor.css?v=replay1")
+    for old in ("terminal.js?v=candles1","journal.js?v=coach1","floor.css?v=replay1"):
+        lab = lab.replace(old,old.split("?")[0]+"?v=history1")
+    lab = lab.replace("Save in browser","Save to account").replace("Save a snapshot in this browser","Save a snapshot to your account")
+    lab = lab.replace("Browser saves stay on this device.", "Save replaces your previous account snapshot. Load resumes it on any signed-in device.")
     put("traderlab/index.html", lab)
+    if "/traderlab/terminal.js" in assets:
+        terminal = read("traderlab/terminal.js")
+        start = "// One explicit resume slot" if "// One explicit resume slot" in terminal else "function v2Save()"
+        put("traderlab/terminal.js",replace(terminal,section(terminal,start,"function v2Export()"),module("cloud-lab.js")))
     put("traderlab/hangar.css", source("traderlab/hangar.css"))
     # Keep the hosted journal sync code, replacing only the presentation of session scores.
     journal = read("traderlab/journal.js")
@@ -196,6 +231,15 @@ def merge(assets):
     if "quantCoach.panel(current" not in journal:
         heading = '<article class="result-block" data-journal-results>'
         journal = replace(journal, heading, heading + "'+quantCoach.panel(current,quantCoach.records(previous,desk))+'")
+    if "const recordings=new WeakMap" not in journal:
+        journal = replace(journal,"  function valid(run)",module("cloud-journal.js")+"  function valid(run)")
+        journal = replace(journal,"body:JSON.stringify(run)","body:JSON.stringify({...run,replay:recordings.get(run)})")
+        journal = replace(journal,"      storeRecord(run,true);","      capture(run);storeRecord(run,true);")
+        journal = replace(journal,"goalChangedHere=true;","goalChangedHere=true;savePreferences();")
+        journal = replace(journal,"connected=true;","connected=true;void restorePreferences(key);")
+        journal = replace(journal,"html,finish,handle,sync};","html,finish,handle,sync,restoreRecording};")
+    else:
+        journal = replace(journal,section(journal,"  const recordings=new WeakMap","  function valid(run)"),module("cloud-journal.js"))
     put("traderlab/journal.js", journal)
 
 
@@ -219,6 +263,39 @@ def learning_api(body):
     return replace(code, old, handler).encode()
 
 
+def workspace_api(body):
+    code = body.decode()
+    marker = "// QuantLab workspace routes"
+    helpers = Path(__file__).with_name("storage.js").read_text()
+    if marker in code:
+        return (code.split(marker)[0] + marker + "\n" + helpers).encode()
+    get = 'if(route==="/forward"){'
+    code = replace(code, get, '''if(route==="/workspace" || route==="/recording"){
+      if(!expectedScope) fail(409,"Account scope required.");
+      if(route==="/workspace") return workspaceItem(db,user,url,expectedScope);
+      return readRecording(db,user,url,expectedScope);
+    }
+    ''' + get)
+    code = replace(code, 'const raw=await readTextLimited(req,8192);', '''const kind=url.searchParams.get("kind");
+    const limit=route==="/workspace" ? (kind==="session"?12500000:kind==="news"?48000:8192) : route==="/journal"?950000:8192;
+    const raw=await readTextLimited(req,limit);''')
+    start = "  // Called only after the Google session"
+    code = replace(code, start, '  if(route==="/workspace") return workspaceItem(db,user,url,scope,b,ts);\n'+start)
+    code = replace(code, 'SELECT entry FROM journal\n', 'SELECT entry,replay IS NOT NULL AS recorded FROM journal\n')
+    code = replace(code, 'desk,runs:results.map(r=>JSON.parse(r.entry))',
+                   'desk,runs:results.map(r=>({...JSON.parse(r.entry),recorded:!!r.recorded}))')
+    code = replace(code, 'INSERT INTO journal(owner,id,finished_at,entry,received_at) SELECT ?,?,?,?,?',
+                   'INSERT INTO journal(owner,id,finished_at,entry,received_at,replay) SELECT ?,?,?,?,?,?')
+    code = replace(code, 'UPDATE SET entry=excluded.entry,finished_at=excluded.finished_at',
+                   'UPDATE SET entry=excluded.entry,finished_at=excluded.finished_at,replay=COALESCE(excluded.replay,CASE WHEN journal.entry=excluded.entry THEN journal.replay END)')
+    code = replace(code, 'JSON.stringify(entry),ts,user,b.id,user,ts.slice(0,10)',
+                   'JSON.stringify(entry),ts,validRecording(b.replay,entry)?JSON.stringify(b.replay):null,user,b.id,user,ts.slice(0,10)')
+    anchor = 'if (!saved.meta.changes) fail(429,"Daily journal limit reached.");'
+    code = replace(code, anchor, anchor+'''
+    if(b.replay) await db.prepare("UPDATE journal SET replay=NULL WHERE owner=? AND id IN (SELECT id FROM journal WHERE owner=? AND replay IS NOT NULL AND json_extract(entry,'$.desk')=? ORDER BY finished_at DESC,id DESC LIMIT -1 OFFSET 100)").bind(user,user,b.desk).run();''')
+    return (code+"\n"+marker+"\n"+helpers).encode()
+
+
 def build(worker, target, preview_only=False):
     line, body = worker.read_bytes().split(b"\n", 1)
     prefix = b"const assets="
@@ -233,7 +310,7 @@ def build(worker, target, preview_only=False):
             "Your risk profile and optional learning preferences are saved to your account. Clear your answers in My account.",
             "Your risk profile is saved to your account. Learning questions only update the preview.")
     else:
-        body = learning_api(body)
+        body = workspace_api(learning_api(body))
     with target.open("xb") as output:
         output.write(prefix + json.dumps(assets, separators=(",", ":")).encode() + b";\n" + body)
 

@@ -40,3 +40,47 @@ const result=await request("user1");
 assert.deepEqual(result.learning,blank);
 assert.equal(result.profile.risk,"default");
 console.log("Learning preferences passed on an isolated database");
+
+// Exercise private workspace endpoints against two isolated identities.
+sqlite.exec("CREATE TABLE journal(owner TEXT NOT NULL,id TEXT NOT NULL,finished_at TEXT NOT NULL,entry TEXT NOT NULL,received_at TEXT NOT NULL,PRIMARY KEY(owner,id))");
+sqlite.exec(readFileSync(new URL("./0008_workspace.sql",import.meta.url),"utf8"));
+async function call(path,body,status=200,user="user1",scope=user==="existing"?second.scope:first.scope){
+  const headers={"Content-Type":"application/json","X-Signal-Desk-Scope":scope,origin:"https://example.test"};
+  if(user) headers["oai-authenticated-user-id"]=user;
+  const res=await worker.fetch(new Request("https://example.test/api/"+path,{headers,method:body?"POST":"GET",body:body?JSON.stringify(body):undefined}),{DB});
+  assert.equal(res.status,status,path+" returned "+res.status);
+  assert.match(res.headers.get("Cache-Control"),/no-store/);
+  return res.json();
+}
+for(const [kind,value] of [
+  ["preferences",{speed:"8",goal:"Limit drawdown",difficulty:"easy"}],
+  ["session",{version:2,seed:5,difficulty:"normal",data:{stocks:{},test:"x".repeat(9000)},extended:{orders:[]}}],
+  ["news&slot=SPY",{items:[{time:Date.now(),title:"Session opens",publisher:"Example",context:"",url:"https://example.test/news"}],checked:Date.now()}]
+]){
+  const path="workspace?kind="+kind;
+  await call(path,{value},409,"existing",first.scope);
+  await call(path,{value});
+  assert.deepEqual((await call(path)).value,value);
+  assert.equal((await call(path,null,200,"existing")).value,null);
+  await call(path,null,401,null);
+}
+await call("workspace?kind=preferences",{value:{speed:"0"}},400);
+for(const desk of ["buy","sell"]){
+  const id="market-1234-"+desk;
+  const run={id,desk,seed:3,duration:1,version:1,score:84,goal:"",difficulty:"normal",finishedAt:new Date().toISOString(),exposure:100,drawdown:0,pnl:1,trades:1};
+  const replay={version:1,prices:{SPY:[100,101]},fills:[{t:0,id:"SPY",side:"buy",qty:1,price:100,cost:0,source:"broker"}],marks:[[0,0,0],[0,1,0],[1,1,1]]};
+  const path="recording?desk="+desk+"&id="+id;
+  await call("journal",run);
+  await call(path,null,404);
+  await call("journal",{...run,replay});
+  await call("journal",run);
+  assert.deepEqual((await call(path)).recording,replay);
+  assert.equal((await call("performance/"+desk)).runs[0].recorded,true);
+  assert.equal((await call("journal")).runs[0].replay,undefined);
+  await call(path,null,404,"existing");
+  await call(path,null,409,"existing",first.scope);
+  await call(path,null,401,null);
+  await call("journal",{...run,pnl:5});
+  await call(path,null,404);
+}
+console.log("Both desks and all three workspace types passed account isolation checks");

@@ -6,7 +6,7 @@ const deskPerformance = (() => {
   const activity = r=>r.desk==="buy" ? (count(r.trades)?r.trades:"—") :
     (count(r.quotes)&&count(r.fills)?r.fills+" / "+r.quotes:"—");
   const metric=(label,value,note,cls="")=>`<div><dt>${label}</dt><dd class="${cls}">${value}</dd><small>${note}</small></div>`;
-  function show(desk,runs,preferences) {
+  function show(desk,runs,preferences,scope) {
     const buy=desk==="buy",name=buy?"Buy side":"Sell side",risk=buy?"Peak exposure":"Peak inventory";
     const rows=quantCoach.records(runs,desk);
     const root=document.getElementById("plan");
@@ -19,6 +19,14 @@ const deskPerformance = (() => {
       <div id="qp-results"></div><p class="qp-foot">Simulated results · Up to 100 recent synced sessions per desk. Guided walkthroughs and inactive desks are excluded. A dash means the journal has no count. P&L totals add separate sessions, not a compounded return.</p></section>`;
     const get=id=>root.querySelector("#"+id);
     const level=get("perf-level"),limit=get("qp-limit"),results=get("qp-results");
+    const launch=(r,i)=>r.recorded===true?`<button class="qa-open" type="button" data-replay="${i}" aria-label="Replay ${name} session from ${date(r)}">Replay ↗</button>`:'<span class="qa-missing">No recording</span>';
+    results.addEventListener("click",event=>{
+      const button=event.target.closest("[data-replay]");
+      if(button){
+        const run=rows[+button.dataset.replay];
+        if(run?.recorded) openRecording(run,scope,date(run));
+      }
+    });
     let series="score";
     function draw() {
       const selected=rows.filter(r=>level.value==="all"||r.difficulty===level.value).slice(0,Number(limit.value));
@@ -43,10 +51,10 @@ const deskPerformance = (() => {
         <input type="range" min="0" max="${n-1}" value="${n-1}" ${n===1?"disabled":""} id="qp-cursor" aria-label="Select session, oldest to latest">
         <div class="qp-axis"><span>${n===1?"First result":"Oldest"}</span><span>Latest</span></div>
         <div id="qp-detail"></div></section><div id="qp-coach"></div></div>
-        <div class="qp-log"><h2>Session history</h2><p>Choose a session to review it with the coach.</p>
+        <div class="qp-log"><h2>Session history</h2><p>Choose a date for coaching. Replay opens the saved market without changing your score. Older sessions and sessions without fills may have no recording.</p>
         <div class="qp-table" tabindex="0" role="region" aria-label="Session results"><table>
-        <thead><tr><th>Finished</th><th>Level</th><th>P&L</th><th>Score</th><th>Drawdown</th><th>${risk}</th><th>${buy?"Trades":"Fills / quotes"}</th></tr></thead><tbody>
-        ${selected.map((r,i)=>`<tr><td><button data-run="${n-1-i}" type="button">${date(r)}</button></td><td>${levels[r.difficulty]}</td><td class="${tone(r.pnl)}">${money(r.pnl)}</td><td>${r.score}</td><td>${money(r.drawdown)}</td><td>${money(r.exposure)}</td><td>${activity(r)}</td></tr>`).join("")}
+        <thead><tr><th>Finished</th><th>Decision replay</th><th>Level</th><th>P&L</th><th>Score</th><th>Drawdown</th><th>${risk}</th><th>${buy?"Trades":"Fills / quotes"}</th></tr></thead><tbody>
+        ${selected.map((r,i)=>`<tr><td><button data-run="${n-1-i}" type="button">${date(r)}</button></td><td>${launch(r,rows.indexOf(r))}</td><td>${levels[r.difficulty]}</td><td class="${tone(r.pnl)}">${money(r.pnl)}</td><td>${r.score}</td><td>${money(r.drawdown)}</td><td>${money(r.exposure)}</td><td>${activity(r)}</td></tr>`).join("")}
         </tbody></table></div></div>`;
       const cursor=get("qp-cursor"),graph=get("qp-graph"),buttons=[...results.querySelectorAll("[data-run]")];
       function inspect(index){
@@ -63,7 +71,7 @@ const deskPerformance = (() => {
           <polyline points="${values.map((v,i)=>x(i)+","+y(v)).join(" ")}"/>
           <path d="M${x(index)} 0V100" stroke="#ffab46" stroke-dasharray="3 3"/></svg>
           <i style="left:${x(index)}%;top:${y(values[index])}%"></i><small>${format(hi)}</small><small>${format(lo)}</small>`;
-        get("qp-detail").innerHTML=`<span class="qc-label">Scenario ${current.seed} / ${levels[current.difficulty]}</span>
+        get("qp-detail").innerHTML=`${launch(current,rows.indexOf(current))} <span class="qc-label">Scenario ${current.seed} / ${levels[current.difficulty]}</span>
           <dl>${[["Score",current.score+"/100"],["P&L",money(current.pnl)],["Drawdown",money(current.drawdown)],[risk,money(current.exposure)],[buy?"Trades":"Fills / quotes",activity(current)],["Time",Math.floor(current.duration/60)+"m "+current.duration%60+"s"]].map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>`;
         get("qp-coach").innerHTML=quantCoach.panel(current,rows,preferences);
         buttons.forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.run===index)));

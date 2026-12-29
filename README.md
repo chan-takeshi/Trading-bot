@@ -232,7 +232,7 @@ Developed with assistance from Claude Code and Codex.
 
 After closing a QuantLab session, select either desk on the scorecard and open **Decision replay**. Choose an executed trade, client fill or hedge. Skip it or keep 25%, 50%, 75% or 100% of the shares. Scrub through market updates to compare recorded and replayed P&L. The shaded band marks the original drawdown and the vertical dashed line marks the selected fill.
 
-This exercise uses the full session recording. A synced performance summary alone cannot reconstruct the market. Execution prices remain fixed, costs scale with shares and later portfolio orders respect cash and holdings. Dealer fills and hedges stay fixed even if the resulting inventory changes direction. The official book and rankings are unchanged.
+This exercise uses the full session recording. A synced performance summary alone cannot reconstruct the market. On the Google host, select Replay beside a recorded session in either performance dashboard. Up to 100 recordings per desk are retained. Sessions with no fills or recordings above 920 KB keep their summary only. Execution prices remain fixed, costs scale with shares and later portfolio orders respect cash and holdings. Dealer fills and hedges stay fixed even if the resulting inventory changes direction. The official book and rankings are unchanged.
 
 ### Personal performance and trading coach
 
@@ -250,7 +250,7 @@ The existing Google host serves a bundled worker. Build a candidate from the cur
 `python3 deploy/hosted.py /path/to/current/worker.mjs /path/to/staged/worker.mjs`.
 Use a new output path. The script imports the public page and chart data from this checkout, retains the server’s Google login, sign-out, private workspace and session synchronization, and updates the hosted account routes for optional learning preferences. Keep the deploy directory together, including the desk template, signup scripts and personalise.js. Keep both the bundle and its backup outside the public repository.
 
-Before installation, run `node --check /path/to/staged/worker.mjs` and `node deploy/check-learning.mjs /path/to/staged/worker.mjs`. The second command tests the candidate with an in-memory SQLite database. Install `deploy/0007_learning.sql` once in the Google server’s existing drizzle migration directory before starting the upgraded worker. The migration adds two nullable fields to accounts. Existing users can leave them blank.
+Before installation, run `node --check /path/to/staged/worker.mjs` and `node deploy/check-learning.mjs /path/to/staged/worker.mjs`. The second command tests the candidate with an in-memory SQLite database. Install `deploy/0007_learning.sql` and `deploy/0008_workspace.sql` once each in the Google server’s existing drizzle migration directory before starting the upgraded worker. The second migration adds a nullable replay column and private account storage. Save and Load share one resume slot across devices. Loading an existing account-scoped browser save can migrate it when this slot is empty. Difficulty, speed, practice goal and the recent ticker cache sync separately. Unscoped browser headlines are never imported.
 
 For a UI-only rollout on the original account API, append `--preview-only` to the build command. In that mode no migration is needed, registration sends an empty object and suggestions are temporary. Run the learning API tests only for the full deployment.
 
