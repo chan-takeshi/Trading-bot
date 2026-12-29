@@ -325,3 +325,35 @@ body .shell {
 #plan .perf-controls nav a[aria-current] {background:var(--action);color:#051318;border-radius:1px}
 #plan .perf-loss {color:var(--red)}
 #plan .perf-chart text {fill:var(--muted)}
+
+/* Account setup and editable learning preferences */
+#plan .qh-join{grid-template-columns:minmax(0,1.55fr) minmax(245px,1fr);gap:clamp(25px,5vw,80px)}
+#plan .qh-join .kicker,#plan .join-panel .kicker{font:var(--tag);background:var(--orange);color:var(--ink);text-transform:uppercase;letter-spacing:.09em;margin:0}
+#plan .join-progress{display:grid;grid-template-columns:repeat(3,1fr);list-style:none;padding:0;gap:8px;margin:22px 0 32px}
+#plan .join-progress li{border-top:2px solid var(--edge);padding-top:9px;font:var(--tag);color:var(--muted)}
+#plan .join-progress [aria-current]{color:var(--lime);border-color:currentColor}
+#plan .join-panel{background:linear-gradient(145deg,#111e2c,#080f17);border:1px solid var(--edge);border-top:3px solid var(--orange);padding:clamp(19px,3vw,38px);margin-top:38px;min-width:0}
+#plan .join-panel h2{font:700 clamp(21px,2vw,30px)/1.1 Arial;letter-spacing:-.035em;margin:25px 0 9px;color:white}
+#plan .join-panel p,#plan .join-note,#plan .join-foot{font:400 16px/1.5 Arial;color:var(--muted);margin:0 0 14px}
+#plan .join-note,#plan .join-foot{font-size:14px}
+#plan .join-foot,#plan .join-settings details{margin:24px 0 0;border-top:1px solid var(--edge);padding-top:18px}
+#plan .join-settings :is(summary,a){color:var(--lime);cursor:pointer;font-weight:bold}
+#plan .join-settings summary{padding:8px 0}
+#plan .join-options{display:flex;gap:8px;flex-wrap:wrap;padding:0;border:0;min-width:0;margin:20px 0}
+#plan .join-options legend{padding:0 0 10px;font:bold 17px/1.4 Arial;color:white}
+#plan .join-options label{position:relative;cursor:pointer}
+#plan .join-options input{position:absolute;opacity:0;width:1px;height:1px}
+#plan .join-options span{display:flex;align-items:center;justify-content:center;border:1px solid #43576a;background:#0b141e;color:#e0eaf1;font:bold 14px Arial;min-height:44px;padding:8px 12px}
+#plan .join-options :is(:hover,:focus-visible)+span,#plan .join-options label:hover span{border-color:var(--lime)}
+#plan .join-options input:checked+span{border-color:var(--lime);background:#10302e;color:var(--lime)}
+#plan .join-options input:focus-visible+span{outline:2px solid var(--orange);outline-offset:3px}
+#plan .qh-join .account-cta,#plan .join-settings .account-cta{background:var(--action);color:#041512;gap:18px;font-size:14px;min-height:48px}
+#plan .qh-join .account-cta:hover,#plan .join-settings .account-cta:hover{filter:brightness(1.1)}
+@media(max-width:760px){
+ #plan .qh-join{grid-template-columns:minmax(0,1fr)}
+ #plan .join-panel{margin-top:0}
+ #plan .join-progress span{display:block}
+ #plan .join-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #plan .join-options span{padding:7px 3px;text-align:center;height:100%}
+ #plan .qh-join .account-cta{width:100%;padding-inline:8px}
+}

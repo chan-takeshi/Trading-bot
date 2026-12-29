@@ -23,7 +23,7 @@ def merge(assets):
         return assets["/" + key][1].replace("\r\n", "\n")
 
     def put(key, data):
-        kind = {".css": "text/css", ".js": "application/javascript", ".html": "text/html"}
+        kind = {".css": "text/css", ".js": "application/javascript", ".html": "text/html", ".svg": "image/svg+xml"}
         assets["/" + key] = [kind[Path(key).suffix], data]
 
     def source(name):
@@ -46,7 +46,7 @@ def merge(assets):
         begin = "<details><summary>Storage details"
         html = replace(html, section(html, begin, "</details>"), section(old, begin, "</details>"))
     html = replace(html, '<script src="comparison.js?v=quant28" defer></script>',
-                   '<script src="account.js?v=signin1" defer></script>\n  <script src="public-study.js?v=qh28" defer></script>')
+                   '<script src="account.js?v=join1" defer></script>\n  <script src="public-study.js?v=qh28" defer></script>')
     html = html.replace("mobile.css?v=quant28", "landing-mobile.css?v=qh28")
     html = html.replace("mobile.js?v=quant28", "landing-mobile.js?v=qh28")
     html = html.replace("guided-path.js?v=quant28", "landing-path.js?v=qh28")
@@ -62,6 +62,8 @@ def merge(assets):
     html = replace(html, '<a data-account-link class="mast-enter"', '<a data-login href="#signin">Sign in</a><a data-account-link class="mast-enter"')
     html = html.replace('data-src="traderlab/index.html"', 'data-src="traderlab/index.html?v=desks1"')
     html = html.replace("traderlab/index.html?v=desks1", "traderlab/index.html?v=candles1")
+    html = html.replace("Your risk profile is saved to your account.", "Your risk profile and optional learning preferences are saved to your account. Clear your answers in My account.")
+    put("mark.svg", source("mark.svg"))
     put("index.html", html)
     put("floor.css", source("floor.css"))
     put("method.js", source("method.js"))
@@ -110,6 +112,12 @@ def merge(assets):
         account = replace(account, section(account, start, end), navigation + "\n    ")
     else:
         account = replace(account, end, navigation + "\n    " + end)
+    signup = Path(__file__).with_name("signup.js").read_text(encoding="utf-8")
+    account = replace(account, section(account, "  function signup(", "  function accountPage("), signup)
+    account = account.replace("Step 2 of 2 · Risk preference", "Step 3 of 3 · Bot settings")
+    if "    learningSettings(state);" not in account:
+        account = replace(account, "    accountEmail(state);\n  }\n  function choose(",
+                          "    accountEmail(state);\n    learningSettings(state);\n  }\n  function choose(")
     put("account.js", account.replace("Open QuantDesk", "Open dashboard"))
     lab = read("traderlab/index.html")
     if "hangar.css" not in lab:
@@ -156,6 +164,26 @@ def merge(assets):
     put("traderlab/journal.js", journal)
 
 
+def learning_api(body):
+    """Upgrade the authenticated account routes without altering the Google session layer."""
+    code = body.decode()
+    query = "SELECT p.risk FROM accounts a"
+    if query in code:
+        code = replace(code, query, "SELECT p.risk,a.experience,a.goal FROM accounts a")
+        code = replace(code, "registered:!!record,scope,profile:",
+                       "registered:!!record,scope,learning:record ? {experience:record.experience,goal:record.goal} : null,profile:")
+        code = replace(code, "accountState({risk:b.risk},scope)", "accountState(await accountFor(db,user),scope)")
+    start = "  // Called only after the Google session"
+    if start not in code:
+        start = "if(registration){"
+    end = 'if(route==="/account"){'
+    handler = Path(__file__).with_name("learning.js").read_text(encoding="utf-8")
+    old = section(code, start, end)
+    if "INSERT INTO accounts" not in old or len(old)>2000:
+        raise ValueError("Unrecognised registration handler")
+    return replace(code, old, handler).encode()
+
+
 def build(worker, target):
     line, body = worker.read_bytes().split(b"\n", 1)
     prefix = b"const assets="
@@ -163,6 +191,7 @@ def build(worker, target):
         raise ValueError("Unexpected worker format")
     assets = json.loads(line.rstrip()[len(prefix):-1])
     merge(assets)
+    body = learning_api(body)
     with target.open("xb") as output:
         output.write(prefix + json.dumps(assets, separators=(",", ":")).encode() + b";\n" + body)
 

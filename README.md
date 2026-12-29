@@ -232,9 +232,13 @@ Developed with assistance from Claude Code and Codex.
 
 The existing Google host serves a bundled worker. Build a candidate from the current server file with
 `python3 deploy/hosted.py /path/to/current/worker.mjs /path/to/staged/worker.mjs`.
-Use a new output path. The script imports the public page and chart data from this checkout, retains the server’s Google login, sign-out, private workspace and session synchronization, and copies the worker logic unchanged. Keep both the bundle and its backup outside the public repository.
+Use a new output path. The script imports the public page and chart data from this checkout, retains the server’s Google login, sign-out, private workspace and session synchronization, and updates the hosted account routes for optional learning preferences. Keep the deploy directory together, including the desk template and signup scripts. Keep both the bundle and its backup outside the public repository.
 
-Check the candidate with Node before installing it. Keep a private rollback copy, replace the worker atomically, restart the existing service and verify the homepage, account status, signed-out asset restrictions and tour links. If verification fails, restore the backup and restart the service. Pages deploys separately.
+Before installation, run `node --check /path/to/staged/worker.mjs` and `node deploy/check-learning.mjs /path/to/staged/worker.mjs`. The second command tests the candidate with an in-memory SQLite database. Install `deploy/0007_learning.sql` once in the Google server’s existing drizzle migration directory before starting the upgraded worker. The migration adds two nullable fields to accounts. Existing users can leave them blank.
+
+Learning preferences are optional and editable under My account. They affect only a suggested starting activity. The server validates the submitted options against fixed lists and uses the session identity for ownership. Selecting Skip and saving clears that answer.
+
+Keep a private rollback copy, replace the worker atomically, restart the existing service and verify the homepage, account status, signed-out asset restrictions and tour links. If verification fails, restore the backup and restart the service. Pages deploys separately.
 
 ### Watchlist research
 
