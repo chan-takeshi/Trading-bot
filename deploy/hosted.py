@@ -54,9 +54,9 @@ def merge(assets):
     html = html.replace("experience.css?v=method1", "landing-experience.css?v=method1")
     html = html.replace("style.css?v=quant28", "landing-base.css?v=qh28")
     html = html.replace("v=quant28", "v=qh28")
-    # Isolate anonymous practice on the public origin. Never expose account-only assets.
+    # Isolate the public tour on the public origin. Never expose account-only assets.
     landing, workspace = html.split(shell, 1)
-    # Only QuantLab has a public guest destination. Dashboard links stay on this origin.
+    # Only the QuantLab tour has a public destination. Dashboard links stay on this origin.
     landing = landing.replace('href="#simulator"', 'data-demo="simulator" href="'+GUEST+'#simulator"')
     html = landing + shell + workspace
     html = replace(html, '<a data-account-link class="mast-enter"', '<a data-login href="#signin">Sign in</a><a data-account-link class="mast-enter"')
@@ -114,7 +114,7 @@ def merge(assets):
     lab = read("traderlab/index.html")
     if "hangar.css" not in lab:
         lab = replace(lab, "</head>", '<link rel="stylesheet" href="hangar.css?v=qh28"></head>')
-    template = source("traderlab/index.html")
+    template = Path(__file__).with_name("traderlab.html").read_text(encoding="utf-8")
     start = '<div class="lab-tour">'
     end = '<header class="practice-heading">'
     previous = start if start in lab else '<header class="floor-hero">'

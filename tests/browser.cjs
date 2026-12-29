@@ -152,6 +152,24 @@ async function check(browser,width) {
   assert.equal(await sim.locator(".lab-step output").innerText(),"−$202.00");
   await sim.locator("#findPractice").click();
   await sim.locator("#practice-start button:focus").waitFor();
+  // Pages contains the tour only, including when loaded outside the iframe.
+  const preview=url+"traderlab/index.html";
+  for (const selector of width===1440 ?
+      ["#chooseBuy","#chooseSell","[data-enter=chooseBuy]","[data-enter=chooseSell]",
+       "[data-practice=buy]","[data-practice=sell]","#weekly-brief"] : ["#chooseBuy","#chooseSell"]) {
+    assert.equal(await sim.locator("#view-buy,#view-sell,#toggle,script[src*='terminal.js']").count(),0);
+    await sim.locator(selector).click();
+    await page.waitForURL(hosted+"#simulator");
+    await page.goto(url+"#simulator");
+  }
+  await page.goto(preview+"#sell");
+  assert.equal(await page.locator("#view-buy,#view-sell").count(),0);
+  await page.locator("#chooseSell").click();
+  await page.waitForURL(hosted+"#simulator");
+  // Mount the full desk template only in the test browser.
+  await page.route(preview+"*",r=>r.fulfill({contentType:"text/html",
+    body:fs.readFileSync(path.join(__dirname,"../deploy/traderlab.html"),"utf8")}));
+  await page.goto(url+"#simulator");
   await sim.locator("#chooseBuy").click();
   await sim.locator("#buyWatch tr").first().waitFor();
   async function checkDeskTabs(side, tabs) {

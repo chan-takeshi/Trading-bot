@@ -77,12 +77,12 @@ Active only earned the highest daily return, then lost 4.30% in the later slice.
 - [Overview](https://quanthangar.duckdns.org/#overview) plots portfolio value against a benchmark. Select a model and inspect points with a pointer, touch or the keyboard.
 - [Backtests](https://quanthangar.duckdns.org/#backtests) includes cost sensitivity, early and late returns, model details and CSV export.
 - [Watchlist](https://quanthangar.duckdns.org/#watchlist) covers 60 instruments. Pin favourites, inspect candles and browse news with saved coverage when live news is unavailable.
-- [QuantLab](https://quanthangar.duckdns.org/#simulator) includes guided practice, portfolio and dealer sessions, local saves and decision replay. Sign in on the hosted site for account features and ranked competition.
+- [QuantLab](https://quanthangar.duckdns.org/#simulator) includes guided practice, portfolio and dealer sessions, local saves and decision replay. Sign in with Google before starting either desk, practice or a challenge.
 - [Guide](https://quanthangar.duckdns.org/#strategy) explains the rules, setup, earlier allocation study and limitations.
 
-[GitHub Pages](https://chan-takeshi.github.io/Trading-bot/) serves the homepage and [guest QuantLab](https://chan-takeshi.github.io/Trading-bot/#simulator). The [dashboard](https://quanthangar.duckdns.org/#overview), backtests, strategy, watchlist and setup guide require Google sign-in on the hosted application. Old Pages links redirect there. The QuantHangar wordmark always returns to the public homepage. Public research snapshots and repository files remain public. [QuantResearch](https://chan-takeshi.github.io/Trading-bot/#research) compares daily strategy equity and SPY with an optional drawdown view. Drag the date slider or use its arrow keys to inspect each observation.
+[GitHub Pages](https://chan-takeshi.github.io/Trading-bot/) serves the homepage and [the public QuantLab tour](https://chan-takeshi.github.io/Trading-bot/#simulator). The [dashboard](https://quanthangar.duckdns.org/#overview), backtests, strategy, watchlist and setup guide require Google sign-in on the hosted application. Old Pages links redirect there. The QuantHangar wordmark always returns to the public homepage. Public research snapshots and repository files remain public. [QuantResearch](https://chan-takeshi.github.io/Trading-bot/#research) compares daily strategy equity and SPY with an optional drawdown view. Drag the date slider or use its arrow keys to inspect each observation.
 
-[Google sign-in](https://quanthangar.duckdns.org/#signin) and account services run separately on Google Cloud. Publishing Pages does not deploy the signed-in app. Guest data is separate from the hosted account.
+[Google sign-in](https://quanthangar.duckdns.org/#signin) and account services run separately on Google Cloud. Publishing Pages does not deploy the signed-in app. The public tour has no session controls or trading engine.
 
 For the standalone version, serve the checkout with `python -m http.server 8000` and open `http://localhost:8000/docs/`. Run `node research/compare.cjs` to rebuild results and `node research/compare.cjs --check` to verify them. Node 24 and Python 3.11+ are required for the full test suite.
 
@@ -234,7 +234,7 @@ The existing Google host serves a bundled worker. Build a candidate from the cur
 `python3 deploy/hosted.py /path/to/current/worker.mjs /path/to/staged/worker.mjs`.
 Use a new output path. The script imports the public page and chart data from this checkout, retains the server’s Google login, sign-out, private workspace and session synchronization, and copies the worker logic unchanged. Keep both the bundle and its backup outside the public repository.
 
-Check the candidate with Node before installing it. Keep a private rollback copy, replace the worker atomically, restart the existing service and verify the homepage, account status, signed-out asset restrictions and guest links. If verification fails, restore the backup and restart the service. Pages deploys separately.
+Check the candidate with Node before installing it. Keep a private rollback copy, replace the worker atomically, restart the existing service and verify the homepage, account status, signed-out asset restrictions and tour links. If verification fails, restore the backup and restart the service. Pages deploys separately.
 
 ### Watchlist research
 
