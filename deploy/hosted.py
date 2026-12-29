@@ -46,7 +46,7 @@ def merge(assets):
         begin = "<details><summary>Storage details"
         html = replace(html, section(html, begin, "</details>"), section(old, begin, "</details>"))
     html = replace(html, '<script src="comparison.js?v=quant28" defer></script>',
-                   '<script src="account.js?v=focus1" defer></script>\n  <script src="public-study.js?v=qh28" defer></script>')
+                   '<script src="account.js?v=coach1" defer></script>\n  <script src="public-study.js?v=qh28" defer></script>')
     html = html.replace("mobile.css?v=quant28", "landing-mobile.css?v=qh28")
     html = html.replace("mobile.js?v=quant28", "landing-mobile.js?v=qh28")
     html = html.replace("guided-path.js?v=flow1", "landing-path.js?v=flow1")
@@ -63,8 +63,8 @@ def merge(assets):
     html = html.replace('data-src="traderlab/index.html"', 'data-src="traderlab/index.html?v=desks1"')
     html = html.replace("traderlab/index.html?v=desks1", "traderlab/index.html?v=candles1")
     html = html.replace("Your risk profile is saved to your account.", "Your risk profile and optional learning preferences are saved to your account. Clear your answers in My account.")
-    html = html.replace("app.js?v=signin1", "app.js?v=focus1").replace("floor.css?v=join1", "floor.css?v=focus1")
-    html = html.replace("traderlab/index.html?v=candles1", "traderlab/index.html?v=focus1")
+    html = html.replace("app.js?v=signin1", "app.js?v=coach1").replace("floor.css?v=join1", "floor.css?v=coach1")
+    html = html.replace("traderlab/index.html?v=candles1", "traderlab/index.html?v=coach1")
     put("mark.svg", source("mark.svg"))
     put("index.html", html)
     put("floor.css", source("floor.css"))
@@ -99,6 +99,13 @@ def merge(assets):
         start_lab = 'if (!labFrame.hasAttribute("src")) labFrame.src = labFrame.dataset.src;'
         app = replace(app, start_lab, start_lab + '\n      deskAccount.personaliseLab(labFrame,account.learning);')
         app = replace(app, "state.profile?.risk ?? null]", "state.profile?.risk ?? null,state.learning?.experience,state.learning?.goal]")
+    coach = Path(__file__).with_name("coach.js").read_text(encoding="utf-8")
+    performance = Path(__file__).with_name("performance.js").read_text(encoding="utf-8")
+    put("performance.js", '"use strict";\n' + coach + performance)
+    if "deskPerformance.show(desk,result.runs,account.learning)" not in app:
+        app = replace(app, "deskPerformance.show(desk,result.runs);",
+                      "deskPerformance.show(desk,result.runs,account.learning);")
+    app = app.replace('loadScript("performance.js")', 'loadScript("performance.js?v=coach1")')
     put("app.js", app)
     account = read("account.js")
     if "data-demo" not in account:
@@ -145,7 +152,7 @@ def merge(assets):
         put("traderlab/" + file, source("traderlab/" + file))
     if "../floor.css" not in lab:
         lab = replace(lab, "</head>", '<link rel="stylesheet" href="../floor.css?v=1"></head>')
-    lab = lab.replace("../floor.css?v=1", "../floor.css?v=focus1")
+    lab = lab.replace("../floor.css?v=1", "../floor.css?v=coach1").replace("../floor.css?v=focus1", "../floor.css?v=coach1")
     lab = lab.replace('src="terminal.js"', 'src="terminal.js?v=desks1"')
     if "candles.js" not in lab:
         lab = replace(lab, "</head>", '<link rel="stylesheet" href="candles.css?v=1"></head>')
@@ -165,6 +172,7 @@ def merge(assets):
             terminal = replace(terminal, section(terminal, start, end),
                                section(source("traderlab/terminal.js"), start, end))
         put("traderlab/terminal.js", terminal)
+    lab = lab.replace('src="journal.js"', 'src="journal.js?v=coach1"')
     put("traderlab/index.html", lab)
     put("traderlab/hangar.css", source("traderlab/hangar.css"))
     # Keep the hosted journal sync code, replacing only the presentation of session scores.
@@ -173,6 +181,16 @@ def merge(assets):
         start, end = "  function briefHTML()", "  function renderBrief()"
         journal = replace(journal, section(journal,start,end),
                           section(source("traderlab/journal.js"),"  function progressHTML()",end))
+    # The existing scorecard already has the unsynced run. Coach it immediately.
+    marker = "// QuantLab coach start"
+    end_marker = "// QuantLab coach end"
+    if marker in journal:
+        journal = replace(journal, section(journal, marker, end_marker), marker+"\n"+coach)
+    else:
+        journal += "\n"+marker+"\n"+coach+end_marker+"\n"
+    if "quantCoach.panel(current" not in journal:
+        heading = '<article class="result-block" data-journal-results>'
+        journal = replace(journal, heading, heading + "'+quantCoach.panel(current,quantCoach.records(previous,desk))+'")
     put("traderlab/journal.js", journal)
 
 

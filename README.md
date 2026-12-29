@@ -228,6 +228,12 @@ Python · [alpaca-py](https://github.com/alpacahq/alpaca-py) · [yfinance](https
 
 Developed with assistance from Claude Code and Codex.
 
+### Personal performance and trading coach
+
+Signed-in members can open [buy-side performance](https://quanthangar.duckdns.org/#performance/buy) or [sell-side performance](https://quanthangar.duckdns.org/#performance/sell) from the dashboard or QuantLab. Select a point or session to review the evidence and a replay exercise. The hosted build uses the existing private journal and runs the coaching rules in the browser without sending results to a model.
+
+Each desk shows up to 100 recent synced results. P&L sums independent simulations. Fill rate divides recorded fills by recorded quotes, excluding incomplete pairs. Comparisons match the desk, seed, version, difficulty and elapsed time. Run `node --test tests/coach.test.cjs` to check these rules.
+
 ### Homepage trade walkthrough
 
 Follow one trade uses document scrolling to advance and rewind the three steps. The board stays visible while there is room for it below the header. Buttons and arrow keys let readers jump between steps. Reduced-motion and short screens show the whole sequence.

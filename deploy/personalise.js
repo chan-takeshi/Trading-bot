@@ -46,7 +46,24 @@
       mode:["Guided","Practice","Advanced"][tier]};
   }
 
+  function performanceLinks(doc) {
+    const nav=doc.createElement("nav");
+    nav.className="qh-perf-links";
+    nav.setAttribute("aria-label","QuantLab results");
+    nav.innerHTML='<b>Performance &amp; coach</b><a href="#performance/buy">Buy side ↗</a><a href="#performance/sell">Sell side ↗</a>';
+    for (const link of nav.querySelectorAll("a")) link.href=location.pathname+link.hash;
+    if (doc!==document) {
+      for (const link of nav.querySelectorAll("a")) link.target="_top";
+    }
+    return nav;
+  }
+
   function personaliseDashboard(root,values) {
+    root.querySelector(".qh-perf-links")?.remove();
+    const links=performanceLinks(document);
+    const head=root.querySelector(".page-head");
+    if (head) head.after(links);
+    else root.prepend(links);
     root.querySelector(".qh-next")?.remove();
     const plan=learningPlan(values);
     if (!plan) return;
@@ -69,6 +86,8 @@
       const lead=doc?.querySelector("#view-brief .tour-lead");
       if (!lead) return;
       lead.querySelector(".qh-exercise")?.remove();
+      lead.querySelector(".qh-perf-links")?.remove();
+      lead.append(performanceLinks(doc));
       for(const side of ["buy","sell"]) {
         const line=doc.querySelector("#view-"+side+" .page-title p");
         if(!line) continue;

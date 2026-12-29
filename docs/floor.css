@@ -379,3 +379,77 @@ body .shell {
   #main-content .qh-next {align-items:stretch;flex-direction:column;gap:14px;padding-bottom:6px}
   #lab-layout .qh-exercise {width:100%}
 }
+
+/* QuantLab personal performance */
+#plan .qp {max-width:1220px;margin:auto;font:16px/1.5 Arial;color:#f7fafc;--desk:#58e0b6;font-variant-numeric:tabular-nums}
+#plan .qp:has(a[href="#performance/sell"][aria-current]) {--desk:#ffab46}
+.qp header,.qp-toolbar,.qp-tools,.qp-tools nav,.qp-tools label,.qp-axis,#qp-readout,.qp header>a,.qp-go {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.qp header,.qp-toolbar,.qp-axis,#qp-readout {justify-content:space-between}
+#plan .qp a,.qp button {color:#c5d8e4;font:bold 14px Arial;text-underline-offset:4px}
+#plan .qp h1 {font:900 clamp(32px,5vw,72px)/1 Arial;letter-spacing:-.065em;text-transform:uppercase;margin:18px 0}
+#plan .qp h1 span,.qp #qp-readout b {color:var(--desk)}
+#plan .qp h2 {font:700 22px/1.2 Arial;color:white;letter-spacing:-.03em;margin:0}
+#plan .qp .qp-go,.qp .qp-tools nav a {display:inline-flex;align-items:center;justify-content:center;min-height:44px;text-decoration:none;padding:9px 16px}
+#plan .qp .qp-go,#plan .qp-tools nav a[aria-current] {color:#050f13;background:var(--desk);font-weight:bold}
+.qp-tools {margin:14px 0 20px;border-block:1px solid #273948;padding:15px 0}
+.qp-tools nav {margin-right:auto;gap:0;background:#101e2a}
+.qp select,.qp button {cursor:pointer;border:1px solid #334755;border-radius:1px;background:#08111a;color:white;padding:8px 12px;font:600 14px Arial;min-height:44px}
+.qp :is(select,button,a,input):focus-visible,.qh-perf-links a:focus-visible {outline:2px solid #ffab46;outline-offset:3px}
+.qp :is(button,a):hover {filter:brightness(1.18)}
+.qp-metrics,.qp-grid,#qp-detail dl {display:grid;gap:12px;grid-template-columns:repeat(4,minmax(0,1fr));margin:0 0 16px}
+.qp-grid {grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);scroll-margin-top:100px}
+.qp-metrics>div,.qp-plot,.qp-empty,.qp-log,.qc-panel {background:#0b141f;border:1px solid #293c4b;padding:clamp(15px,1.8vw,24px);min-width:0;overflow-wrap:anywhere}
+.qp dt,.qp small,.qp p,.qp label,.qp .qp-axis,.qc-panel small {font:14px/1.45 Arial;color:#b7c6d2}
+.qp dd {margin:5px 0;font:bold clamp(18px,2vw,29px)/1.2 Arial;color:#fff;letter-spacing:-.025em}
+.qp .positive {color:#58e0b6}
+.qp .negative {color:#ff9090}
+.qp-plot {border-top:3px solid var(--desk)}
+#qp-readout {margin:15px 0 8px}
+#qp-readout b {font:bold 23px monospace;overflow-wrap:anywhere}
+#qp-graph {height:clamp(150px,21vh,230px);position:relative;cursor:crosshair;touch-action:pan-y}
+#qp-graph svg {width:100%;height:100%;display:block}
+#qp-graph :is(path,polyline){fill:none;vector-effect:non-scaling-stroke}
+#qp-graph polyline {stroke:var(--desk);stroke-width:2.5;stroke-linejoin:round}
+#qp-graph i {position:absolute;transform:translate(-50%,-50%);width:12px;height:12px;border-radius:50%;border:2px solid #07111c;background:#ffab46}
+#qp-graph small {position:absolute;top:0;left:0;background:#08111ad9;padding:1px 4px;font:12px monospace;pointer-events:none}
+#qp-graph small:last-child {top:auto;bottom:0}
+#qp-cursor {display:block;width:100%;height:28px;accent-color:var(--desk);margin:4px 0;cursor:pointer}
+#qp-detail {margin-top:15px;border-top:1px solid #2a3a48;padding-top:12px}
+#qp-detail dl {grid-template-columns:repeat(3,minmax(0,1fr));margin:10px 0 0}
+#qp-detail dd {font-size:16px}
+#qp-coach .qc-panel {height:100%;box-sizing:border-box}
+.qc-panel {background:linear-gradient(145deg,#11252a,#09121b 70%);border-top:3px solid #ffab46;text-align:left}
+#lab-layout .qc-panel {margin-bottom:20px}
+.qp .qc-label,#lab-layout .qc-label {font:bold 12px/1.4 monospace;color:#ffb353;letter-spacing:.07em;text-transform:uppercase}
+#plan .qc-panel h3,#lab-layout .qc-panel h3 {font:bold clamp(22px,2.25vw,32px)/1.1 Arial;letter-spacing:-.035em;color:white;margin:16px 0}
+#plan .qc-panel p,#lab-layout .qc-panel p {font:16px/1.5 Arial;color:#d2e1e9;margin:10px 0}
+.qc-task {margin:22px 0;padding:15px;background:#091219;border-left:3px solid #58e0b6;color:#58e0b6}
+.qp-table {overflow:auto;max-height:440px}
+#plan .qp table {width:100%;text-align:right;color:#dfedf6;font:14px Arial;white-space:nowrap;border-collapse:collapse}
+#plan .qp :is(th,td) {padding:8px 10px;border-bottom:1px solid #233342;text-align:right}
+#plan .qp th {background:#12202c;position:sticky;top:0;color:#bcd0df}
+#plan .qp tr:has([aria-pressed=true]) {background:#193039}
+#plan .qp button[aria-pressed=true] {border-color:var(--desk);color:var(--desk)}
+#plan .qp :is(td,th):first-child {text-align:left}
+.qp-foot {margin:18px 0}
+#main-content .qh-perf-links,#lab-layout .qh-perf-links {display:flex;align-items:center;flex-wrap:wrap;gap:4px 16px;font:bold 13px monospace;text-transform:uppercase;margin:0 0 16px}
+#lab-layout .qh-perf-links {margin:16px 0 0;background:#071019df;padding:4px 12px}
+#main-content .qh-perf-links a,#lab-layout .qh-perf-links a {display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;text-underline-offset:4px;color:#58e0b6}
+#main-content .qh-perf-links a:last-child,#lab-layout .qh-perf-links a:last-child {color:#ffb353}
+@media(max-width:900px){
+ .qp-grid {grid-template-columns:minmax(0,1fr)}
+ .qp-metrics {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .qp-tools nav {width:100%}
+ .qp-tools nav a,.qp-tools label {flex:1}
+}
+@media(max-width:540px){
+ .qp-tools label {display:grid;gap:5px}
+ .qp select {font-size:16px;max-width:100%;padding-inline:6px}
+ .qp-metrics {gap:7px}
+ .qp-metrics>div {padding:11px}
+ #qp-detail dl {grid-template-columns:repeat(2,minmax(0,1fr))}
+ #plan .qp h1 {font-size:9vw;margin-bottom:6px}
+ .qh-perf-links b {width:100%}
+}
+/* Keep the masthead height stable when filtering to a short list near the scroll threshold. */
+body:has(#plan .qp) .site-mast .mast-inner {min-height:52px;padding-block:4px;transition:none}
