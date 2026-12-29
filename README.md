@@ -74,13 +74,13 @@ Active only earned the highest daily return, then lost 4.30% in the later slice.
 
 ## QuantHangar dashboard
 
-- [Overview](https://quanthangar.duckdns.org/) plots portfolio value against a benchmark. Select a model and inspect points with a pointer, touch or the keyboard.
+- [Overview](https://quanthangar.duckdns.org/#overview) plots portfolio value against a benchmark. Select a model and inspect points with a pointer, touch or the keyboard.
 - [Backtests](https://quanthangar.duckdns.org/#backtests) includes cost sensitivity, early and late returns, model details and CSV export.
 - [Watchlist](https://quanthangar.duckdns.org/#watchlist) covers 60 instruments. Pin favourites, inspect candles and browse news with saved coverage when live news is unavailable.
 - [QuantLab](https://quanthangar.duckdns.org/#simulator) includes guided practice, portfolio and dealer sessions, local saves and decision replay. Sign in on the hosted site for account features and ranked competition.
 - [Guide](https://quanthangar.duckdns.org/#strategy) explains the rules, setup, earlier allocation study and limitations.
 
-[GitHub Pages](https://chan-takeshi.github.io/Trading-bot/) serves the guest site from `docs/`. [The dashboard](https://chan-takeshi.github.io/Trading-bot/#overview) and [QuantLab](https://chan-takeshi.github.io/Trading-bot/#simulator) work without registration. Guest progress stays in this browser. [QuantResearch](https://chan-takeshi.github.io/Trading-bot/#research) compares daily strategy equity and SPY with an optional drawdown view. Drag the date slider or use its arrow keys to inspect each observation.
+[GitHub Pages](https://chan-takeshi.github.io/Trading-bot/) serves the homepage and [guest QuantLab](https://chan-takeshi.github.io/Trading-bot/#simulator). The [dashboard](https://quanthangar.duckdns.org/#overview), backtests, strategy, watchlist and setup guide require Google sign-in on the hosted application. Old Pages links redirect there. The QuantHangar wordmark always returns to the public homepage. Public research snapshots and repository files remain public. [QuantResearch](https://chan-takeshi.github.io/Trading-bot/#research) compares daily strategy equity and SPY with an optional drawdown view. Drag the date slider or use its arrow keys to inspect each observation.
 
 [Google sign-in](https://quanthangar.duckdns.org/#signin) and account services run separately on Google Cloud. Publishing Pages does not deploy the signed-in app. Guest data is separate from the hosted account.
 

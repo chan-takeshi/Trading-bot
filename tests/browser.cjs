@@ -49,11 +49,38 @@ async function check(browser,width) {
   await page.locator('.method-links a[href="#charts"]').click();
   assert.equal(page.url(),url+"#charts");
   await page.goto(url+"#method");
-  await page.locator('.method-links a[href="#strategy"]').click();
-  await page.locator('[data-route="strategy"][aria-current="page"]').waitFor();
   await page.locator(".site-mast .wordmark").click();
+  await page.waitForURL(url+"#home");
+  assert.equal(await page.locator(".shell,#main-content").count(),0);
+  const hosted="https://quanthangar.duckdns.org/";
+  const forbidden=[];
+  page.on("request",r=>{if(r.url().startsWith(url+"dashboard.js"))forbidden.push(r.url());});
+  // The server owns authentication. Stop the browser at the origin boundary.
+  await page.route(hosted+"**",r=>r.fulfill({contentType:"text/html",body:"Hosted sign-in"}));
+  for (const path of width===1440 ? ["overview","backtests","watchlist","watchlist/AAPL","strategy","start","dashboard"] : ["overview"]) {
+    if (path==="overview") await page.locator(".scene-actions .enter-button").click();
+    else await page.goto(url+"#"+path,{waitUntil:"commit"});
+    await page.waitForURL(hosted+"#"+(path==="dashboard"?"overview":path));
+    if(path==="overview") await page.goBack();
+  }
+  assert.deepEqual(forbidden,[]);
+
+  // Exercise the former static renderer only in a local fixture outside the Pages site.
+  const fixture=url+"workspace-test.html";
+  const fs=require("node:fs"),path=require("node:path");
+  const read=name=>fs.readFileSync(path.join(__dirname,"fixtures",name),"utf8");
+  const styles=fs.readFileSync(path.join(__dirname,"../docs/index.html"),"utf8").match(/<link rel="stylesheet"[^>]*>/g);
+  const scripts=["comparison","company-data","company","instrument-bars","instrument-chart","instruments","instrument-news"];
+  await page.route(fixture+"*",r=>r.fulfill({contentType:"text/html",body:
+    '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">'+styles.join("")+
+    read("workspace.html").replace('class="shell" hidden','class="shell"')+
+    scripts.map(name=>'<script src="'+name+'.js"></script>').join("")+
+    '<script src="fixture-renderer.js"></script><script>function show(){const [route,ticker]=location.hash.slice(1).split("/");workspaceDashboard.draw(route,ticker);if(ticker)companyResearch.mount(document.querySelector("main"),ticker)}window.onhashchange=show;show()</script>'}));
+  await page.route(url+"fixture-renderer.js",r=>r.fulfill({contentType:"text/javascript",body:read("dashboard.js")}));
+  await page.goto(fixture+"#strategy");
+  await page.locator('[data-route="strategy"][aria-current="page"]').waitFor();
   await fits();
-  await page.locator('.enter-button[href="#overview"]').click();
+  await page.locator('[data-route="overview"]').click();
   await page.locator('[data-measure="drawdown"]').click();
   const allocation=page.locator('[data-point="2"]');
   await allocation.focus();
@@ -83,7 +110,7 @@ async function check(browser,width) {
   assert.doesNotMatch(await page.locator(".instrument-history").textContent(), /\uFFFD/);
   await fits();
   for (const ticker of ["AAPL","MSFT","JNJ"]) {
-    await page.goto(url+"#watchlist/"+ticker);
+    await page.goto(fixture+"#watchlist/"+ticker);
     await page.locator(".symbol-id").filter({hasText:ticker}).waitFor();
     await page.locator('button[data-range="5Y"]:enabled').waitFor();
     await page.getByText("Earnings and revenue breakdown",{exact:true}).click();
@@ -98,12 +125,12 @@ async function check(browser,width) {
     assert.notEqual(await result.innerText(),oldValue);
     await fits();
   }
-  await page.goto(url+"#watchlist/SPY");
+  await page.goto(fixture+"#watchlist/SPY");
   await page.locator(".symbol-id").filter({hasText:"SPY"}).waitFor();
   assert.equal(await page.locator(".cr-report").count(),1);
   await page.getByText("Price performance",{exact:true}).click();
   assert.equal(await page.locator(".cr-stats dd").count(),2);
-  await page.goto(url+"#watchlist/TLT");
+  await page.goto(fixture+"#watchlist/TLT");
   await page.locator(".cr-report").filter({hasText:"long bonds"}).waitFor();
   await page.getByText("Price performance vs SPY",{exact:true}).click();
   assert.equal(await page.locator(".cr-stats dd").count(),3);

@@ -23,7 +23,6 @@ function icon(name) {
   return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + icons[name] + '</svg>';
 }
 document.querySelectorAll("[data-icon]").forEach(el => { el.innerHTML = icon(el.dataset.icon); });
-const main = document.getElementById("main-content");
 const landing = document.getElementById("landing");
 const labHost = document.getElementById("lab-host");
 const labFrame = document.getElementById("lab-frame");
@@ -75,39 +74,18 @@ function showReplayBars() {
   ).join("");
 }
 
-const privateScripts = new Map();
-let routeVersion = 0;
-function loadScript(name) {
-  if (!privateScripts.has(name)) {
-    const promise = new Promise((resolve, reject) => {
-      const el = document.createElement("script");
-      el.src = name;
-      el.onload = resolve;
-      el.onerror = () => { el.remove(); privateScripts.delete(name); reject(Error("Workspace script unavailable")); };
-      document.head.appendChild(el);
-    });
-    privateScripts.set(name,promise);
-  }
-  return privateScripts.get(name);
-}
-
 function surface(type, section) {
   const home = type === "home" || type === "account";
   if (!labHost.hidden && type !== "lab") labFrame.contentWindow?.postMessage("signal-lab:pause","*");
   labHost.hidden = type !== "lab";
   skipLink.hidden = !labHost.hidden;
   landing.hidden = !home;
-  document.querySelector(".shell").hidden = type !== "workspace";
   mast.hidden = type === "lab";
-  skipLink.href = home ? "#home-main" : "#main-content";
   guidedPath.route(home ? section : null);
 }
 function routeFocus(type, base) {
   if (type === "lab") labFrame.focus();
-  else if (type === "workspace") {
-    if (workspaceDashboard.focusReturn()) return;
-    main.focus({preventScroll:true});
-  } else {
+  else {
     const anchor = type === "home" && document.getElementById(base);
     if (anchor && anchor.matches(".qh-study,.method-section,.results-section,.market-section,.desk-faq,.desk-tour")) {
       anchor.focus({preventScroll:true});
@@ -118,12 +96,10 @@ function routeFocus(type, base) {
   }
   window.scrollTo(0,0);
 }
-async function render(focus = false) {
-  const version = ++routeVersion;
-  if (typeof workspaceDashboard !== "undefined") workspaceDashboard.leave();
-  const [path, search] = location.hash.slice(1).split("?");
-  const [hash, symbol] = path.split("/");
-  const base = hash.toLowerCase();
+// Pages has no trusted session. Only the hosted app can render the workspace.
+function render(focus = false) {
+  const path = location.hash.slice(1).split("?")[0];
+  const base = path.split("/")[0].toLowerCase();
   if (homeRoutes.has(base)) {
     surface("home",base);
     document.title = "QuantHangar | SPY strategy research";
@@ -133,32 +109,17 @@ async function render(focus = false) {
     if (focus || (base && base !== "home")) routeFocus("home", base);
     return;
   }
-  if (["account","signin","signup","risk","plan","performance"].includes(base)) {
-    location.assign("https://quanthangar.duckdns.org/#"+base);
+  if (base === "simulator") {
+    if (!labFrame.hasAttribute("src")) labFrame.src=labFrame.dataset.src;
+    surface("lab");
+    document.title="QuantLab · QuantHangar";
+    if(focus) routeFocus("lab",base);
     return;
   }
-  try {
-    if (base === "simulator") {
-      if (!labFrame.hasAttribute("src")) labFrame.src=labFrame.dataset.src;
-      surface("lab");
-      document.title="QuantLab · QuantHangar";
-      if(focus) routeFocus("lab",base);
-      return;
-    }
-    for (const name of ["instrument-bars.js","instrument-chart.js","instruments.js","instrument-news.js","dashboard.js"]) {
-      await loadScript(name+(name==="instrument-chart.js"?"?v=workspace2":"?v=quant28"));
-      if(version!==routeVersion)return;
-    }
-    surface("workspace");
-    workspaceDashboard.draw(base,symbol);
-    if (base === "watchlist" && symbol) companyResearch.mount(main, symbol);
-    if(focus)routeFocus("workspace",base);
-  } catch (error) {
-    console.error(error);
-    surface("workspace");
-    main.innerHTML='<p>Workspace unavailable. <a href="#home">Return home</a></p>';
-  }
+  const allowed = /^(?:account|signin|signup|risk|plan|overview|strategy|backtests|start|performance\/(?:buy|sell)|watchlist(?:\/[A-Za-z0-9.-]{1,16})?)$/;
+  const target = allowed.test(path) ? path : "overview";
+  location.replace("https://quanthangar.duckdns.org/#"+target);
 }
-skipLink.addEventListener("click",event=>{event.preventDefault();(landing.hidden ? main : homeMain).focus();});
+skipLink.addEventListener("click",event=>{event.preventDefault();homeMain.focus();});
 window.addEventListener("hashchange",()=>render(true));
 render();

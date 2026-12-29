@@ -35,7 +35,7 @@ def merge(assets):
     shell = '<div class="shell" hidden>'
     notice = '<aside id="storage-notice"'
     html = source("index.html")
-    html = replace(html, section(html, shell, notice), section(old, shell, notice))
+    html = replace(html, section(html, "<!-- Hosted workspace -->", notice), section(old, shell, notice))
     html = html.replace("https://quanthangar.duckdns.org/#", "#").replace("SKHY-trading-bot", "Trading-bot")
     html = html.replace("<span>Workspace</span>", "<span>Dashboard</span>").replace("<span>QuantDesk</span>", "<span>Dashboard</span>")
     html = replace(html, "Progress saved on this device", "How your data is saved")
@@ -46,7 +46,7 @@ def merge(assets):
         begin = "<details><summary>Storage details"
         html = replace(html, section(html, begin, "</details>"), section(old, begin, "</details>"))
     html = replace(html, '<script src="comparison.js?v=quant28" defer></script>',
-                   '<script src="account.js?v=method1" defer></script>\n  <script src="public-study.js?v=qh28" defer></script>')
+                   '<script src="account.js?v=signin1" defer></script>\n  <script src="public-study.js?v=qh28" defer></script>')
     html = html.replace("mobile.css?v=quant28", "landing-mobile.css?v=qh28")
     html = html.replace("mobile.js?v=quant28", "landing-mobile.js?v=qh28")
     html = html.replace("guided-path.js?v=quant28", "landing-path.js?v=qh28")
@@ -56,8 +56,8 @@ def merge(assets):
     html = html.replace("v=quant28", "v=qh28")
     # Isolate anonymous practice on the public origin. Never expose account-only assets.
     landing, workspace = html.split(shell, 1)
-    for route in ["overview", "backtests", "simulator", "watchlist/BA", "watchlist/AAPL", "watchlist/MSFT", "watchlist/JNJ", "strategy", "start"]:
-        landing = landing.replace('href="#'+route+'"', 'data-demo="'+route+'" href="'+GUEST+'#'+route+'"')
+    # Only QuantLab has a public guest destination. Dashboard links stay on this origin.
+    landing = landing.replace('href="#simulator"', 'data-demo="simulator" href="'+GUEST+'#simulator"')
     html = landing + shell + workspace
     html = replace(html, '<a data-account-link class="mast-enter"', '<a data-login href="#signin">Sign in</a><a data-account-link class="mast-enter"')
     html = html.replace('data-src="traderlab/index.html"', 'data-src="traderlab/index.html?v=desks1"')
@@ -92,18 +92,24 @@ def merge(assets):
     put("app.js", app)
     account = read("account.js")
     if "data-demo" not in account:
-        account = replace(account, 'document.querySelectorAll("[data-account-link]")', '''
-    document.querySelector("[data-login]").hidden = state.registered;
-    document.querySelectorAll("[data-demo]").forEach(link => {
-      link.href=(state.registered ? "" : "GUEST_ORIGIN")+"#"+link.dataset.demo;
-      if (link.matches(".scene-actions .enter-button")) link.querySelector("span").textContent=state.registered?"Open dashboard":"Explore demo";
-      if (link.matches(".hero-lab")) link.querySelector("span").textContent=state.registered?"Open QuantLab":"Try QuantLab";
-    });
-    document.querySelectorAll("[data-account-link]")'''.replace("GUEST_ORIGIN", GUEST))
         account = replace(account, 'link.textContent=state.registered ? "My account" : "Create account";',
                           'const phone=link.classList.contains("phone-plan-action");\n      link.textContent=state.registered ? (phone?"Account":"My account") : (phone?"Sign in":"Create account");')
         account = replace(account, 'link.href=state.registered ? "#account" : "#signup";',
                           'link.href=state.registered ? "#account" : (phone?"#signin":"#signup");')
+    # Replace earlier dynamic guest links as well as the initial HTML destinations.
+    start = 'document.querySelector("[data-login]").hidden'
+    end = 'document.querySelectorAll("[data-account-link]")'
+    navigation = """
+    document.querySelector("[data-login]").hidden = state.registered;
+    document.querySelectorAll('[data-demo="simulator"]').forEach(link => {
+      link.href=(state.authenticated && state.registered ? "" : "GUEST_ORIGIN")+"#simulator";
+      if (link.matches(".hero-lab")) link.querySelector("span").textContent=state.registered?"Open QuantLab":"Try QuantLab";
+    });
+    """.strip().replace("GUEST_ORIGIN", GUEST)
+    if start in account:
+        account = replace(account, section(account, start, end), navigation + "\n    ")
+    else:
+        account = replace(account, end, navigation + "\n    " + end)
     put("account.js", account.replace("Open QuantDesk", "Open dashboard"))
     lab = read("traderlab/index.html")
     if "hangar.css" not in lab:
