@@ -77,6 +77,7 @@ def merge(assets):
     html = html.replace("traderlab/index.html?v=history1","traderlab/index.html?v=drills1")
     html = html.replace("app.js?v=drills1","app.js?v=trend1").replace("floor.css?v=drills1","floor.css?v=trend1")
     html = html.replace("app.js?v=trend1","app.js?v=adaptive1").replace("traderlab/index.html?v=drills1","traderlab/index.html?v=adaptive1")
+    html = html.replace("floor.css?v=trend1","floor.css?v=account1")
     put("index.html", html)
     put("floor.css", source("floor.css"))
     put("method.js", source("method.js"))
