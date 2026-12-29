@@ -184,17 +184,24 @@ def learning_api(body):
     return replace(code, old, handler).encode()
 
 
-def build(worker, target):
+def build(worker, target, preview_only=False):
     line, body = worker.read_bytes().split(b"\n", 1)
     prefix = b"const assets="
     if not line.startswith(prefix) or not line.rstrip().endswith(b";"):
         raise ValueError("Unexpected worker format")
     assets = json.loads(line.rstrip()[len(prefix):-1])
     merge(assets)
-    body = learning_api(body)
+    if preview_only:
+        if b"SELECT p.risk,a.experience" in body:
+            raise ValueError("Preview mode requires the original account API")
+        assets["/index.html"][1] = assets["/index.html"][1].replace(
+            "Your risk profile and optional learning preferences are saved to your account. Clear your answers in My account.",
+            "Your risk profile is saved to your account. Learning questions only update the preview.")
+    else:
+        body = learning_api(body)
     with target.open("xb") as output:
         output.write(prefix + json.dumps(assets, separators=(",", ":")).encode() + b";\n" + body)
 
 
 if __name__ == "__main__":
-    build(Path(sys.argv[1]), Path(sys.argv[2]))
+    build(Path(sys.argv[1]), Path(sys.argv[2]), "--preview-only" in sys.argv[3:])

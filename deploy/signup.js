@@ -1,6 +1,7 @@
   function signup(state,next) {
     document.title="Create an account · QuantHangar";
     const verified=state.authenticated;
+    const canSave=Object.hasOwn(state,"learning");
     const steps=["Google sign-in","Your interests","Bot settings"];
     page.innerHTML=`<div class="account-grid qh-join">
       <section>
@@ -10,7 +11,7 @@
         <p class="identity-label">Signed in with Google <strong data-current-email hidden></strong></p>
         <form id="join-form">
           ${learningFields()}
-          <p class="join-note">Both questions are optional. We save your choices with your account to suggest a starting point. You can change or clear them in My account. They never set your bot’s risk.</p>
+          <p class="join-note">Both questions are optional. ${canSave?"We save your choices with your account to suggest a starting point. You can change or clear them in My account.":"Your answers only update the suggestion on this page. They aren’t sent to the server or saved."} They never set your bot’s risk.</p>
           <button type="submit" class="account-cta">Create account and continue →</button>
           <p role="status"></p>
         </form>`:`<h1>Create your<br> <em>account.</em></h1>
@@ -34,7 +35,7 @@
     const update=()=>{preview.innerHTML=learningTip(learningValues(form),false);};
     form.onchange=update;
     update();
-    bindSave(form,state,"/api/account/register",()=>({learning:learningValues(form)}),saved=>{
+    bindSave(form,state,"/api/account/register",()=>canSave?{learning:learningValues(form)}:{},saved=>{
       location.hash=saved.profile ? next : stepLink("risk",next);
     });
   }
@@ -64,6 +65,7 @@
     return `<h2>${title}</h2><p>${body}</p>${link?'<a href="#'+route+'">Open →</a>':""}`;
   }
   function learningSettings(state) {
+    if (!Object.hasOwn(state,"learning")) return;
     const box=document.createElement("section");
     box.className="join-panel join-settings";
     box.innerHTML=`<p class="kicker">Suggested next step</p><div class="join-tip">${learningTip(state.learning,true)}</div>
