@@ -133,9 +133,10 @@ const personalJournal=(()=>{
         location.hash="simulator";
       };
       if(recommendation){
-        const {choice,title,task,target,plan}=recommendation;
+        const {choice,title,task,target,plan,focus,reason}=recommendation;
         coach.innerHTML=`<aside class="qd-card"><span class="qd-kicker">Trading coach / ${current?"Selected pattern":"Recommended practice"}</span>
           <h3>${title}</h3><p><b>${choice.label}</b> · ${choice.hits.length} of ${choice.pool.length} eligible sessions · ${choice.source}</p>
+          <p><b>${focus}</b> · ${reason}</p>
           ${tracker(choice)}
           <p>${task}</p><strong>${target}</strong>
           <small>Scenario ${plan.seed} · ${quantCoach.levels[plan.difficulty]} · Full market with journal scoring</small>

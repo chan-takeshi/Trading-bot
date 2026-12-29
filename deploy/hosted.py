@@ -76,6 +76,7 @@ def merge(assets):
     html = html.replace("app.js?v=journal2","app.js?v=drills1").replace("floor.css?v=journal2","floor.css?v=drills1")
     html = html.replace("traderlab/index.html?v=history1","traderlab/index.html?v=drills1")
     html = html.replace("app.js?v=drills1","app.js?v=trend1").replace("floor.css?v=drills1","floor.css?v=trend1")
+    html = html.replace("app.js?v=trend1","app.js?v=adaptive1").replace("traderlab/index.html?v=drills1","traderlab/index.html?v=adaptive1")
     put("index.html", html)
     put("floor.css", source("floor.css"))
     put("method.js", source("method.js"))
@@ -133,6 +134,7 @@ def merge(assets):
     if "personalJournal.enter(" not in app:
         app = replace(app, 'surface("lab");', 'surface("lab");\n      if(typeof personalJournal!=="undefined") personalJournal.enter(labFrame,account.scope);')
     app = app.replace("performance.js?v=drills1","performance.js?v=trend1")
+    app = app.replace("performance.js?v=trend1","performance.js?v=adaptive1")
     put("app.js", app)
     if "/instrument-news.js" in assets:
         news = read("instrument-news.js")
@@ -220,6 +222,7 @@ def merge(assets):
     lab = lab.replace("Browser saves stay on this device.", "Save replaces your previous account snapshot. Load resumes it on any signed-in device.")
     lab = lab.replace("../floor.css?v=history1","../floor.css?v=drills1")
     lab = lab.replace('src="practice.js"', 'src="practice.js?v=drills1"')
+    lab = lab.replace("practice.js?v=drills1","practice.js?v=adaptive1")
     marker = "// QuantLab journal drills"
     practice = read("traderlab/practice.js") if "/traderlab/practice.js" in assets else source("traderlab/practice.js")
     put("traderlab/practice.js", practice.split(marker)[0].rstrip()+"\n"+marker+"\n"+module("drills.js")+module("drill-desk.js"))

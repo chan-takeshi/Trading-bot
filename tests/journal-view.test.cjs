@@ -90,3 +90,31 @@ for(const [desk,tag,other] of [["buy","size","entry"],["sell","hedge","spread"]]
     assert.equal(get(rows.reverse()).since,9);
   });
 }
+for(const [desk,a,b] of [["buy","size","entry"],["sell","hedge","spread"]]){
+  test(desk+" prioritises rising rates over more frequent improving tags and keeps manual overrides",()=>{
+    const rows=runs.slice(0,10).map((r,i)=>({...r,desk,seed:i+1}));
+    const tags=[a,a,a,b,b,a,a,a,a,a];
+    const find=()=>journal.patterns(rows,desk,new Map(rows.map((r,i)=>[r.id,{tag:tags[i]}])));
+    const found=find(),rec=journal.recommend(desk,rows,found);
+    assert.equal(rec.plan.key,b);
+    assert.equal(rec.plan.approach,"correct");
+    assert.equal(rec.plan.seed,4);
+    assert.equal(journal.instructions(rec.plan).reason,rec.reason);
+    const manual=journal.recommend(desk,rows,found,found.find(f=>f.drill===a));
+    assert.equal(manual.plan.approach,"maintain");
+    assert.equal(manual.plan.key,a);
+    tags.reverse();
+    assert.equal(journal.recommend(desk,rows,find()).plan.key,a);
+  });
+  test(desk+" adapts measured risk practice from baseline to steady to maintenance",()=>{
+    const recommend=flags=>{
+      const rows=flags.map((flag,i)=>({...runs[i],desk,seed:i+1,drawdown:flag?2500000:0,exposure:flag?3000000:0}));
+      return journal.recommend(desk,rows,journal.patterns(rows,desk,new Map())).plan.approach;
+    };
+    assert.equal(recommend([1,1]),"baseline");
+    assert.equal(recommend([1,0,1,0]),"refine");
+    assert.equal(recommend([0,0,1,1]),"confirm");
+    assert.equal(recommend([1,1,0,0]),"correct");
+    assert.equal(recommend([1,0,1,1]),"maintain");
+  });
+}
