@@ -75,6 +75,7 @@ def merge(assets):
     html = html.replace("app.js?v=history1","app.js?v=journal2").replace("floor.css?v=history1","floor.css?v=journal2")
     html = html.replace("app.js?v=journal2","app.js?v=drills1").replace("floor.css?v=journal2","floor.css?v=drills1")
     html = html.replace("traderlab/index.html?v=history1","traderlab/index.html?v=drills1")
+    html = html.replace("app.js?v=drills1","app.js?v=trend1").replace("floor.css?v=drills1","floor.css?v=trend1")
     put("index.html", html)
     put("floor.css", source("floor.css"))
     put("method.js", source("method.js"))
@@ -131,6 +132,7 @@ def merge(assets):
     app = app.replace("performance.js?v=journal2","performance.js?v=drills1")
     if "personalJournal.enter(" not in app:
         app = replace(app, 'surface("lab");', 'surface("lab");\n      if(typeof personalJournal!=="undefined") personalJournal.enter(labFrame,account.scope);')
+    app = app.replace("performance.js?v=drills1","performance.js?v=trend1")
     put("app.js", app)
     if "/instrument-news.js" in assets:
         news = read("instrument-news.js")

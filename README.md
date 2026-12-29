@@ -248,6 +248,8 @@ The journal uses the dashboard filters. With at least four sessions it compares 
 
 ### Journal-based practice
 
+Each recurring pattern has its own repeat rate on both desks. The coach compares the latest two to five eligible sessions with an equally sized preceding group, using up to ten results in the selected filter. With fewer than four results it shows a baseline prompt. The strip reads oldest to newest and can include one extra older result when the count is odd. Only explicitly tagged sessions count for tag trends. A change in reporting or market conditions can affect the rate. The tracker measures recurrence across sessions and cannot establish that practice caused a change. It recomputes from the signed-in account’s saved data without storing extra personal information.
+
 The coach ranks recurring patterns by weighting hits in the ten newest filtered sessions from 10 down to 1. Select a pattern in the journal to override the suggestion. Start a drill to open the latest matching scenario and difficulty on the relevant desk. This creates a standard scored simulation and leaves the source run intact. Finish at the same elapsed time for a comparable result. The coach uses saved tags and desk statistics. Free-text reflections stay out of the launch request.
 
 ### Homepage trade walkthrough

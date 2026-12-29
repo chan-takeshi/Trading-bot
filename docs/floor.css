@@ -539,3 +539,8 @@ body:has(.qa-archive[open]) {overflow:hidden}
 #view-sell .qd-card {--desk:#ffab46}
 #plan .qd-empty {padding-inline:10px}
 #plan #qp-coach .qc-panel {height:auto}
+#plan .qd-trend {border-block:1px solid #314552;padding:14px 0;margin:16px 0}
+#plan .qd-trend b {font:bold 16px Arial;color:var(--desk)}
+#plan .qd-history {display:flex;gap:4px;max-width:420px}
+#plan .qd-history span {flex:1;text-align:center;background:#19313a;font:bold 16px/28px monospace;color:#b9d4dc}
+#plan .qd-history span[title="Repeat"] {background:#412d1d;color:#ffb65e}

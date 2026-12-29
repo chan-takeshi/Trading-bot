@@ -12,18 +12,48 @@ const personalJournal=(()=>{
     const pair=key=>[mean(before,key),mean(after,key)];
     return {size,score:pair("score"),drawdown:pair("drawdown"),pnl:pair("pnl")};
   }
+  // Newest first. Keep each rule separate even if two rules use the same drill.
+  function recurrence(pool,hits){
+    const flagged=new Set(hits);
+    const history=pool.slice(0,10).map(r=>flagged.has(r)).reverse();
+    const since=pool.findIndex(r=>flagged.has(r));
+    const size=Math.floor(history.length/2);
+    if(size<2) return {history,since,status:"Building baseline",trend:"",needed:4-pool.length};
+    const count=start=>pool.slice(start,start+size).filter(r=>flagged.has(r)).length;
+    const before=count(size),now=count(0);
+    const status=now<before?"Improving":now>before?"More frequent":"Unchanged";
+    const trend=`Previous ${before} of ${size} → Latest ${now} of ${size}`;
+    return {history,since,status,trend,size,before,now};
+  }
+  function tracker(choice){
+    const {history,since,status,trend,size,before,now,needed}=choice.track;
+    const tagged=choice.source==="Your tags";
+    const unit=tagged?"tagged sessions":"eligible sessions";
+    const rate=n=>Math.round(100*n/size)+"%";
+    const message=needed?`Add ${needed} more ${tagged?"tagged":"eligible"} session${needed===1?"":"s"} to compare periods.`:
+      `${rate(before)} → ${rate(now)} · ${trend}`;
+    const goal=needed?"":now===0?`Aim for another ${size} without a repeat.`:
+      `Aim for ${now===1?"no repeats":(now-1)+" or fewer repeats"} in the next ${size}.`;
+    const marks=history.map(hit=>hit?"Repeat":"No repeat");
+    return `<div class="qd-trend">
+      <b>Repeat rate · ${status}</b><p>${message}</p>
+      <div class="qd-history" role="img" aria-label="Oldest to newest. ${marks.join(", ")}">
+      ${history.map((hit,i)=>`<span title="${marks[i]}" aria-hidden="true">${hit?"×":"–"}</span>`).join("")}</div>
+      <small>Last ${history.length} ${unit} · oldest to newest · × repeat</small>
+      <p>${since===0?"Repeated in the latest session counted.":since+" since the last repeat."} ${goal}</p>
+      <small>${tagged?"Only sessions with a mistake tag count. A different tag does not confirm the mistake was avoided.":"This tracks a session flag. Markets and durations can vary."}</small>
+    </div>`;
+  }
   function patterns(rows,desk,notes){
     const findings=[];
     function add(drill,label,pool,check,exercise,source="Session data"){
       const hits=pool.filter(check);
       if(hits.length>=2){
-        const half=Math.min(5,Math.floor(pool.length/2));
-        const count=from=>pool.slice(from,from+half).filter(check).length;
-        const trend=half>=2?`Previous ${count(half)} of ${half} → Latest ${count(0)} of ${half}`:"";
-        findings.push({drill,label,pool,hits,exercise,source,trend});
+        const track=recurrence(pool,hits);
+        findings.push({drill,label,pool,hits,exercise,source,track,trend:track.trend});
       }
     }
-    const reviewed=rows.filter(r=>notes.has(r.id));
+    const reviewed=rows.filter(r=>Object.hasOwn(tags[desk],notes.get(r.id)?.tag));
     for(const [key,label] of Object.entries(tags[desk])){
       add(key,label,reviewed,r=>notes.get(r.id).tag===key,"Review your last action point before the next run.","Your tags");
     }
@@ -106,6 +136,7 @@ const personalJournal=(()=>{
         const {choice,title,task,target,plan}=recommendation;
         coach.innerHTML=`<aside class="qd-card"><span class="qd-kicker">Trading coach / ${current?"Selected pattern":"Recommended practice"}</span>
           <h3>${title}</h3><p><b>${choice.label}</b> · ${choice.hits.length} of ${choice.pool.length} eligible sessions · ${choice.source}</p>
+          ${tracker(choice)}
           <p>${task}</p><strong>${target}</strong>
           <small>Scenario ${plan.seed} · ${quantCoach.levels[plan.difficulty]} · Full market with journal scoring</small>
           <button type="button">Start ${desk==="buy"?"buy-side":"sell-side"} drill ↗</button></aside>`;
@@ -118,11 +149,11 @@ const personalJournal=(()=>{
       const options=(arr)=>arr.map((r,i)=>`<option value="${i}" ${r===active?"selected":""}>${date(r)} · ${r.score}/100${notes.has(r.id)?" · Reviewed":""}${drafts.has(r.id)?" · Draft":""}</option>`).join("");
       const saved=notes.get(active.id),value=drafts.get(active.id)||saved||clean({});
       const control=(p,i)=>`<button type="button" data-pattern="${i}" aria-pressed="${i===patternIndex}">
-        <small>${p.source}</small><strong>${p.label}</strong><span>${p.hits.length} of ${p.pool.length}</span>${p.trend?`<small>${p.trend}</small>`:""}</button>`;
+        <small>${p.source}</small><strong>${p.label}</strong><span>${p.hits.length} of ${p.pool.length}</span><small>${p.track.status} ${p.trend}</small></button>`;
       root.innerHTML=`<div class="qj-top"><span class="qc-label">${desk==="buy"?"Buy side":"Sell side"} / ${rows.length} ${rows.length===1?"session":"sessions"}</span><h2>Trading journal</h2></div>
         ${comparison()}
         <div class="qj-grid"><section><h3>Recurring patterns</h3>
-        <p>Shown after two occurrences. Counts use eligible sessions in this filter. Market outcomes alone don’t prove a mistake.</p>
+        <p>Shown after two occurrences. Select a pattern to see its repeat rate. Tag trends count only sessions with a mistake tag. Market outcomes alone don’t prove a mistake.</p>
         ${found.map(control).join("")||'<p>No recurring patterns yet. Tag your decisions below to track what comes up again.</p>'}
         ${current?`<p class="qj-tip">${current.exercise}</p>${recommendation?`<button type="button" id="qd-selected">Practise · ${recommendation.title} ↗</button>`:""}`:""}</section>
         <section><div class="qp-toolbar"><h3>${current?"Matching sessions":"Session notes"}</h3>
@@ -177,5 +208,5 @@ const personalJournal=(()=>{
       root=target;rows=selection;active=run;patternIndex=-1;message="";draw();
     };
   }
-  return {create,progress,patterns,enter};
+  return {create,progress,patterns,enter,tracker};
 })();

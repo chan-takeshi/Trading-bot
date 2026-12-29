@@ -31,7 +31,7 @@ test("personal mistakes count only tagged sessions in the selection",()=>{
   const [p]=journal.patterns(runs,"buy",notes);
   assert.equal(p.source,"Your tags");
   assert.equal(p.hits.length,2);
-  assert.equal(p.pool.length,3);
+  assert.equal(p.pool.length,2);
   assert.ok(!journal.patterns(runs.slice(1),"buy",notes).some(x=>x.source==="Your tags"));
 });
 test("every repeated tag suggests a matching scored drill without sending private text",()=>{
@@ -61,3 +61,32 @@ test("unfilled dealer quotes lead to spread practice without any tagged entries"
   assert.equal(journal.recommend("sell",rows,journal.patterns(rows,"sell",new Map())).plan.key,"spread");
   assert.equal(journal.recommend("sell",rows,journal.patterns(rows.slice(0,1),"sell",new Map())),null);
 });
+for(const [desk,tag,other] of [["buy","size","entry"],["sell","hedge","spread"]]){
+  test(desk+" compares only tagged sessions and updates after edits",()=>{
+    const rows=runs.map(r=>({...r,desk}));
+    const notes=new Map([other,other,tag,tag].map((tag,i)=>[String(i),{tag}]));
+    const pattern=()=>journal.patterns(rows,desk,notes).find(p=>p.drill===tag&&p.source==="Your tags");
+    assert.equal(pattern().track.status,"Improving");
+    assert.equal(pattern().track.since,2);
+    assert.match(journal.tracker(pattern()),/100% → 0%/);
+    notes.set("0",{tag});
+    notes.set("2",{tag:other});
+    assert.equal(pattern().track.status,"Unchanged");
+    notes.delete("1");
+    assert.equal(pattern().track.needed,1);
+    assert.match(journal.tracker(pattern()),/Building baseline/);
+  });
+  test(desk+" measures worsening risk with bounded windows and retains old patterns",()=>{
+    const rows=runs.map((r,i)=>({...r,desk,seed:i+1,drawdown:i<3?2500000:1,exposure:i<3?3000000:1}));
+    const get=list=>journal.patterns(list,desk,new Map())[0].track;
+    const t=get(rows);
+    assert.equal(t.status,"More frequent");
+    assert.equal(t.size,5);
+    assert.equal(t.now,3);
+    assert.equal(t.before,0);
+    assert.equal(t.history.length,10);
+    assert.equal(t.history.at(-1),true);
+    assert.equal(get(rows.slice(0,5)).before,1);
+    assert.equal(get(rows.reverse()).since,9);
+  });
+}
