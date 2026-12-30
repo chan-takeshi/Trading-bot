@@ -50,7 +50,19 @@ async function check(browser,width) {
   assert.equal(await page.locator("#strategy-drawdown").innerText(),"-7.85%");
   assert.equal(await page.locator("#strategy-late").innerText(),"-2.74%");
   assert.equal(await page.locator("#spy-return").innerText(),"+4.93%");
-  await page.locator('[data-model="raw"]').click();
+  const reading=page.locator("#memory-reading");
+  assert.match(await reading.innerText(),/\$50,000.*raised.*\$54\.30.*lost 2\.74%.*-3\.18%/);
+  const rawToggle=page.locator('[data-model="raw"]');
+  await rawToggle.evaluate(el=>el.addEventListener("click",()=>performance.mark("memory-click"),{once:true}));
+  await rawToggle.click();
+  assert.match(await reading.innerText(),/lost 3\.18% with memory off.*-2\.74%/);
+  if(width<=390){
+    const times=await page.evaluate(async()=>{
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+      return [performance.getEntriesByType("navigation")[0].loadEventEnd,performance.measure("toggle","memory-click").duration].map(Math.round);
+    });
+    console.log(width+"px local Chromium load "+times[0]+"ms, memory switch through two frames "+times[1]+"ms");
+  }
   assert.equal(await page.locator("#model-value").innerText(),"$55,140");
   assert.equal(await page.locator("#strategy-return").innerText(),"+10.28%");
   await page.locator("#show-loss").check();
@@ -156,6 +168,7 @@ async function check(browser,width) {
     await page.goto(fixture+"#watchlist/"+ticker);
     await page.locator(".symbol-id").filter({hasText:ticker}).waitFor();
     await page.locator('button[data-range="5Y"]:enabled').waitFor();
+    assert.match(await page.locator(".cr-date").first().innerText(),/Archived close \$.*7 Dec 2026.*filed/);
     await page.getByText("Earnings and revenue breakdown",{exact:true}).click();
     await page.locator(".cr-report table").waitFor();
     // Opening the earnings table moves the next disclosure below the viewport.
@@ -268,6 +281,14 @@ async function check(browser,width) {
   }
   await checkChart("buy");
   await checkDeskTabs("buy",["holdings","research","trade"]);
+  const ticket = sim.locator("#buyQty");
+  await ticket.focus();
+  assert.ok(await ticket.evaluate(input=>{
+    const before=input.value;
+    const doc=input.ownerDocument;
+    doc.getElementById("step").click();
+    return doc.activeElement===input && before===input.value;
+  }));
   await sim.locator("#buyBtn").click();
   await fits(sim);
   await sim.locator("#leaveLab").click();

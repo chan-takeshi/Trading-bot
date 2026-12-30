@@ -65,3 +65,12 @@ test("the lightweight public chart matches every published daily point and summa
     assert.equal(m.total,source.total);
   }
 });
+
+test("all initial landing scripts stay below 75,000 uncompressed bytes",()=>{
+  const html=fs.readFileSync(dir+"/../index.html","utf8");
+  const files=Array.from(html.matchAll(/<script\b[^>]*\bsrc="([^"?]+)/g),m=>m[1]);
+  assert.ok(files.includes("public-study.js") && files.includes("app.js"));
+  const size=files.reduce((n,name)=>n+fs.statSync(dir+"/../"+name).size,0);
+  console.log("Landing scripts",size,"bytes");
+  assert.ok(size < 75000);
+});

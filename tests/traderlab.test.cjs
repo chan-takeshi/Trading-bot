@@ -20,7 +20,7 @@ function terminal() {
   const context=vm.createContext({console,crypto:{getRandomValues(a){a[0]=2026;return a;}},document:{getElementById:element,querySelectorAll(){return [];},addEventListener(){}},
     window:{addEventListener(){}},localStorage:{setItem:(k,v)=>saved.set(k,v),getItem:k=>saved.get(k)},confirm:()=>true,
     clearTimeout(){},setTimeout(){},clearInterval(){},setInterval(){return 1;}});
-  for(const name of ["scenario.js","replay.js","candles.js","terminal.js","../feedback.js","journal.js","debrief.js","weekly.js","weekly-ui.js","../mobile.js","insights.js","competition.js","practice.js"]) vm.runInContext(fs.readFileSync(path.join(base,name),"utf8"),context,{filename:name});
+  for(const name of ["scenario.js","replay.js","candles.js","market.js","accounting.js","event-log.js","desk-render.js","terminal.js","../feedback.js","journal.js","debrief.js","weekly.js","weekly-ui.js","../mobile.js","insights.js","competition.js","practice.js"]) vm.runInContext(fs.readFileSync(path.join(base,name),"utf8"),context,{filename:name});
   return {run:code=>vm.runInContext(code,context),element,saved};
 }
 test("a full market closes with finite P&L, distinct competitive books and immutable results",()=>{
@@ -246,4 +246,27 @@ test("profitable trades without drawdown remain replayable and inconsistent reco
   assert.match(run("replayCard('buy')"),/No drawdown/);
   assert.ok(Math.abs(run("decisionSeries.trial.at(-1)[2]")-10)<.00001);
   assert.match(run("s.decisionTape.buy.marks.at(-1)[2]+=1;replayCard('buy')"),/Replay is unavailable/);
+});
+
+test("an unchanged log keeps its DOM, and each speed produces identical fills, books and grades",()=>{
+  let reference;
+  for(const speed of [1,3,8]){
+    const {run,element}=terminal();
+    element("chooseBuy").onclick();
+    element("buyBtn").onclick();
+    let writes=0;
+    Object.defineProperty(element("eventLog"),"innerHTML",{set(){writes++;}});
+    run("updateUI(); updateUI()");
+    assert.equal(writes,0);
+    run("log('benchmark');updateUI();updateUI()");
+    assert.equal(writes,1);
+    element("speed").value=String(speed);
+    const start=performance.now();
+    run("while(s.t<1800 && !s.done) advance(Number($('speed').value))");
+    console.log(speed+"x full session, "+Math.round(performance.now()-start)+"ms, "+writes+" log updates");
+    assert.equal(run("s.t"),1800);
+    const result=run("JSON.stringify([s.trades,s.buy.pos,s.bank.pos,s.buy.cash,s.bank.cash,grade(s.buy,s.match.user.buy,'buy').score,grade(s.bank,s.match.user.sell,'sell').score])");
+    if(reference) assert.equal(result,reference);
+    reference=result;
+  }
 });

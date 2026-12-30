@@ -57,10 +57,42 @@ def trade_line(t) -> str:
             f"{t[7]:<11} {t[6]:>+9.2f}  [{t[8]}]")
 
 
+def describe_sample(cfg, frames, curve, source):
+    log.info("Sample %s to %s | %d symbols | %.4g%% cost per fill | memory source %s",
+             curve.index[0].strftime(DAY), curve.index[-1].strftime(DAY),
+             len(frames), cfg.slippage_pct, source)
+
+
+def same_sample(cfg, equity, history, archive=False):
+    """A matched comparison with no broker, ledger or lesson file access."""
+    if archive:
+        import json
+        frames = {}
+        for sym in dict.fromkeys((*cfg.daily_symbols, cfg.core_symbol) if cfg.core_pct else cfg.daily_symbols):
+            data = json.loads((bot.BASE_DIR / "docs" / "history" / (sym + ".json")).read_text())
+            frame = bot.pd.DataFrame(data["1d"], columns=["time", "Open", "High", "Low", "Close", "Volume"])
+            frame.index = bot.pd.to_datetime(frame.pop("time"), unit="s").dt.normalize()
+            frames[sym] = frame
+        warmup = max(cfg.trend_sma, cfg.rank_lookback, cfg.slow_ema, cfg.bb_period, cfg.atr_period) + 1
+        start = frames[cfg.core_symbol if cfg.core_pct else next(iter(frames))].index[warmup]
+    else:
+        frames, start = bot.replay_frames(cfg, history)
+    raw, base = bot.simulate_daily(frames, cfg, equity, start)
+    mem = adaptive_filter.Memory(ledger_rows(raw, "replay:raw"), [],
+                                 cfg.memory_min_losses, cfg.memory_cooldown_days)
+    filtered, curve = bot.simulate_daily(
+        frames, cfg, equity, start, lambda s, d, k: mem.check(s, k, d.strftime(DAY)).allow)
+    describe_sample(cfg, frames, curve, "raw closes from this run only")
+    log.info(describe("RAW", summary(raw, base, equity)))
+    log.info(describe("MEMORY", summary(filtered, curve, equity)))
+    return base, curve
+
+
 def replay_raw(cfg, equity: float, history: str) -> None:
     memory.ensure()
     frames, start = bot.replay_frames(cfg, history)
     trades, curve = bot.simulate_daily(frames, cfg, equity, start_day=start)       # no entry_filter: memory is ignored
+    describe_sample(cfg, frames, curve, "none")
     log.info("REPLAY RAW (memory ignored): %d symbols, %s to %s, starting equity $%s.",
              len(frames), curve.index[0].strftime(DAY), curve.index[-1].strftime(DAY), f"{equity:,.0f}")
     for t in trades[-8:]:
@@ -100,6 +132,7 @@ def replay_memory(cfg, equity: float, history: str) -> None:
         return verdict.allow
 
     trades, curve = bot.simulate_daily(frames, cfg, equity, start_day=start, entry_filter=ask_memory)
+    describe_sample(cfg, frames, curve, "local raw and reconciled paper ledger")
     log.info("REPLAY MEMORY (walk-forward: each decision only uses outcomes already known on that day): "
              "%d symbols, %s to %s.", len(frames), curve.index[0].strftime(DAY), curve.index[-1].strftime(DAY))
 

@@ -11,6 +11,7 @@ const companyCoverage = {
     "history": {
       "from": "2026-07-10",
       "end": "2026-12-07",
+      "close": 124.67,
       "gain": -25.79607914981722,
       "benchmark": -4.478442221624723,
       "dd": -47.85782610884559
@@ -67,6 +68,7 @@ const companyCoverage = {
     "history": {
       "from": "2025-12-04",
       "end": "2026-12-07",
+      "close": 349.45999,
       "gain": 24.495895101678112,
       "benchmark": 5.369745242190205,
       "dd": -12.70622421617309
@@ -91,6 +93,7 @@ const companyCoverage = {
     "history": {
       "from": "2025-12-04",
       "end": "2026-12-07",
+      "close": 308.42999,
       "gain": -16.898828422439138,
       "benchmark": 5.369745242190205,
       "dd": -24.064022862011935
@@ -107,6 +110,7 @@ const companyCoverage = {
     "history": {
       "from": "2025-12-04",
       "end": "2026-12-07",
+      "close": 164.99001,
       "gain": -18.269178183979783,
       "benchmark": 5.369745242190205,
       "dd": -38.1756866220776
@@ -123,6 +127,7 @@ const companyCoverage = {
     "history": {
       "from": "2025-12-04",
       "end": "2026-12-07",
+      "close": 563.69,
       "gain": -5.918387518371437,
       "benchmark": 5.369745242190205,
       "dd": -52.065921643986826
@@ -139,6 +144,7 @@ const companyCoverage = {
     "history": {
       "from": "2025-12-04",
       "end": "2026-12-07",
+      "close": 110.64,
       "gain": 42.283950617283935,
       "benchmark": 5.369745242190205,
       "dd": -30.27692307692308
@@ -155,6 +161,7 @@ const companyCoverage = {
     "history": {
       "from": "2025-12-04",
       "end": "2026-12-07",
+      "close": 212.02,
       "gain": 39.24866276426264,
       "benchmark": 5.369745242190205,
       "dd": -21.52971449347453
@@ -171,6 +178,7 @@ const companyCoverage = {
     "history": {
       "from": "2025-12-04",
       "end": "2026-12-07",
+      "close": 132.94,
       "gain": 26.045320944344354,
       "benchmark": 5.369745242190205,
       "dd": -20.245081118398332
@@ -187,6 +195,7 @@ const companyCoverage = {
     "history": {
       "from": "2025-12-04",
       "end": "2026-12-07",
+      "close": 332.60999,
       "gain": 13.962174123284242,
       "benchmark": 5.369745242190205,
       "dd": -25.072134200723994
@@ -203,6 +212,7 @@ const companyCoverage = {
     "history": {
       "from": "2025-12-04",
       "end": "2026-12-07",
+      "close": 801.5,
       "gain": -4.336204138400291,
       "benchmark": 5.369745242190205,
       "dd": -31.3678826533059
@@ -219,6 +229,7 @@ const companyCoverage = {
     "history": {
       "from": "2025-12-04",
       "end": "2026-12-07",
+      "close": 352.20001,
       "gain": 0.29330522842767603,
       "benchmark": 5.369745242190205,
       "dd": -28.10382375920787
@@ -235,6 +246,7 @@ const companyCoverage = {
     "history": {
       "from": "2025-12-04",
       "end": "2026-12-07",
+      "close": 268.07999,
       "gain": -12.958213349726066,
       "benchmark": 5.369745242190205,
       "dd": -37.49962222459611
@@ -251,6 +263,7 @@ const companyCoverage = {
     "history": {
       "from": "2025-12-04",
       "end": "2026-12-07",
+      "close": 55.64,
       "gain": 37.38271604938272,
       "benchmark": 5.369745242190205,
       "dd": -63.61572300269618
@@ -297,6 +310,7 @@ const companyCoverage = {
     "history": {
       "from": "2025-12-04",
       "end": "2026-12-07",
+      "close": 267.91,
       "gain": 32.314302647175055,
       "benchmark": 5.369745242190205,
       "dd": -10.959120534277444
@@ -325,6 +339,7 @@ const companyCoverage = {
     "history": {
       "from": "2025-12-04",
       "end": "2026-12-07",
+      "close": 314.78,
       "gain": -0.4175925207974607,
       "benchmark": 5.369745242190205,
       "dd": -15.471740697281632
@@ -341,6 +356,7 @@ const companyCoverage = {
     "history": {
       "from": "2025-12-04",
       "end": "2026-12-07",
+      "close": 96.34,
       "gain": 36.74946770759404,
       "benchmark": 5.369745242190205,
       "dd": -8.496812162824918
@@ -357,6 +373,7 @@ const companyCoverage = {
     "history": {
       "from": "2025-12-04",
       "end": "2026-12-07",
+      "close": 284.07001,
       "gain": -7.930900112435979,
       "benchmark": 5.369745242190205,
       "dd": -32.305166246408255
@@ -373,6 +390,7 @@ const companyCoverage = {
     "history": {
       "from": "2025-12-04",
       "end": "2026-12-07",
+      "close": 191.08,
       "gain": 12.88474035564482,
       "benchmark": 5.369745242190205,
       "dd": -19.134070213618937
@@ -389,6 +407,7 @@ const companyCoverage = {
     "history": {
       "from": "2025-12-04",
       "end": "2026-12-07",
+      "close": 143.05,
       "gain": 41.78808603429478,
       "benchmark": 5.369745242190205,
       "dd": -15.110258868648119
@@ -465,6 +484,7 @@ const companyCoverage = {
     "history": {
       "from": "2025-12-04",
       "end": "2026-12-07",
+      "close": 458.57001,
       "gain": -4.631476166708248,
       "benchmark": 5.369745242190205,
       "dd": -28.289501001778405
@@ -493,6 +513,7 @@ const companyCoverage = {
     "history": {
       "from": "2025-12-04",
       "end": "2026-12-07",
+      "close": 34.19,
       "gain": -47.95250418632973,
       "benchmark": 5.369745242190205,
       "dd": -51.431100619651815
@@ -509,6 +530,7 @@ const companyCoverage = {
     "history": {
       "from": "2025-12-04",
       "end": "2026-12-07",
+      "close": 28.92,
       "gain": 12.529182879377432,
       "benchmark": 5.369745242190205,
       "dd": -17.09281961471103
@@ -525,6 +547,7 @@ const companyCoverage = {
     "history": {
       "from": "2025-12-04",
       "end": "2026-12-07",
+      "close": 176.77,
       "gain": 21.608420473307643,
       "benchmark": 5.369745242190205,
       "dd": -16.154306220095695
@@ -541,6 +564,7 @@ const companyCoverage = {
     "history": {
       "from": "2025-12-04",
       "end": "2026-12-07",
+      "close": 203.16,
       "gain": 18.592026151421393,
       "benchmark": 5.369745242190205,
       "dd": -20.05854716135762
@@ -557,6 +581,7 @@ const companyCoverage = {
     "history": {
       "from": "2025-12-04",
       "end": "2026-12-07",
+      "close": 408.73001,
       "gain": 44.50415257188784,
       "benchmark": 5.369745242190205,
       "dd": -10.2487261467197
@@ -573,6 +598,7 @@ const companyCoverage = {
     "history": {
       "from": "2025-12-04",
       "end": "2026-12-07",
+      "close": 358.60001,
       "gain": 7.529467376217203,
       "benchmark": 5.369745242190205,
       "dd": -27.294677277980206
@@ -589,6 +615,7 @@ const companyCoverage = {
     "history": {
       "from": "2025-12-04",
       "end": "2026-12-07",
+      "close": 433.56,
       "gain": 32.54661777601291,
       "benchmark": 5.369745242190205,
       "dd": -17.350936905694148
@@ -605,6 +632,7 @@ const companyCoverage = {
     "history": {
       "from": "2025-12-04",
       "end": "2026-12-07",
+      "close": 48.72,
       "gain": 18.08046534173533,
       "benchmark": 5.369745242190205,
       "dd": -19.047619047619058
@@ -621,6 +649,7 @@ const companyCoverage = {
     "history": {
       "from": "2025-12-04",
       "end": "2026-12-07",
+      "close": 125.72,
       "gain": 9.474050853361193,
       "benchmark": 5.369745242190205,
       "dd": -23.524590163934423
@@ -637,6 +666,7 @@ const companyCoverage = {
     "history": {
       "from": "2025-12-04",
       "end": "2026-12-07",
+      "close": 162.14999,
       "gain": 38.42409936827729,
       "benchmark": 5.369745242190205,
       "dd": -20.65084271301102
@@ -652,8 +682,9 @@ const companyCoverage = {
     "test": "Compare the index with its equal-weighted equivalent and count how many sectors gained over the same period.",
     "risk": "If the largest holdings reverse together, gains elsewhere may provide little protection.",
     "history": {
-      "from": 1764858600,
-      "end": 1796653800,
+      "from": "2025-12-04",
+      "end": "2026-12-07",
+      "close": 721.14001,
       "gain": 5.369745242190205,
       "benchmark": 5.369745242190205,
       "dd": -11.459526699372603
@@ -669,8 +700,9 @@ const companyCoverage = {
     "test": "Compare changes in forward earnings estimates with changes in valuation multiples for the largest holdings.",
     "risk": "Overlapping positions in SPY and QQQ can amplify exposure to the same businesses.",
     "history": {
-      "from": 1764858600,
-      "end": 1796653800,
+      "from": "2025-12-04",
+      "end": "2026-12-07",
+      "close": 644.15997,
       "gain": 3.406422769448092,
       "benchmark": 5.369745242190205,
       "dd": -19.904953001538306
@@ -686,8 +718,9 @@ const companyCoverage = {
     "test": "Compare small business lending standards and interest expense with operating earnings.",
     "risk": "Credit losses can lead banks to tighten lending even as benchmark rates fall.",
     "history": {
-      "from": 1764858600,
-      "end": 1796653800,
+      "from": "2025-12-04",
+      "end": "2026-12-07",
+      "close": 271.44,
       "gain": 7.791275204857628,
       "benchmark": 5.369745242190205,
       "dd": -15.890396276508568
@@ -703,8 +736,9 @@ const companyCoverage = {
     "test": "Rank constituents by absolute dollar change and check for stock splits before interpreting performance.",
     "risk": "A few high-priced stocks can dominate an index of just 30 companies.",
     "history": {
-      "from": 1764858600,
-      "end": 1796653800,
+      "from": "2025-12-04",
+      "end": "2026-12-07",
+      "close": 504.42001,
       "gain": 5.291502175224871,
       "benchmark": 5.369745242190205,
       "dd": -11.372305226506507
@@ -720,8 +754,9 @@ const companyCoverage = {
     "test": "Compare operating cash flow and working capital with sales across the largest cyclical holdings.",
     "risk": "A slowdown can leave manufacturers with excess inventory and lower margins.",
     "history": {
-      "from": 1764858600,
-      "end": 1796653800,
+      "from": "2025-12-04",
+      "end": "2026-12-07",
+      "close": 662.06,
       "gain": 9.043890009259957,
       "benchmark": 5.369745242190205,
       "dd": -12.67661823701518
@@ -737,8 +772,9 @@ const companyCoverage = {
     "test": "Compare chip orders and customer capital budgets with software retention and operating margins.",
     "risk": "A few large customers cutting budgets could affect several suppliers at once.",
     "history": {
-      "from": 1764858600,
-      "end": 1796653800,
+      "from": "2025-12-04",
+      "end": "2026-12-07",
+      "close": 157.23,
       "gain": 8.03586766070017,
       "benchmark": 5.369745242190205,
       "dd": -26.232678217821793
@@ -754,8 +790,9 @@ const companyCoverage = {
     "test": "Read deposit costs, net interest margins and charge-offs together. Separate banks from insurers and capital markets firms.",
     "risk": "An abrupt rise in defaults can outweigh improved interest income.",
     "history": {
-      "from": 1764858600,
-      "end": 1796653800,
+      "from": "2025-12-04",
+      "end": "2026-12-07",
+      "close": 56.25,
       "gain": 4.8266865449124285,
       "benchmark": 5.369745242190205,
       "dd": -15.230496453900699
@@ -771,8 +808,9 @@ const companyCoverage = {
     "test": "Compare realised oil prices and production costs with refining margins and capital spending.",
     "risk": "A supply shock can lift crude temporarily while weakening demand for refined products.",
     "history": {
-      "from": 1764858600,
-      "end": 1796653800,
+      "from": "2025-12-04",
+      "end": "2026-12-07",
+      "close": 62.49,
       "gain": 35.52374756018217,
       "benchmark": 5.369745242190205,
       "dd": -15.585038363171355
@@ -788,8 +826,9 @@ const companyCoverage = {
     "test": "Track procedure volumes, insurance loss ratios and drug patent expiries separately.",
     "risk": "Payment reforms or a major patent expiry can offset steady demand for care.",
     "history": {
-      "from": 1764858600,
-      "end": 1796653800,
+      "from": "2025-12-04",
+      "end": "2026-12-07",
+      "close": 185.34,
       "gain": 20.42885772767107,
       "benchmark": 5.369745242190205,
       "dd": -10.83645443196004
@@ -805,8 +844,9 @@ const companyCoverage = {
     "test": "Compare new orders with shipments, cancellation rates and the cash required for inventory.",
     "risk": "Long delivery delays can push revenue out while labour and materials must be paid for now.",
     "history": {
-      "from": 1764858600,
-      "end": 1796653800,
+      "from": "2025-12-04",
+      "end": "2026-12-07",
+      "close": 166.91,
       "gain": 7.676931015865507,
       "benchmark": 5.369745242190205,
       "dd": -16.159986926169466
@@ -822,8 +862,9 @@ const companyCoverage = {
     "test": "Compare transaction counts, average order values and gross margins across the largest retailers.",
     "risk": "A rise in borrowing costs can hit purchases financed with credit particularly hard.",
     "history": {
-      "from": 1764858600,
-      "end": 1796653800,
+      "from": "2025-12-04",
+      "end": "2026-12-07",
+      "close": 117.33,
       "gain": -1.4613252708490787,
       "benchmark": 5.369745242190205,
       "dd": -15.14616125923547
@@ -839,8 +880,9 @@ const companyCoverage = {
     "test": "Compare branded unit sales and promotions with private-label market share and input costs.",
     "risk": "Reliable demand for a product category does not guarantee demand for a particular brand.",
     "history": {
-      "from": 1764858600,
-      "end": 1796653800,
+      "from": "2025-12-04",
+      "end": "2026-12-07",
+      "close": 92.45,
       "gain": 17.84576163161249,
       "benchmark": 5.369745242190205,
       "dd": -10.754360626597048
@@ -856,8 +898,9 @@ const companyCoverage = {
     "test": "Compare approved returns, project timelines and borrowing costs with the timing of rate decisions.",
     "risk": "Delays in cost recovery can leave utilities funding projects through debt or new shares.",
     "history": {
-      "from": 1764858600,
-      "end": 1796653800,
+      "from": "2025-12-04",
+      "end": "2026-12-07",
+      "close": 44.16,
       "gain": 1.0295126973232538,
       "benchmark": 5.369745242190205,
       "dd": -17.766603813115434
@@ -873,8 +916,9 @@ const companyCoverage = {
     "test": "Compare realised selling prices, energy costs and utilisation across chemicals and metals holdings.",
     "risk": "Additional production capacity can lower margins even as end demand improves.",
     "history": {
-      "from": 1764858600,
-      "end": 1796653800,
+      "from": "2025-12-04",
+      "end": "2026-12-07",
+      "close": 51.72,
       "gain": 16.920990166158024,
       "benchmark": 5.369745242190205,
       "dd": -12.383439015292808
@@ -890,8 +934,9 @@ const companyCoverage = {
     "test": "Match upcoming debt maturities against lease renewals, occupancy and changes in cash rents.",
     "risk": "Expensive refinancing can reduce distributable cash before rents reset.",
     "history": {
-      "from": 1764858600,
-      "end": 1796653800,
+      "from": "2025-12-04",
+      "end": "2026-12-07",
+      "close": 44.19,
       "gain": 7.7804878048780335,
       "benchmark": 5.369745242190205,
       "dd": -11.823516626820252
@@ -907,8 +952,9 @@ const companyCoverage = {
     "test": "Compare advertising prices and impressions with subscriber churn and network investment.",
     "risk": "A decline in advertising budgets can overwhelm stable subscription revenue elsewhere in the fund.",
     "history": {
-      "from": 1764858600,
-      "end": 1796653800,
+      "from": "2025-12-04",
+      "end": "2026-12-07",
+      "close": 109.91,
       "gain": -5.078158735642124,
       "benchmark": 5.369745242190205,
       "dd": -16.805463024650223
@@ -924,8 +970,9 @@ const companyCoverage = {
     "test": "Track customer inventories, foundry utilisation and equipment orders across consecutive quarters.",
     "risk": "Double ordering during shortages can make underlying demand look stronger than it is.",
     "history": {
-      "from": 1764858600,
-      "end": 1796653800,
+      "from": "2025-12-04",
+      "end": "2026-12-07",
+      "close": 423.32001,
       "gain": 17.068583598767063,
       "benchmark": 5.369745242190205,
       "dd": -40.19225038610203
@@ -941,8 +988,9 @@ const companyCoverage = {
     "test": "Compare cash runway with trial readout dates and regulatory decisions. Distinguish established producers from development-stage firms.",
     "risk": "Trial failures and discounted share issues can coincide when financing is scarce.",
     "history": {
-      "from": 1764858600,
-      "end": 1796653800,
+      "from": "2025-12-04",
+      "end": "2026-12-07",
+      "close": 226.25,
       "gain": 31.45662657602695,
       "benchmark": 5.369745242190205,
       "dd": -9.763492063492063
@@ -958,8 +1006,9 @@ const companyCoverage = {
     "test": "Compare same-property income and leasing spreads across residential, industrial and commercial properties.",
     "risk": "Higher capitalisation rates can lower property values even with stable rental income.",
     "history": {
-      "from": 1764858600,
-      "end": 1796653800,
+      "from": "2025-12-04",
+      "end": "2026-12-07",
+      "close": 96.25,
       "gain": 6.968215158924207,
       "benchmark": 5.369745242190205,
       "dd": -12.14462605250124
@@ -975,8 +1024,9 @@ const companyCoverage = {
     "test": "Compare local equity returns with changes in the yen, euro and other major portfolio currencies.",
     "risk": "A strengthening dollar may erase local-market gains.",
     "history": {
-      "from": 1764858600,
-      "end": 1796653800,
+      "from": "2025-12-04",
+      "end": "2026-12-07",
+      "close": 101.52,
       "gain": 5.959711929861178,
       "benchmark": 5.369745242190205,
       "dd": -11.644150353827776
@@ -992,8 +1042,9 @@ const companyCoverage = {
     "test": "Compare country contributions, local currencies and earnings revisions before attributing a move to emerging markets broadly.",
     "risk": "Currency stress and tighter funding can reinforce each other in economies reliant on foreign borrowing.",
     "history": {
-      "from": 1764858600,
-      "end": 1796653800,
+      "from": "2025-12-04",
+      "end": "2026-12-07",
+      "close": 58.03,
       "gain": 6.8102337566722015,
       "benchmark": 5.369745242190205,
       "dd": -24.392641482937783
@@ -1009,8 +1060,9 @@ const companyCoverage = {
     "test": "Compare local share returns with the exchange rate and separate overseas sales from domestic demand.",
     "risk": "An abrupt currency reversal can change earnings expectations and portfolio translation at the same time.",
     "history": {
-      "from": 1764858600,
-      "end": 1796653800,
+      "from": "2025-12-04",
+      "end": "2026-12-07",
+      "close": 89.51,
       "gain": 7.043769433149971,
       "benchmark": 5.369745242190205,
       "dd": -15.998791784132083
@@ -1026,8 +1078,9 @@ const companyCoverage = {
     "test": "Compare major sector weights with changes in credit growth, consumer spending and earnings estimates.",
     "risk": "Regulatory changes or shifts in foreign investor access can move valuations independently of profits.",
     "history": {
-      "from": 1764858600,
-      "end": 1796653800,
+      "from": "2025-12-04",
+      "end": "2026-12-07",
+      "close": 31.32,
       "gain": -20.325616891376242,
       "benchmark": 5.369745242190205,
       "dd": -23.835213339872496
@@ -1043,8 +1096,9 @@ const companyCoverage = {
     "test": "Compare changes in long-term yields with current effective duration. Separate rate expectations from changes in the term premium.",
     "risk": "Long yields can rise even while short-term policy rates fall.",
     "history": {
-      "from": 1764858600,
-      "end": 1796653800,
+      "from": "2025-12-04",
+      "end": "2026-12-07",
+      "close": 80.63,
       "gain": -8.974937909234592,
       "benchmark": 5.369745242190205,
       "dd": -15.09579387800043
@@ -1060,8 +1114,9 @@ const companyCoverage = {
     "test": "Compare movements in seven- and ten-year yields with the short end and check the fund’s duration.",
     "risk": "Persistent inflation can push intermediate yields higher and reduce bond prices.",
     "history": {
-      "from": 1764858600,
-      "end": 1796653800,
+      "from": "2025-12-04",
+      "end": "2026-12-07",
+      "close": 90.97,
       "gain": -5.89634840177925,
       "benchmark": 5.369745242190205,
       "dd": -9.25604653536074
@@ -1077,8 +1132,9 @@ const companyCoverage = {
     "test": "Compare spreads with default rates, refinancing needs and interest coverage among lower-rated issuers.",
     "risk": "Credit spreads can widen quickly when liquidity falls, even if Treasury prices rise.",
     "history": {
-      "from": 1764858600,
-      "end": 1796653800,
+      "from": "2025-12-04",
+      "end": "2026-12-07",
+      "close": 76.16,
       "gain": -5.684210526315791,
       "benchmark": 5.369745242190205,
       "dd": -6.183789110618387
@@ -1094,8 +1150,9 @@ const companyCoverage = {
     "test": "Compare the fund with Treasuries of similar duration and check changes in corporate spreads and ratings.",
     "risk": "A simultaneous rise in yields and spreads can magnify losses.",
     "history": {
-      "from": 1764858600,
-      "end": 1796653800,
+      "from": "2025-12-04",
+      "end": "2026-12-07",
+      "close": 103.21,
       "gain": -6.992880958817704,
       "benchmark": 5.369745242190205,
       "dd": -8.852488363766565
@@ -1111,8 +1168,9 @@ const companyCoverage = {
     "test": "Compare gold with inflation-adjusted Treasury yields, the dollar and changes in bullion holdings.",
     "risk": "The relationship with real yields can change during periods of unusually strong physical demand.",
     "history": {
-      "from": 1764858600,
-      "end": 1796653800,
+      "from": "2025-12-04",
+      "end": "2026-12-07",
+      "close": 346.38,
       "gain": -10.526179836230721,
       "benchmark": 5.369745242190205,
       "dd": -34.89211403291216
@@ -1128,8 +1186,9 @@ const companyCoverage = {
     "test": "Compare silver with gold, industrial production and demand from electronics and solar manufacturers.",
     "risk": "A manufacturing downturn can weaken silver even when demand for gold is resilient.",
     "history": {
-      "from": 1764858600,
-      "end": 1796653800,
+      "from": "2025-12-04",
+      "end": "2026-12-07",
+      "close": 40.89,
       "gain": -21.000772797527045,
       "benchmark": 5.369745242190205,
       "dd": -65.11363636363636
@@ -1145,8 +1204,9 @@ const companyCoverage = {
     "test": "Compare the prices and weights of the contracts held with the next delivery months and inspect the roll schedule.",
     "risk": "A sharp change in the futures curve can make the fund diverge substantially from spot oil.",
     "history": {
-      "from": 1764858600,
-      "end": 1796653800,
+      "from": "2025-12-04",
+      "end": "2026-12-07",
+      "close": 135.47,
       "gain": 89.76047065415325,
       "benchmark": 5.369745242190205,
       "dd": -32.48562156867014

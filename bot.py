@@ -60,6 +60,7 @@ from alpaca.trading.requests import (
 from dotenv import load_dotenv
 
 import adaptive_filter
+import paper_fills
 import memory
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -348,12 +349,14 @@ class Broker:
         """Every open position as {symbol: (shares, market value)}."""
         return {p.symbol: (float(p.qty), float(p.market_value)) for p in self.client.get_all_positions()}
 
-    def position_pnl(self, symbol: str) -> float | None:
-        """Unrealised profit or loss on an open position, in dollars."""
-        for pos in self.client.get_all_positions():
-            if pos.symbol == symbol:
-                return float(pos.unrealized_pl)
-        return None
+    def paper_order(self, order_id, client_id):
+        if order_id:
+            return self.client.get_order_by_id(order_id)
+        return self.client.get_order_by_client_id(client_id)
+
+    def paper_history(self, symbol, start):
+        return self.client.get_orders(GetOrdersRequest(
+            status=QueryOrderStatus.ALL, symbols=[symbol], after=start, limit=500, nested=False))
 
     def last_price(self, symbol: str) -> float | None:
         """Latest traded price (read-only market data), or None if it cannot be fetched."""
@@ -996,8 +999,12 @@ def bar_setup(bar) -> str:
 def load_memory(cfg: Config) -> adaptive_filter.Memory:
     """Read both memory files fresh (they are small) and return them ready to be asked about a signal."""
     memory.ensure()
-    return adaptive_filter.Memory(memory.read_ledger(), memory.parse_warnings(memory.read_learnings()),
-                                  cfg.memory_min_losses, cfg.memory_cooldown_days)
+    rows = memory.read_ledger()
+    # Discard stale warnings derived from estimated historical paper exits.
+    supported = {(w["symbol"], w["setup"]) for w in adaptive_filter.derive_lessons(rows, cfg.memory_min_losses)}
+    warnings = [w for w in memory.parse_warnings(memory.read_learnings())
+                if (w["symbol"], w["setup"]) in supported]
+    return adaptive_filter.Memory(rows, warnings, cfg.memory_min_losses, cfg.memory_cooldown_days)
 
 
 def refresh_learnings(cfg: Config) -> list[dict]:
@@ -1140,25 +1147,9 @@ def run_daily(cfg: Config, broker: Broker | None, dry_run: bool, fallback_equity
     latest_key = latest.strftime("%Y-%m-%d")
     positions = broker.positions() if broker else {}
 
-    # 0. Anything held at the end of the last run that is gone now was closed by its stop-loss in between.
     sold, bought = [], []
     if broker and not dry_run:
-        stopped = [s for s in state.get("held", []) if s not in positions and s != core]
-        if stopped:
-            log.info("Closed since the last run (stop-loss hit): %s.", ", ".join(stopped))
-            notify("STOP-LOSS HIT since the last run - no longer holding: " + ", ".join(stopped))
-            rows = []
-            for sym in stopped:
-                info = state["open"].pop(sym, None)
-                if info:                      # the fill price is not known here, so the loss is taken from the stop price
-                    rows.append(memory.row(latest_key, sym, "SELL", info["stop"], info["shares"],
-                                           f"stop-loss hit (estimated at the stop price); setup={info['setup']}; "
-                                           f"entry={info['entry_date']}", "paper", "loss",
-                                           (info["stop"] - info["entry"]) * info["shares"]))
-            if rows:
-                memory.append_rows(rows)
-                refresh_learnings(cfg)
-            save_state(state)
+        paper_fills.reconcile(state, positions, broker, save_state, lambda: refresh_learnings(cfg))
 
     # 1. Sell positions whose trend has ended on any bar since the last check.
     for sym in sorted(signals):
@@ -1185,21 +1176,28 @@ def run_daily(cfg: Config, broker: Broker | None, dry_run: bool, fallback_equity
         if cfg.memory_enabled and info:
             verdict = load_memory(cfg).check(sym, info["setup"], latest_key)
             log.info("MEMORY before selling %s: %s. Exits are never blocked.", sym, verdict.reason)
-        pnl = getattr(broker, "position_pnl", lambda s: None)(sym)
+        if info and info.get("exit_id"):
+            prior = broker.paper_order(info["exit_id"], None)
+            if prior.status not in ("canceled", "expired", "rejected"):
+                log.info("%s: previous exit awaiting reconciliation.", sym)
+                continue
+        # A previous close may already be working if its reply was interrupted.
+        if any(o.side == OrderSide.SELL and o.type == "market" for o in broker.open_orders(sym)):
+            log.info("%s: market exit already pending.", sym)
+            continue
         broker.cancel_all(sym)
+        qty = broker.position_qty(sym)
+        if qty <= 0:
+            log.info("%s: no long position left to close.", sym)
+            continue
         order = broker.close_position(sym)
-        state["last_checked"][sym] = latest_key
-        state["open"].pop(sym, None)
+        if info:
+            info["exit_id"] = str(order.id)
         save_state(state)
-        log.info("SELL %g %s: %s on %s (order %s).", qty, sym, why, hits.index[-1].strftime("%Y-%m-%d"), order.id)
+        log.info("SELL %g %s: %s on %s (order %s, confirmation pending).", qty, sym, why,
+                 hits.index[-1].strftime("%Y-%m-%d"), order.id)
         notify(f"ORDER SENT: SELL {qty:g} {sym} at market - the trend has ended ({why}).")
         sold.append(sym)
-        if info:
-            outcome = "" if pnl is None else "win" if pnl > 0 else "loss"
-            memory.append_rows([memory.row(latest_key, sym, "SELL", float(bar["Close"]), qty,
-                                           f"trend ended ({why}); setup={info['setup']}; entry={info['entry_date']}",
-                                           "paper", outcome, pnl)])
-            refresh_learnings(cfg)
 
     # 2. Buy fresh dip recoveries, sized by volatility, never borrowing.
     if broker:
@@ -1246,6 +1244,9 @@ def run_daily(cfg: Config, broker: Broker | None, dry_run: bool, fallback_equity
         if positions.get(sym, (0.0, 0.0))[0] > 0:
             log.info("%s: buy signal, but already holding it.", sym)
             continue
+        if sym in state["open"] or sym in sold:
+            log.info("%s: entry or exit pending reconciliation.", sym)
+            continue
         if state["handled_entry"].get(sym) == latest_key:
             log.info("%s: buy signal already acted on.", sym)
             continue
@@ -1279,24 +1280,27 @@ def run_daily(cfg: Config, broker: Broker | None, dry_run: bool, fallback_equity
             log.info("DRY RUN - would %s", text)
             room -= shares * price
             continue
-        try:
-            order = broker.submit_buy_with_stop(sym, shares, stop, f"{sym}-{latest_key}-daily")
-        except APIError as err:
-            state["handled_entry"][sym] = latest_key
-            save_state(state)
-            log.error("%s: ORDER REJECTED by Alpaca: %s", sym, err)
-            notify(f"ORDER REJECTED by Alpaca for {sym}: {err}")
-            continue
-        room -= shares * price
+        # Save the intent before submission. After an interrupted reply, look
+        # up this same client ID instead of guessing whether it was filled.
+        client_id = f"{sym}-{latest_key}-daily"
         state["handled_entry"][sym] = latest_key
         state["last_checked"][sym] = latest_key
-        state["open"][sym] = {"setup": setup, "entry_date": latest_key, "shares": shares, "entry": price, "stop": stop}
+        state["open"][sym] = {"setup": setup, "entry_date": latest_key,
+                              "client_id": client_id, "stop": stop}
+        save_state(state)
+        try:
+            order = broker.submit_buy_with_stop(sym, shares, stop, client_id)
+        except APIError as err:
+            # Leave uncertain submissions pending and reserve their cash this pass.
+            room -= shares * price
+            log.error("%s: submission unconfirmed. Check client order %s (%s).", sym, client_id, err)
+            continue
+        room -= shares * price
+        state["open"][sym]["order_id"] = str(order.id)
         save_state(state)
         log.info("%s (order %s, status %s)", text, order.id, order.status)
         notify("ORDER SENT: " + text)
         bought.append(sym)
-        memory.append_rows([memory.row(latest_key, sym, "BUY", price, shares,
-                                       f"dip recovery in an uptrend; setup={setup}", "paper", "open")])
 
     if not dry_run:
         if broker:
@@ -1503,10 +1507,29 @@ def main() -> None:
                         help="replay the daily strategy without memory, record real outcomes in data/ledger.csv")
     parser.add_argument("--replay-memory", action="store_true",
                         help="replay again with the memory filter and compare it against the raw replay")
+    parser.add_argument("--same-sample", action="store_true",
+                        help="compare raw and filtered runs using only this sample's closed outcomes")
+    parser.add_argument("--archive", action="store_true",
+                        help="use the committed daily price archive with --same-sample")
     parser.add_argument("--memory-reset", action="store_true", help="empty data/ledger.csv and data/learnings.md")
     parser.add_argument("--test-discord", action="store_true",
                         help="send one test message to the Discord webhook in .env and exit")
     args = parser.parse_args()
+    if args.archive and not args.same_sample:
+        parser.error("--archive requires --same-sample")
+    if args.same_sample and any((args.replay_memory, args.replay_raw, args.memory_reset,
+                                 args.test_discord, args.once, args.backtest, args.backscan, args.dry_run)):
+        parser.error("--same-sample is a standalone, read-only comparison")
+    if args.same_sample:
+        if not math.isfinite(args.equity) or args.equity <= 0:
+            parser.error("--equity must be positive and finite")
+        import replay
+        logging.basicConfig(level=logging.INFO, format="%(message)s")
+        cfg = load_config(args.config)
+        if cfg.mode != "daily":
+            parser.error("--same-sample needs daily mode")
+        replay.same_sample(cfg, args.equity, args.history, args.archive)
+        return
     if not math.isfinite(args.equity) or args.equity <= 0:
         parser.error("--equity must be positive and finite")
 

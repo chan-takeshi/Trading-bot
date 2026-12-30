@@ -32,7 +32,20 @@
   slider.value = last;
   let model = "memory", width, x, y, losses;
   const percent = n => (n>0?"+":"")+n.toFixed(2)+"%";
+  const exact = new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"});
+  function reading() {
+    const change = Math.round(100*(curves.memory[last]-curves.raw[last]))/100;
+    const effect = change ? (change>0 ? "raised" : "lowered")+" the ending balance by "+exact.format(Math.abs(change)) : "left the ending balance unchanged";
+    const other = model==="memory" ? "raw" : "memory";
+    const label = id => id==="memory" ? "on" : "off";
+    const later = results[model].late;
+    const result = later ? (later<0?"lost ":"gained ")+Math.abs(later).toFixed(2)+"%" : "broke even";
+    return "On "+money.format(publicStudy.capital)+" in this sample, memory "+effect+
+      ". From "+day(split)+", the strategy "+result+" with memory "+label(model)+
+      ", compared with "+percent(results[other].late)+" with memory "+label(other)+".";
+  }
   function summary() {
+    el("memory-reading").textContent = reading();
     const run = results[model];
     el("summary-dates").textContent = "Full study · "+day(0)+" – "+day(last)+" · "+(model==="memory"?"Memory on":"Memory off");
     el("strategy-return").textContent = percent(run.total);

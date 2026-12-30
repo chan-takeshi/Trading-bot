@@ -6,7 +6,7 @@ const instrumentNews = (() => {
   const editionDate = "7 Dec 2026";
   const cachedFeeds = new Map();
   const dayFormat = new Intl.DateTimeFormat("en-GB", { day:"numeric", month:"short", year:"numeric", timeZone:"UTC" });
-  const clockFormat = new Intl.DateTimeFormat("en-GB", { day:"numeric", month:"short", hour:"2-digit", minute:"2-digit", timeZone:"UTC" });
+  const clockFormat = new Intl.DateTimeFormat("en-GB", { day:"numeric", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit", timeZone:"UTC" });
   let active = null;
 
   function decodeFeedText(value) {
@@ -86,11 +86,11 @@ const instrumentNews = (() => {
   function showSaved(symbol, cached) {
     if (cached) {
       showStories(cached.items);
-      return "Headlines last checked " + clockFormat.format(cached.checked) + " UTC.";
+      return "Saved headlines · checked " + clockFormat.format(cached.checked) + " UTC.";
     }
     const reading = instrumentProfiles[symbol].reading;
     showStories([{...reading, time:reading.published ? Date.parse(reading.published + "T12:00:00Z") : null}]);
-    return "Showing selected coverage saved " + editionDate + ".";
+    return "Saved headlines · selected on " + editionDate + ".";
   }
 
   async function getJson(url, signal) {
@@ -169,12 +169,8 @@ const instrumentNews = (() => {
     const refresh = document.getElementById("news-refresh");
     const saved = readCache(symbol);
     const label = showSaved(symbol, saved);
-    if (!force && saved && Date.now() - saved.checked < cacheTime) {
-      status.textContent = label;
-      return;
-    }
-    if (navigator.onLine === false) {
-      status.textContent = "Offline. " + label;
+    if (navigator.onLine === false || (!force && saved && Date.now() - saved.checked < cacheTime)) {
+      status.textContent = (navigator.onLine === false ? "Offline. " : "") + label;
       return;
     }
     refresh.disabled = true;

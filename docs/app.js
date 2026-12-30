@@ -117,7 +117,7 @@ function render(focus = false) {
   const base = path.split("/")[0].toLowerCase();
   if (homeRoutes.has(base)) {
     surface("home",base);
-    document.title = "QuantHangar | SPY strategy research";
+    document.title = "Signal Lab · SPY strategy research | QuantHangar";
 
     showReplayBars();
     queueLandingMotion();
@@ -127,7 +127,7 @@ function render(focus = false) {
   if (base === "simulator") {
     if (!labFrame.hasAttribute("src")) labFrame.src=labFrame.dataset.src;
     surface("lab");
-    document.title="QuantLab · QuantHangar";
+    document.title="QuantLab · Trading simulator | QuantHangar";
     if(focus) routeFocus("lab",base);
     return;
   }

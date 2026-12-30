@@ -56,7 +56,7 @@ class ReplayTests(unittest.TestCase):
 
     def test_cooldown_uses_last_closed_trade_only(self):
         rows = [dict(timestamp="2025-01-0"+str(i), symbol="A", mode="paper",
-                     action="SELL", reason="", pnl=p, outcome="win" if p > 0 else "loss")
+                     action="SELL", reason="entry_order=test", pnl=p, outcome="win" if p > 0 else "loss")
                 for i, p in [(1, 10), (3, -5), (5, 8)]]
         mem = adaptive_filter.Memory(rows, [], cooldown_days=20)
         self.assertIsNone(mem.recent_loss("A", "2025-01-03"))
@@ -77,7 +77,7 @@ class ReplayTests(unittest.TestCase):
 
     def test_cooldown_boundary_and_future_trade(self):
         rows = [dict(timestamp=day, symbol="A", action="SELL", mode="paper",
-                     reason="", outcome=outcome, pnl=pnl)
+                     reason="entry_order=test", outcome=outcome, pnl=pnl)
                 for day, outcome, pnl in [("2025-01-25", "win", 20), ("2025-01-01", "loss", -5)]]
         mem = adaptive_filter.Memory(rows, [], cooldown_days=20)
         self.assertEqual(mem.recent_loss("A", "2025-01-21"), ("2025-01-01", -5))

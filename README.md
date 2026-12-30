@@ -2,7 +2,7 @@
 
 [Open the research dashboard](https://quanthangar.duckdns.org/) · [Strategy](#strategy) · [Setup](#getting-started)
 
-QuantHangar combines a [historical strategy dashboard](https://quanthangar.duckdns.org/), an Alpaca paper bot and a fictional market simulator. The website displays historical research and local practice sessions. It has no brokerage credentials or order access.
+QuantHangar combines the [Signal Lab research dashboard](https://quanthangar.duckdns.org/), an Alpaca paper bot and the QuantLab fictional market simulator. The website displays historical research and local practice sessions. It has no brokerage credentials or order access.
 
 > **Paper trading only.** This is a learning project. It connects to Alpaca's paper endpoint and has never traded real money. Nothing here is financial advice, and the backtest figures below are not a forecast.
 
@@ -68,23 +68,31 @@ The [comparison](https://quanthangar.duckdns.org/#backtests) runs 26 long-only c
 
 Daily evaluation runs from 8 December 2025 through 7 December 2026. The later slice starts on 9 June 2026. The separate weekly study spans the weeks starting 27 November 2017 to 30 November 2026, with different indicator windows. See the [reproducible methodology](research/README.md) for the calculations and limitations.
 
+Run `python bot.py --same-sample --archive` with the checked-in settings to compare both daily runs on the [frozen inputs](https://github.com/chan-takeshi/Trading-bot/tree/d1899466257eca5e98c344016f6194f23b530183/docs/history). Each memory decision uses only earlier raw outcomes. This command leaves local paper records and lessons alone. The [earlier replay report](https://github.com/chan-takeshi/Trading-bot/blob/d5bd42a4289f6abe27a5d0d0cc4f6d6613bcfa45/README.md) lists $156,999 and $148,697 for a different run. Its exact data and run manifest were not archived with that report. The weekly study cannot reproduce those numbers.
+
 ## What the research found
 
 Active only earned the highest daily return, then lost 4.30% in the later slice. SPY led the weekly study at 178.60% with a 32.11% drawdown. The weekly dip model gained 79.83% with an 18.38% drawdown. The results depend on frequency, sample, fills and costs. No model is automatically promoted to paper trading. This snapshot does not establish how these models would perform on unseen prices.
+
+## Paper order reconciliation
+
+The daily runner saves the intended client order ID before submitting an entry. It records actual amounts, average execution prices and times only after terminal broker reports. A missing position by itself cannot settle a trade. Partial, missing and ambiguous records stay pending until the final sale quantities match. This includes manual closes. A pending symbol cannot be re-entered. Check unresolved client IDs against the paper account before changing the local state. Keep the state file with its ledger between runs.
+
+Older paper estimates stay in the ledger for reference. They are excluded from new loss counts. Before enabling memory on an existing account, compare the confirmed sample with the original ledger on a copy. The archived study is independent of either paper sample.
 
 ## QuantHangar dashboard
 
 - [Overview](https://quanthangar.duckdns.org/#overview) plots portfolio value against a benchmark. Select a model and inspect points with a pointer, touch or the keyboard.
 - [Backtests](https://quanthangar.duckdns.org/#backtests) includes cost sensitivity, early and late returns, model details and CSV export.
 - [Watchlist](https://quanthangar.duckdns.org/#watchlist) covers 60 instruments. Pin favourites, inspect candles and browse news with saved coverage when live news is unavailable.
-- [QuantLab](https://quanthangar.duckdns.org/#simulator) includes guided practice, portfolio and dealer sessions, local saves and decision replay. Sign in with Google before starting either desk, practice or a challenge.
+- [QuantLab](https://quanthangar.duckdns.org/#simulator) includes guided practice, portfolio and dealer sessions, account saves and decision replay. Sign in with Google before starting either desk, practice or a challenge.
 - [Guide](https://quanthangar.duckdns.org/#strategy) explains the rules, setup, earlier allocation study and limitations.
 
-[GitHub Pages](https://chan-takeshi.github.io/Trading-bot/) serves the homepage and [the public QuantLab tour](https://chan-takeshi.github.io/Trading-bot/#simulator). The [dashboard](https://quanthangar.duckdns.org/#overview), backtests, strategy, watchlist and setup guide require Google sign-in on the hosted application. Old Pages links redirect there. The QuantHangar wordmark always returns to the public homepage. Public research snapshots and repository files remain public. [QuantResearch](https://chan-takeshi.github.io/Trading-bot/#research) compares daily strategy equity and SPY with an optional drawdown view. Drag the date slider or use its arrow keys to inspect each observation.
+[GitHub Pages](https://chan-takeshi.github.io/Trading-bot/) serves the homepage and [the public QuantLab tour](https://chan-takeshi.github.io/Trading-bot/#simulator). The [dashboard](https://quanthangar.duckdns.org/#overview), backtests, strategy, watchlist and setup guide require Google sign-in on the hosted application. Old Pages links redirect there. The QuantHangar wordmark always returns to the public homepage. Public research snapshots and repository files remain public. [Signal Lab](https://chan-takeshi.github.io/Trading-bot/#research) compares daily strategy equity and SPY with an optional drawdown view. Drag the date slider or use its arrow keys to inspect each observation.
 
 [Google sign-in](https://quanthangar.duckdns.org/#signin) and account services run separately on Google Cloud. Publishing Pages does not deploy the signed-in app. The public tour has no session controls or trading engine.
 
-For the standalone version, serve the checkout with `python -m http.server 8000` and open `http://localhost:8000/docs/`. Run `node research/compare.cjs` to rebuild results and `node research/compare.cjs --check` to verify them. Node 24 and Python 3.11+ are required for the full test suite.
+For the standalone version, serve the checkout with `python -m http.server 8000` and open `http://localhost:8000/docs/`. Run `node research/compare.cjs` to rebuild results and `node research/compare.cjs --check` to verify them. Use Node 24 and Python 3.12 to reproduce CI. Install the tested Python packages with `python -m pip install -r requirements.txt -c constraints-ci.txt`. Run `python -m unittest discover -s tests` and `node --test tests/*.test.cjs`. The scheduled compatibility run installs fresh releases separately.
 
 ```sh
 python -m unittest discover -s tests -v
@@ -135,7 +143,8 @@ Use **paper** keys. The bot only connects to the paper endpoint.
 | `python bot.py --once` | Runs one check immediately and exits |
 | `python bot.py --backtest` | Replays the strategy over history (`--history 10y`, `--equity 50000`) |
 | `python bot.py --replay-raw` | Baseline replay that ignores memory; writes real outcomes to the ledger |
-| `python bot.py --replay-memory` | Walk-forward replay with memory, compared against the baseline |
+| `python bot.py --replay-memory` | Replay with the local ledger and lessons, compared with the baseline |
+| `python bot.py --same-sample --archive` | Rebuild memory from the raw run using the frozen daily study data. Omit --archive for downloaded data |
 | `python bot.py --memory-reset` | Empties the ledger and the lessons file |
 | `python bot.py --test-discord` | Sends a test alert |
 | `python bot.py --backscan` | Lists every setup in the fetched history (intraday mode) |

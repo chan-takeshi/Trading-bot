@@ -20,6 +20,8 @@ test("Research covers exactly the watchlist stocks, funds and trusts",()=>{
     assert.match(x.source,/^https:\/\//);
     assert.ok(x.title && x.idea && x.test && x.risk);
     const prices=require(path.join(docs,"history",t+".json"))["1d"].slice(-253);
+    assert.equal(x.history.close,prices.at(-1)[4]);
+    assert.equal(x.history.end,new Date(prices.at(-1)[0]*1000).toISOString().slice(0,10));
     const spy=require(path.join(docs,"history","SPY.json"))["1d"].filter(row=>row[0]>=prices[0][0]&&row[0]<=prices.at(-1)[0]);
     for(const [series,metric] of [[prices,"gain"],[spy,"benchmark"]]){
       assert.equal(x.history[metric],100*(series.at(-1)[4]/series[0][4]-1));

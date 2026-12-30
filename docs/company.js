@@ -62,7 +62,9 @@ const companyResearch = (() => {
     const links=[[x.name+" · Stock Analysis",x.source]];
     if(r)links.unshift([r.form+" filed "+date(r.filed)+" · SEC",r.link],...x.links);
     element.innerHTML='<header><span>QuantHangar research note</span><span>'+text(x.kind?x.kind+" · "+x.sector:x.sector)+'</span></header>'+
-      '<h2 id="cr-title">'+text(x.title)+'</h2><p>'+text(x.idea)+'</p>'+
+      '<h2 id="cr-title">'+text(x.title)+'</h2>'+
+      '<p class="cr-date">Archived close $'+fmt(x.history.close,2)+' · '+date(x.history.end)+
+      (r?' · '+text(r.form)+' filed '+date(r.filed):'')+'</p><p>'+text(x.idea)+'</p>'+
       (r?'<p class="cr-date">PitchDesk research · '+(r.form==="10-K"?"Year":"Quarter")+' ended '+date(r.end)+' · Year-on-year comparison</p>'+
        '<dl class="cr-stats">'+stat("Revenue",change(r.sales))+stat("Net income",change(r.net))+stat("Net margin",fmt(100*r.net[1]/r.sales[1])+"%")+'</dl>'+financials(t,x):"")+
       section("Catalysts and risks",note("What to check next",x.test)+note("What could go wrong",x.risk))+

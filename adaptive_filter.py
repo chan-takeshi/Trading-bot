@@ -70,6 +70,9 @@ class Memory:
         for r in ledger_rows:
             if r["action"] != "SELL" or r["mode"] not in LEARN_MODES or r["outcome"] not in ("win", "loss"):
                 continue
+            # Legacy paper rows used mark-to-market or estimated stop prices.
+            if r["mode"] == "paper" and "entry_order=" not in r["reason"]:
+                continue
             pnl = float(r["pnl"]) if r["pnl"] else 0.0
             self.by_symbol.setdefault(r["symbol"], []).append((r["timestamp"][:10], pnl, r["outcome"]))
             setup = setup_of(r["reason"])

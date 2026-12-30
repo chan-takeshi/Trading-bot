@@ -81,14 +81,22 @@ def write_ledger(rows: list[dict]) -> None:
         writer.writerows(rows)
 
 
+def _row_key(row):
+    # An order may be acknowledged twice if the bot stops after a ledger write.
+    if row["mode"] == "paper" and "entry_order=" in row["reason"]:
+        key = row["reason"].split("entry_order=", 1)[1].split(";", 1)[0]
+        return ("order", key, row["symbol"], row["action"])
+    return (row["timestamp"], row["symbol"], row["action"], row["mode"])
+
+
 def append_rows(new_rows: list[dict], replace_mode: str | None = None) -> int:
     """Add rows to the ledger, skipping exact repeats. `replace_mode` first drops that mode's old rows,
     so re-running a replay refreshes its rows instead of piling up copies. Returns how many were added."""
     rows = [r for r in read_ledger() if r["mode"] != replace_mode]
-    seen = {(r["timestamp"], r["symbol"], r["action"], r["mode"]) for r in rows}
+    seen = {_row_key(r) for r in rows}
     added = 0
     for r in new_rows:
-        key = (r["timestamp"], r["symbol"], r["action"], r["mode"])
+        key = _row_key(r)
         if key not in seen:
             seen.add(key)
             rows.append(r)

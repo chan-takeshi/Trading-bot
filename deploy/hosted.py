@@ -20,6 +20,47 @@ def section(text, start, end):
     return text[first:text.index(end, first)]
 
 
+def source(name):
+    return (DOCS / name).read_text(encoding="utf-8")
+
+
+def versioned(html, names):
+    for name in names:
+        html = re.sub(r'("'+re.escape(name)+r')(?:\?v=[\w-]+)?"', r'\1?v=study2"', html)
+    return html
+
+
+def landing_html(old):
+    """Share the public landing page while keeping the signed-in workspace."""
+    shell = '<div class="shell" hidden>'
+    notice = '<aside id="storage-notice"'
+    html = source("index.html")
+    html = replace(html, section(html, "<!-- Hosted workspace -->", notice), section(old, shell, notice))
+    html = html.replace("https://quanthangar.duckdns.org/#", "#").replace("SKHY-trading-bot", "Trading-bot")
+    html = html.replace("<span>Workspace</span>", "<span>Dashboard</span>").replace("<span>QuantDesk</span>", "<span>Dashboard</span>")
+    html = replace(html, "Progress saved on this device", "How your data is saved")
+    html = replace(html, '<!-- Hosted company profiles -->',
+                   '<script src="account.js?v=coach1" defer></script>\n'
+                   '  <link rel="stylesheet" href="company.css?v=notes3">\n'
+                   '  <script src="company-data.js?v=notes4" defer></script>\n'
+                   '  <script src="company.js?v=notes4" defer></script>')
+    html = html.replace("mobile.css?v=quant28", "landing-mobile.css?v=qh28")
+    html = html.replace("mobile.js?v=quant28", "landing-mobile.js?v=qh28")
+    html = html.replace("guided-path.js?v=scroll1", "landing-path.js?v=scroll1")
+    html = html.replace("guided-path.css?v=flow1", "landing-path.css?v=flow1")
+    html = html.replace("experience.css?v=method1", "landing-experience.css?v=method1")
+    html = html.replace("style.css?v=quant28", "landing-base.css?v=qh28")
+    html = html.replace("v=quant28", "v=qh28")
+    landing, workspace = html.split(shell, 1)
+    # Only the QuantLab tour has a public destination. Dashboard links stay on this origin.
+    landing = landing.replace('href="#simulator"', 'data-demo="simulator" href="'+TOUR+'"')
+    html = landing + shell + workspace
+    html = replace(html, '<a data-account-link class="mast-enter"', '<a data-login href="#signin">Sign in</a><a data-account-link class="mast-enter"')
+    marker = "<details><summary>Storage details"
+    html = replace(html, section(html, marker, "</details>"), marker + """</summary><p>Your account saves your profile, practice settings, latest manual simulator save, recent ticker headlines, journal entries and private notes. Up to 100 decision recordings per desk are kept for replay. Cached headlines expire after 30 days. Clearing this browser removes local copies only. Challenges, feedback and usage milestones can also be sent to QuantHangar.</p>""")
+    return versioned(html, ("app.js", "account.js", "floor.css", "traderlab/index.html"))
+
+
 def merge(assets):
     def read(key):
         return assets["/" + key][1].replace("\r\n", "\n")
@@ -28,72 +69,17 @@ def merge(assets):
         kind = {".css": "text/css", ".js": "application/javascript", ".html": "text/html", ".svg": "image/svg+xml"}
         assets["/" + key] = [kind[Path(key).suffix], data]
 
-    def source(name):
-        return (DOCS / name).read_text(encoding="utf-8")
-
     old = read("index.html")
     if "signout-with-google" not in old or "Google" not in read("account.js"):
         raise ValueError("Expected the Google-hosted application")
-    shell = '<div class="shell" hidden>'
-    notice = '<aside id="storage-notice"'
-    html = source("index.html")
-    html = replace(html, section(html, "<!-- Hosted workspace -->", notice), section(old, shell, notice))
-    html = html.replace("https://quanthangar.duckdns.org/#", "#").replace("SKHY-trading-bot", "Trading-bot")
-    html = html.replace("<span>Workspace</span>", "<span>Dashboard</span>").replace("<span>QuantDesk</span>", "<span>Dashboard</span>")
-    html = replace(html, "Progress saved on this device", "How your data is saved")
-    if "Your risk profile" not in old[old.index(notice):]:
-        html = replace(html, section(html, "<details><summary>Storage details", "</details>"),
-                   section(old[old.index(notice):], "<details>", "</details>").replace("See storage details", "Storage details").replace("<p>", "<p>Your risk profile is saved to your account. Simulator saves and preferences stay in this browser. ",1))
-    else:
-        begin = "<details><summary>Storage details"
-        html = replace(html, section(html, begin, "</details>"), section(old, begin, "</details>"))
-    html = replace(html, '<!-- Hosted company profiles -->',
-                   '<script src="account.js?v=coach1" defer></script>\n'
-                   '  <link rel="stylesheet" href="company.css?v=notes3">\n'
-                   '  <script src="company-data.js?v=notes3" defer></script>\n'
-                   '  <script src="company.js?v=notes3" defer></script>')
-    html = html.replace("mobile.css?v=quant28", "landing-mobile.css?v=qh28")
-    html = html.replace("mobile.js?v=quant28", "landing-mobile.js?v=qh28")
-    html = html.replace("guided-path.js?v=scroll1", "landing-path.js?v=scroll1")
-    html = html.replace("guided-path.css?v=flow1", "landing-path.css?v=flow1")
-    html = html.replace("experience.css?v=method1", "landing-experience.css?v=method1")
-    html = html.replace("style.css?v=quant28", "landing-base.css?v=qh28")
-    html = html.replace("v=quant28", "v=qh28")
+    html = landing_html(old)
+    put("mark.svg", source("mark.svg"))
     # Only publish the inert tour, never the private simulator or its account code.
     for name in ("terminal.css", "desk.css", "weekly-ui.css", "workspace.css",
                  "hangar.css", "tour.css", "tour.js", "candles.css", "preview.js"):
         put("tour/" + name, source("traderlab/" + name))
     put("tour/mobile.css",source("mobile.css"))
     put("tour/index.html",source("traderlab/index.html").replace("../mobile.css", "mobile.css"))
-    landing, workspace = html.split(shell, 1)
-    # Only the QuantLab tour has a public destination. Dashboard links stay on this origin.
-    landing = landing.replace('href="#simulator"', 'data-demo="simulator" href="'+TOUR+'"')
-    html = landing + shell + workspace
-    html = replace(html, '<a data-account-link class="mast-enter"', '<a data-login href="#signin">Sign in</a><a data-account-link class="mast-enter"')
-    html = html.replace('data-src="traderlab/index.html"', 'data-src="traderlab/index.html?v=desks1"')
-    html = html.replace("traderlab/index.html?v=desks1", "traderlab/index.html?v=candles1")
-    html = html.replace("Your risk profile is saved to your account.", "Your risk profile and optional learning preferences are saved to your account. Clear your answers in My account.")
-    html = html.replace("app.js?v=signin1", "app.js?v=coach1").replace("floor.css?v=join1", "floor.css?v=coach1")
-    html = html.replace("traderlab/index.html?v=candles1", "traderlab/index.html?v=coach1")
-    for version in ("coach1", "focus1"):
-        html = html.replace("traderlab/index.html?v="+version, "traderlab/index.html?v=replay1")
-    put("mark.svg", source("mark.svg"))
-    html = html.replace("app.js?v=coach1","app.js?v=history1").replace("floor.css?v=coach1","floor.css?v=history1")
-    html = html.replace("traderlab/index.html?v=replay1","traderlab/index.html?v=history1")
-    marker = "<details><summary>Storage details"
-    html = replace(html, section(html, marker, "</details>"), marker + """</summary><p>Your account saves your profile, practice settings, latest manual simulator save, recent ticker headlines, journal entries and private notes. Up to 100 decision recordings per desk are kept for replay. Cached headlines expire after 30 days. Clearing this browser removes local copies only. Challenges, feedback and usage milestones can also be sent to QuantHangar.</p>""")
-    html = html.replace("app.js?v=history1","app.js?v=journal2").replace("floor.css?v=history1","floor.css?v=journal2")
-    html = html.replace("app.js?v=journal2","app.js?v=drills1").replace("floor.css?v=journal2","floor.css?v=drills1")
-    html = html.replace("traderlab/index.html?v=history1","traderlab/index.html?v=drills1")
-    html = html.replace("app.js?v=drills1","app.js?v=trend1").replace("floor.css?v=drills1","floor.css?v=trend1")
-    html = html.replace("app.js?v=trend1","app.js?v=adaptive1").replace("traderlab/index.html?v=drills1","traderlab/index.html?v=adaptive1")
-    html = html.replace("floor.css?v=trend1","floor.css?v=account1")
-    html = html.replace("app.js?v=adaptive1","app.js?v=summary1").replace("floor.css?v=account1","floor.css?v=summary1")
-    html = html.replace("account.js?v=coach1","account.js?v=summary1")
-    html = html.replace("account.js?v=summary1","account.js?v=origin1").replace("traderlab/index.html?v=adaptive1","traderlab/index.html?v=origin1")
-    html = html.replace("app.js?v=summary1","app.js?v=scroll1").replace("traderlab/index.html?v=origin1","traderlab/index.html?v=scroll1")
-    html = html.replace("floor.css?v=summary1","floor.css?v=mobile2").replace("traderlab/index.html?v=scroll1","traderlab/index.html?v=mobile2")
-    html = html.replace("account.js?v=origin1","account.js?v=contact1")
     for name in ("feedback.css","feedback.js","terms.html"):
         put(name,source(name))
     put("index.html", html)
@@ -169,9 +155,11 @@ def merge(assets):
           if(version===routeVersion) accountSummary.mount(hub,account.scope);
         }).catch(()=>{ /* Original performance links remain available. */ });
       }""")
-    put("app.js", app)
+    app = app.replace("QuantHangar | SPY strategy research", "Signal Lab · SPY strategy research | QuantHangar")
+    app = app.replace("QuantLab · QuantHangar", "QuantLab · Trading simulator | QuantHangar")
+    put("app.js", versioned(app, ("instrument-news.js",)))
     if "/instrument-news.js" in assets:
-        news = read("instrument-news.js")
+        news = source("instrument-news.js")
         if "async function syncedFeed" not in news:
             news = replace(news, section(news,"  function readCache(","  function showStories("),module("cloud-news.js"))
             news = replace(news, "const saved = readCache(symbol);", """const saved = await syncedFeed(symbol,null,owner.signal);
@@ -200,7 +188,7 @@ def merge(assets):
     document.querySelector("[data-login]").hidden = state.registered;
     document.querySelectorAll('[data-demo="simulator"]').forEach(link => {
       link.href=state.authenticated && state.registered ? "#simulator" : "PUBLIC_TOUR";
-      if (link.matches(".hero-lab")) link.querySelector("span").textContent=state.registered?"Open QuantLab":"Try QuantLab";
+      if (link.matches(".hero-lab")) link.querySelector("span").textContent=state.registered?"Open QuantLab":"Tour QuantLab";
     });
     """.strip().replace("PUBLIC_TOUR", TOUR)
     if start in account:
@@ -217,7 +205,7 @@ def merge(assets):
         account = replace(account, "    accountEmail(state);\n  }\n  function choose(",
                           "    accountEmail(state);\n    learningSettings(state);\n  }\n  function choose(")
     put("account.js", account.replace("Open QuantDesk", "Open dashboard"))
-    lab = read("traderlab/index.html")
+    lab = read("traderlab/index.html").replace("QuantLab · QuantHangar", "QuantLab · Trading simulator | QuantHangar")
     if "hangar.css" not in lab:
         lab = replace(lab, "</head>", '<link rel="stylesheet" href="hangar.css?v=qh28"></head>')
     template = Path(__file__).with_name("traderlab.html").read_text(encoding="utf-8")
@@ -237,7 +225,8 @@ def merge(assets):
     if "candles.js" not in lab:
         lab = replace(lab, "</head>", '<link rel="stylesheet" href="candles.css?v=1"></head>')
         lab = replace(lab, '<script src="terminal.js?v=desks1"></script>',
-                      section(template, '<script src="../company-data.js', '<script src="../feedback.js'))
+                      section(template, '<script src="../company-data.js', '<script src="market.js') +
+                      '<script src="terminal.js"></script>')
     for file in ("candles.js", "candles.css"):
         put("traderlab/" + file, source("traderlab/" + file))
     # Keep the hosted terminal's own session and account code.
@@ -250,7 +239,12 @@ def merge(assets):
             terminal = replace(terminal, "draw('buyChart',st.history);", "deskCandles.render($('buyChart'),st);")
             start, end = "function drawDealerMarket(", "function renderBank()"
             terminal = replace(terminal, section(terminal, start, end),
-                               section(source("traderlab/terminal.js"), start, end))
+                               section(source("traderlab/desk-render.js"), start, end))
+        if "function renderEventLog(" not in terminal:
+            start = "$('eventLog').innerHTML=s.log.slice(0,65)"
+            end = ".join('');"
+            terminal = replace(terminal, section(terminal, start, end) + end, "renderEventLog();")
+            terminal = source("traderlab/event-log.js") + "\n" + terminal
         put("traderlab/terminal.js", terminal)
     lab = lab.replace('src="journal.js"', 'src="journal.js?v=coach1"')
     put("traderlab/replay.js", source("traderlab/replay.js"))
@@ -274,7 +268,7 @@ def merge(assets):
         put("traderlab/lab-account.js",read("traderlab/lab-account.js").replace(preview, "/"))
         lab = lab.replace('src="lab-account.js"', 'src="lab-account.js?v=origin1"')
     lab = re.sub(r'(\.\./feedback\.(?:css|js))(?:\?v=[\w-]+)?"', r'\1?v=contact1"', lab)
-    put("traderlab/index.html", lab.replace(preview, "/"))
+    put("traderlab/index.html", versioned(lab.replace(preview, "/"), ("terminal.js",)))
     if "/traderlab/terminal.js" in assets:
         terminal = read("traderlab/terminal.js")
         start = "// One explicit resume slot" if "// One explicit resume slot" in terminal else "function v2Save()"
@@ -361,14 +355,17 @@ def workspace_api(body):
     return (code+"\n"+marker+"\n"+helpers).encode()
 
 
-def build(worker, target, preview_only=False):
+def build(worker, target, preview_only=False, assets_only=False):
     line, body = worker.read_bytes().split(b"\n", 1)
     prefix = b"const assets="
     if not line.startswith(prefix) or not line.rstrip().endswith(b";"):
         raise ValueError("Unexpected worker format")
     assets = json.loads(line.rstrip()[len(prefix):-1])
     merge(assets)
-    if preview_only:
+    if assets_only:
+        if preview_only or b"// QuantLab workspace routes" not in body:
+            raise ValueError("Asset refresh requires the existing workspace API")
+    elif preview_only:
         if b"SELECT p.risk,a.experience" in body:
             raise ValueError("Preview mode requires the original account API")
         assets["/index.html"][1] = assets["/index.html"][1].replace(
@@ -381,4 +378,4 @@ def build(worker, target, preview_only=False):
 
 
 if __name__ == "__main__":
-    build(Path(sys.argv[1]), Path(sys.argv[2]), "--preview-only" in sys.argv[3:])
+    build(Path(sys.argv[1]), Path(sys.argv[2]), "--preview-only" in sys.argv[3:], "--assets-only" in sys.argv[3:])

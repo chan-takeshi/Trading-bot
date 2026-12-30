@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#101B28">
   <meta name="description" content="Compare a historical dip recovery strategy with SPY, explore drawdowns and take a free tour of the QuantLab trading simulator.">
   
-  <title>QuantHangar | SPY strategy research</title>
+  <title>Signal Lab · SPY strategy research | QuantHangar</title>
   <link rel="icon" href="mark.svg?v=orange1" type="image/svg+xml">
   <link rel="stylesheet" href="style.css?v=quant28">
   <link rel="stylesheet" href="experience.css?v=method1">
@@ -21,11 +21,11 @@
   <link rel="stylesheet" href="mobile.css?v=quant28">
   <script src="public-study.js?v=study1" defer></script>
   <!-- Hosted company profiles -->
-  <script src="app.js?v=study1" defer></script>
+  <script src="app.js?v=study2" defer></script>
   <script src="feedback.js?v=contact1" defer></script>
   <script src="mobile.js?v=quant28" defer></script>
   <link rel="stylesheet" href="hangar.css?v=study1">
-  <script defer src="research.js?v=study1"></script>
+  <script defer src="research.js?v=study2"></script>
   <script src="method.js?v=method1" defer></script>
   <link rel="stylesheet" href="floor.css?v=mobile2">
 </head>
@@ -86,6 +86,7 @@
               <label><input type="checkbox" id="show-loss"> Drawdown</label>
               <span id="loss-value"></span>
             </div>
+            <p id="memory-reading" aria-live="polite" aria-atomic="true"></p>
             <div class="qh-values"><div>Strategy<strong id="model-value"></strong></div><div>SPY<strong id="spy-value"></strong></div><div class="qh-date"><time id="sample-date"></time><button id="last-date" type="button">End of study</button></div></div>
             <svg id="equity" role="img" aria-label="Historical strategy and SPY equity in US dollars"></svg>
             <input id="sample" type="range" min="0" aria-label="Inspect a trading date" aria-describedby="inspect-help">
@@ -174,11 +175,18 @@
       <section class="results-section" id="replays" tabindex="-1" aria-labelledby="replays-title">
         <div class="results-copy">
           <p class="kicker">Earlier replay · Separate sample</p>
-          <h2 id="replays-title">What did trade<br>memory change?</h2>
-          <p>These two archived runs started with $50,000 in November 2017. Memory skipped some entries after losses. This longer replay uses a different time window from the daily chart above.</p>
+          <h2 id="replays-title">Earlier results</h2>
+          <p>These runs cover November 2017 to November 2026. The original price files and run settings weren’t saved with the report, so we can’t reproduce the figures. The daily study above includes its data and method.</p>
           <a class="text-action" href="#research">Explore the daily backtest</a>
         </div>
-        <div class="replay-figure"><h3>Final equity</h3><small>USD · November 2026</small><div id="replay-bars"></div></div>
+        <div class="replay-figure">
+          <details>
+            <summary>View the original replay figures</summary>
+            <h3>Final equity</h3><small>Started with $50,000 · November 2017</small>
+            <div id="replay-bars"></div>
+            <a class="text-action" href="https://github.com/chan-takeshi/Trading-bot/blob/d5bd42a4289f6abe27a5d0d0cc4f6d6613bcfa45/README.md">Read the original report</a>
+          </details>
+        </div>
       </section>
       <section class="arena-feature" aria-labelledby="arena-head">
         <div><p class="kicker"><span class="keyline"></span>QuantLab · Market simulator</p><h2 id="arena-head">Choose your<br>trading desk.</h2><p>Manage a simulated $20 million portfolio or quote prices to clients. Take the free tour, then sign in for a two-minute guided trade or a 30-minute simulation.</p><a class="enter-button" href="#simulator">Tour QuantLab</a></div>
@@ -197,7 +205,7 @@
     <footer class="home-footer"><button type="button" class="report-link" data-storage>Storage details</button><button type="button" class="report-link" data-report>Report a problem</button><a href="terms.html">Terms and conditions</a><a href="mailto:tankson99@gmail.com">Contact</a><a class="wordmark" href="#home"><img src="mark.svg?v=orange1" height="26" width="26" alt="">QuantHangar</a><a href="#simulator">QuantLab</a><a href="#overview">Open dashboard</a></footer>
   </div>
   <!-- Hosted workspace -->
-  <div id="lab-host" hidden><iframe id="lab-frame" title="QuantLab competitive trading simulator" data-src="traderlab/index.html?v=mobile2"></iframe></div>
+  <div id="lab-host" hidden><iframe id="lab-frame" title="QuantLab competitive trading simulator" data-src="traderlab/index.html?v=desks2"></iframe></div>
   <aside id="storage-notice" class="storage-notice" aria-labelledby="storage-title" hidden><button class="storage-close" id="storage-close" type="button" aria-label="Dismiss storage notice">&times;</button><h2 id="storage-title">Progress saved on this device</h2><details><summary>Storage details</summary><p>Preferences, simulator sessions and cached headlines stay in this browser. Hosted features can send challenge results, journal entries, usage milestones and feedback to QuantHangar. Clearing site data removes local copies.</p></details><button type="button" id="storage-ok">OK</button></aside>
   <noscript><p>Enable JavaScript to sign in to the dashboard, or <a href="https://github.com/chan-takeshi/Trading-bot">read the strategy and replay results on GitHub</a>.</p></noscript>
 </body>

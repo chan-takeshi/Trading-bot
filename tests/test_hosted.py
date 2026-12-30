@@ -1,0 +1,66 @@
+"""A synthetic existing Google bundle. Contains no production API or account data."""
+import json
+from pathlib import Path
+import subprocess
+from tempfile import TemporaryDirectory
+from unittest import TestCase
+
+from deploy import hosted
+
+
+def fixture():
+    account = """// Google data-demo standalone,validRoute,personaliseDashboard
+function links(state){
+    document.querySelectorAll("[data-account-link]");
+}
+  function signup(){}
+  function accountPage(state){
+    learningSettings(state);
+  }
+"""
+    app = hosted.source("app.js") + """
+// companyResearch.mount deskAccount.personaliseDashboard let newsAccount
+// personalJournal.enter( accountSummary.mount
+"""
+    shell = '<div class="shell" hidden><button id="signout-with-google"></button></div><aside id="storage-notice">'
+    terminal = """function updateUI(){$('eventLog').innerHTML=s.log.slice(0,65).join('');}
+function draw(){deskCandles.render();}
+function v2Save(){}
+function v2Export(){}
+"""
+    lab = Path(hosted.__file__).with_name("traderlab.html").read_text()
+    texts = {"index.html": shell, "app.js": app, "account.js": account, "instrument-news.js": "",
+             "traderlab/index.html": lab, "traderlab/terminal.js": terminal,
+             "traderlab/journal.js": hosted.source("traderlab/journal.js")}
+    return {"/"+k: ["text/plain", v] for k, v in texts.items()}
+
+
+class HostedTest(TestCase):
+    def test_staged_refresh_preserves_routes_and_account_shell(self):
+        with TemporaryDirectory() as tmp:
+            old, new = (Path(tmp)/n for n in ("old.mjs", "new.mjs"))
+            api = b'// QuantLab workspace routes\nexport default {};\n'
+            old.write_bytes(b"const assets="+json.dumps(fixture()).encode()+b";\n"+api)
+            hosted.build(old, new, assets_only=True)
+            header, backend = new.read_bytes().split(b"\n", 1)
+            self.assertEqual(backend, api)
+            assets = json.loads(header[len(b"const assets="):-1])
+            home = assets["/index.html"][1]
+            for value in ("signout-with-google", 'href="#signin"', "memory-reading", 'href="/tour/index.html"',
+                          "public-study.js", "research.js", "company-data.js?v=notes4"):
+                self.assertIn(value, home)
+            self.assertNotIn("terminal.js", assets["/tour/index.html"][1])
+            self.assertIn("renderEventLog()", assets["/traderlab/terminal.js"][1])
+            self.assertIn("Saved headlines", assets["/instrument-news.js"][1])
+            self.assertIn("syncedFeed", assets["/instrument-news.js"][1])
+            self.assertNotIn("localStorage", assets["/instrument-news.js"][1])
+            for name, (_, script) in assets.items():
+                if name.endswith(".js"):
+                    subprocess.run(["node", "--check"], input=script, text=True, check=True)
+            hosted.merge(assets)
+            self.assertEqual(assets["/index.html"][1], home)
+            self.assertEqual(assets["/traderlab/terminal.js"][1].count("function renderEventLog("), 1)
+
+    def test_incompatible_shell_rejected(self):
+        with self.assertRaises(ValueError):
+            hosted.landing_html("<aside></aside>")
