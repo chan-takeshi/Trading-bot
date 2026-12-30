@@ -47,8 +47,11 @@ body:has(#lab-layout[data-screen=brief]) {background:#060b12}
 .lab-tape>div {will-change:transform;width:max-content;animation:run 42s linear infinite}
 @keyframes run {to{transform:translateX(-50%)}}
 #lab-layout .lab-tape button {position:absolute;right:0;top:0;min-height:34px;padding:5px 14px}
-.lab-tour.paused :is(.lab-tape>div,h1 span::after) {animation-play-state:paused}
+.lab-tour.paused .lab-tape>div,.lab-tour.paused h1 span::after {animation-play-state:paused}
 @media(max-width:760px){
+ .lab-tour.is-scrolling .lab-tape>div,.lab-tour.is-scrolling h1 span::after {animation-play-state:paused}
+ .lab-terminal,.lab-step {box-shadow:none}
+ .lab-screen {background:#0a161e}
  .lab-tour {--column:90%;--mono:bold 11px/1.35 monospace}
  #lab-layout[data-screen=brief] .top {min-height:70px}
  #lab-layout[data-screen=brief] .lab-brand> span,#lab-layout[data-screen=brief] .lab-brand strong {display:none}

@@ -625,3 +625,19 @@ body:has(.qa-archive[open]) {overflow:hidden}
  #plan .member-hub:has(.qh-results) .member-lab-header>div::after {display:none}
  #plan .qh-results button {width:100%}
 }
+
+/* Keep native vertical scrolling and zoom over charts. Range inputs and
+   horizontal table scrollers retain their own gestures. */
+#main-content :is(.plot,.instrument-plot),#stock-plot,#equity,#qp-graph,
+#lab-layout .panel .chart {touch-action:pan-y pinch-zoom}
+@media(max-width:760px){
+  body .shell,#main-content .hero {background-image:none}
+  #main-content .ring::after {content:none;animation:none}
+  /* Keep measured heights for return-to-ticker and in-page navigation.
+     Limit invalidation without placeholders or nested scroll containers. */
+  #main-content :is(.card,.watch-group,.metric-grid,.cr-report) {
+    contain:layout paint;
+    overflow-clip-margin:8px
+  }
+  #main-content .metric strong {font-variant-numeric:tabular-nums}
+}

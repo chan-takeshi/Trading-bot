@@ -5,7 +5,7 @@
   const tape = root.querySelector(".lab-tape");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const canvas = screen.querySelector("canvas");
-  const ctx = canvas.getContext("2d");
+  const ctx = canvas.getContext("2d",{alpha:false});
   const usd = n => "$"+n.toFixed(2);
   const pause = tape.querySelector("button");
   const green="#58e0b6", red="#ff737d", orange="#ffb351";
@@ -35,6 +35,14 @@
   });
   const spread=document.createElement("p");
   spread.textContent="Spread $0.04 / shares";
+  const phone=matchMedia("(max-width:760px)");
+  let pendingTape,settle;
+  function flushTape(){
+    if(pendingTape){
+      tape.firstElementChild.textContent=pendingTape.repeat(6);
+      pendingTape=null;
+    }
+  }
   function quote(price) {
     const text=usd(price);
     if (lastQuote===text) return;
@@ -42,7 +50,8 @@
     screen.querySelector("strong").textContent=text;
     const bid=usd(price-.02),ask=usd(price+.02);
     const line="   GOOGL  "+text+"     BID  "+bid+"     ASK  "+ask+"     SPREAD  $0.04     //     SIMULATED NEWS   "+wire[stage]+"     //     QUANTLAB   05 EQUITIES    02 RIVALS    30 MIN     +++   ";
-    tape.firstElementChild.textContent=line.repeat(6);
+    pendingTape=line;
+    if(!scrolling||!phone.matches) flushTape();
     if(stage<2) {
       if(book.firstChild!==levels[0].row){
         const rows=levels.map(level=>level.row);
@@ -72,6 +81,7 @@
     const last=values[index]+fraction*(values[index+1]-values[index]);
     const start=Math.max(1,index-Math.ceil(edge/gap));
     ctx.clearRect(0,0,w,h);
+    ctx.fillStyle="#0a161e";ctx.fillRect(0,0,w,h);
     ctx.font="bold 11px monospace";
     for(let p=132;p<=150;p+=2) {
       ctx.fillStyle="#a5becc12";ctx.fillRect(0,y(p),w,1);
@@ -97,10 +107,8 @@
     for(let i=.29*h;i<.81*h;i+=5)ctx.fillRect(edge,i,1,2);
     ctx.beginPath();ctx.arc(edge,y(last),4,0,Math.PI*2);ctx.fill();
     ctx.fillRect(edge+8,y(last)-10,60,20);ctx.fillStyle="#060b12";ctx.fillText(usd(last),edge+14,y(last)+4);
-    ctx.globalCompositeOperation="destination-in";
     ctx.fillStyle=fade;
     ctx.fillRect(0,0,w,h);
-    ctx.globalCompositeOperation="source-over";
     quote(last);
   }
   let lastCursor, idle, scrolling=false;
@@ -120,16 +128,16 @@
     if(tape.hidden!==hideTape) tape.hidden=hideTape;
     // This is a decorative background. Keep high-DPI phones sharp without
     // allocating a multi-megapixel backing store on large Retina displays.
-    const ratio=Math.min(2,devicePixelRatio,Math.sqrt(1500000/(w*h)));
+    const ratio=Math.min(phone.matches&&scrolling&&!reduced.matches?1:2,devicePixelRatio,Math.sqrt(1500000/(w*h)));
     const width=Math.round(w*ratio),height=Math.round(h*ratio);
     if(canvas.width!==width||canvas.height!==height||w!==cssWidth||h!==cssHeight){
       cssWidth=w;cssHeight=h;
       canvas.width=width;canvas.height=height;
       ctx.setTransform(width/w,0,0,height/h,0,0);
       fade=ctx.createLinearGradient(0,0,w,0);
-      fade.addColorStop(0,"#0002");
-      fade.addColorStop(.35,"#0006");
-      fade.addColorStop(.75,"#000");
+      fade.addColorStop(0,"#060b12df");
+      fade.addColorStop(.35,"#060b1299");
+      fade.addColorStop(.75,"#060b1200");
       lastCursor=undefined;
     }
     if(next!==stage){
@@ -157,7 +165,7 @@
       lastCursor=cursor;
     }
     // Native scrolling drives the story. Only animate idle quotes at the top.
-    if(moving) idle=setTimeout(()=>{scrolling=false;schedule();},scrolling?140:30);
+    if(moving&&!scrolling) idle=setTimeout(schedule,30);
   }
   let cssWidth,cssHeight;
   function schedule(){
@@ -185,7 +193,21 @@
   };
   new ResizeObserver(schedule).observe(root);
   document.addEventListener("visibilitychange",schedule);
-  const follow=()=>{scrolling=true;schedule();};
+  // Keep the decorative canvas light while swiping. Restore full detail
+  // and refresh the long ticker once after momentum scrolling ends.
+  function settleScroll(){
+    scrolling=false;
+    root.classList.remove("is-scrolling");
+    flushTape();
+    schedule();
+  }
+  const follow=()=>{
+    if(!scrolling&&phone.matches) root.classList.add("is-scrolling");
+    scrolling=true;
+    clearTimeout(settle);
+    settle=setTimeout(settleScroll,160);
+    schedule();
+  };
   new IntersectionObserver(([entry])=>{
     if(entry.isIntersecting) window.addEventListener("scroll",follow,{passive:true});
     else window.removeEventListener("scroll",follow);

@@ -137,7 +137,7 @@
     readWeek(Math.floor((px-coordinates.left)/coordinates.stride));
   }
   plot.addEventListener("pointermove",event=>{if (event.pointerType==="mouse") inspectPointer(event);});
-  plot.addEventListener("pointerdown",inspectPointer);
+  plot.addEventListener("click",inspectPointer);
   slider.addEventListener("input",()=>readWeek(Number(slider.value)));
   const sizeObserver = new ResizeObserver(draw);
   sizeObserver.observe(plot);

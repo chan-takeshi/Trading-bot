@@ -168,7 +168,7 @@ const instrumentChart = (() => {
       const index=step?Math.round((x-centres[0])/step):0;
       inspect(Math.max(0,Math.min(shown.length-1,index)));
     }
-    svg.onpointerdown=inspectPointer;
+    svg.onclick=inspectPointer;
     svg.onpointermove=event=>{if(event.pointerType==="mouse") inspectPointer(event);};
     draw();
     let lastWidth = svg.clientWidth;

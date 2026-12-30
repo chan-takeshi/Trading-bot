@@ -122,6 +122,20 @@ async function check(browser,width) {
   await page.locator(".cr-report").waitFor();
   assert.match(await page.locator(".cr-report").innerText(),/deliveries release cash/);
   await page.locator('button[data-range="5Y"]:enabled').click();
+  if(width<=390){
+    const result=await page.locator(".instrument-plot").evaluate(svg=>{
+      const slider=document.querySelector(".history-inspect input");
+      const before=slider.value;
+      const clientX=svg.getBoundingClientRect().left+6;
+      svg.dispatchEvent(new PointerEvent("pointerdown",{pointerType:"touch",clientX}));
+      svg.dispatchEvent(new PointerEvent("pointercancel",{pointerType:"touch",clientX}));
+      const swipe=slider.value;
+      svg.dispatchEvent(new MouseEvent("click",{clientX}));
+      return {before,swipe,tap:slider.value};
+    });
+    assert.equal(result.before,result.swipe);
+    assert.notEqual(result.before,result.tap);
+  }
   assert.doesNotMatch(await page.locator(".instrument-history").textContent(), /\uFFFD/);
   await fits();
   for (const ticker of ["AAPL","MSFT","JNJ"]) {

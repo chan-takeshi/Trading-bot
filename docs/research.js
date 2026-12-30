@@ -78,7 +78,7 @@
   });
   overlay.onchange = draw;
   slider.oninput = inspect;
-  chart.onpointerdown = chart.onpointermove = event => {
+  chart.onclick = chart.onpointermove = event => {
     if(event.type==="pointermove" && event.pointerType==="touch") return;
     const index=Math.round((event.clientX-chart.getBoundingClientRect().left-8)*last/(width-65));
     if(index===slider.valueAsNumber) return;

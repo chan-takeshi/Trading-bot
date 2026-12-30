@@ -88,7 +88,9 @@ def merge(assets):
     html = html.replace("account.js?v=coach1","account.js?v=summary1")
     html = html.replace("account.js?v=summary1","account.js?v=origin1").replace("traderlab/index.html?v=adaptive1","traderlab/index.html?v=origin1")
     html = html.replace("app.js?v=summary1","app.js?v=scroll1").replace("traderlab/index.html?v=origin1","traderlab/index.html?v=scroll1")
+    html = html.replace("floor.css?v=summary1","floor.css?v=mobile2").replace("traderlab/index.html?v=scroll1","traderlab/index.html?v=mobile2")
     put("index.html", html)
+    put("market-charts.js", source("market-charts.js"))
     put("floor.css", source("floor.css"))
     put("method.js", source("method.js"))
     for asset in ("company-data.js", "company.js", "company.css"):
@@ -116,6 +118,8 @@ def merge(assets):
         app = replace(app, draw, draw + '\n      if (route === "watchlist" && ticker) companyResearch.mount(main,ticker);')
     if "/instrument-chart.js" in assets:
         chart = read("instrument-chart.js").replace(" \ufffd ", " · ")
+        # Keep the authenticated history loader. Inspect a completed tap only.
+        chart = chart.replace("svg.onpointerdown=inspectPointer;", "svg.onclick=inspectPointer;")
         put("instrument-chart.js", chart.replace('"#ff823d"', '"var(--orange, #ff823d)"'))
     if "deskAccount.personaliseDashboard" not in app:
         draw = "workspaceDashboard.draw(route,ticker,account.profile.risk);"
@@ -256,6 +260,8 @@ def merge(assets):
     practice = read("traderlab/practice.js") if "/traderlab/practice.js" in assets else source("traderlab/practice.js")
     put("traderlab/practice.js", practice.split(marker)[0].rstrip()+"\n"+marker+"\n"+module("drills.js")+module("drill-desk.js"))
     lab = lab.replace("tour.js?v=2","tour.js?v=3").replace("tour.css?v=2","tour.css?v=3")
+    lab = lab.replace("tour.js?v=3","tour.js?v=4").replace("tour.css?v=3","tour.css?v=4")
+    lab = lab.replace("../floor.css?v=drills1","../floor.css?v=mobile2")
     lab = lab.replace("candles.js?v=1", "candles.js?v=scroll1")
     if "/traderlab/lab-account.js" in assets:
         put("traderlab/lab-account.js",read("traderlab/lab-account.js").replace(preview, "/"))
