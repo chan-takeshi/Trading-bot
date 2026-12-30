@@ -65,6 +65,7 @@ const deskCandles = (() => {
         note.append(el);
       }
     }
+    let previousReadout;
     function paint() {
       const w=canvas.clientWidth,h=canvas.clientHeight;
       if(!prices||!w||!h) return;
@@ -132,9 +133,15 @@ const deskCandles = (() => {
       }
       const b=bars[inspected];
       const label=b?stamp(b.t)+"–"+stamp(b.end)+(b.end-b.t<interval?" · forming":""):"00:00 · Open";
-      readout.replaceChildren();
-      for(const part of [ticker+"  "+label,...(b?["O "+money(b.open),"H "+money(b.high),"L "+money(b.low),"C "+money(b.close)]:[money(endPrice)])]){
-        const span=document.createElement("span");span.textContent=part;readout.append(span);
+      const parts=[ticker+"  "+label,...(b?["O "+money(b.open),"H "+money(b.high),"L "+money(b.low),"C "+money(b.close)]:[money(endPrice)])];
+      const key=parts.join("|");
+      if(key!==previousReadout){
+        previousReadout=key;
+        if(readout.childElementCount!==parts.length)
+          readout.replaceChildren(...parts.map(()=>document.createElement("span")));
+        parts.forEach((part,i)=>{
+          if(readout.children[i].textContent!==part) readout.children[i].textContent=part;
+        });
       }
       slider.max=String(Math.max(0,n-1));slider.value=String(Math.max(0,focus));
       slider.disabled=n<2;
@@ -149,13 +156,15 @@ const deskCandles = (() => {
     function inspect(event){
       if(!bars.length)return;
       const i=Math.max(first,Math.min(last,first+Math.floor((event.clientX-canvas.getBoundingClientRect().left-left)/step)));
-      if(event.type==="click"){selection=i;hover=null;}else hover=i;
+      if(event.type==="click"){selection=i;hover=null;}
+      else if(hover===i) return;
+      else hover=i;
       paint();
     }
     canvas.setAttribute("role","img");
     canvas.onclick=inspect;
     canvas.onpointermove=e=>{if(e.pointerType==="mouse") inspect(e);};
-    canvas.onpointerleave=()=>{hover=null;paint();};
+    canvas.onpointerleave=()=>{if(hover!==null){hover=null;paint();}};
     slider.oninput=()=>{selection=+slider.value;hover=null;paint();};
     latest.onclick=()=>{selection=hover=null;paint();};
     plus.onclick=()=>{count=Math.max(5,Math.floor(Math.min(count,bars.length,(canvas.clientWidth-65)/4)/2));paint();};

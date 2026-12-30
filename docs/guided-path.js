@@ -137,7 +137,12 @@ const guidedPath = (() => {
     selectStep(index);
   };
   show(0);
-  window.addEventListener("scroll", queueSlide, {passive:true});
+  new IntersectionObserver(([entry])=>{
+    if(entry.isIntersecting){
+      window.addEventListener("scroll",queueSlide,{passive:true});
+      queueSlide();
+    }else window.removeEventListener("scroll",queueSlide);
+  },{rootMargin:"160px 0px"}).observe(track);
   window.addEventListener("resize", sizePanel);
   new ResizeObserver(sizePanel).observe(layout);
   sizePanel();

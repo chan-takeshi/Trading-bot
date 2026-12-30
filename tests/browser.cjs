@@ -165,6 +165,31 @@ async function check(browser,width) {
   assert.equal(await sim.locator(".lab-step output").innerText(),"−$101.00");
   await sim.locator('[data-size="100"]').click();
   assert.equal(await sim.locator(".lab-step output").innerText(),"−$202.00");
+  // No redraws on a stationary part of the story. Verify reverse scrolling
+  // and reduced motion without depending on a specific monitor refresh rate.
+  if(width===390 || width===1440){
+    await page.emulateMedia({reducedMotion:"reduce"});
+    const screen=sim.locator(".lab-screen");
+    for(const index of [2,3,2,1]){
+      await sim.locator(".lab-step").nth(index-1).evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));
+      await sim.locator('.lab-screen[data-stage="'+index+'"]').waitFor();
+    }
+    const redraws=await screen.evaluate(async el=>{
+      const ctx=el.querySelector("canvas").getContext("2d");
+      const tick=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+      await tick();await tick();
+      const clear=ctx.clearRect;
+      let count=0;
+      ctx.clearRect=function(...args){count++;return clear.apply(this,args);};
+      try{
+        for(let n=0;n<5;n++){window.scrollBy({top:2,behavior:"instant"});await tick();}
+        await tick();
+      }finally{ctx.clearRect=clear;}
+      return count;
+    });
+    assert.equal(redraws,0);
+    await page.emulateMedia({reducedMotion:"no-preference"});
+  }
   await sim.locator("#findPractice").click();
   await sim.locator("#practice-start button:focus").waitFor();
   // Pages contains the tour only, including when loaded outside the iframe.

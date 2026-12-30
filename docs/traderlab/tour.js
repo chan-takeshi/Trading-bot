@@ -21,6 +21,20 @@
   const wire=["OPENING SESSION","100 SHARES BOUGHT AT $140.02","AD SALES MISS EXPECTATIONS","SOLD AT $138.00"];
   const book=screen.querySelector(".lab-depth");
   let stage=-1, paused=false, frame, lastTime=0, clock=0, lastQuote;
+  const averages=values.map((_,i)=>{
+    const segment=values.slice(Math.max(0,i-6),i+1);
+    return segment.reduce((sum,v)=>sum+v,0)/segment.length;
+  });
+  const offsets=[12,7,4,2,-2,-4,-7,-12];
+  const levels=offsets.map(offset=>{
+    const row=document.createElement("div"),span=document.createElement("span");
+    const price=document.createTextNode(""),quantity=document.createElement("b");
+    row.style.color=offset>0?red:green;
+    span.append(price,quantity);row.append(span);
+    return {row,price,quantity};
+  });
+  const spread=document.createElement("p");
+  spread.textContent="Spread $0.04 / shares";
   function quote(price) {
     const text=usd(price);
     if (lastQuote===text) return;
@@ -30,13 +44,26 @@
     const line="   GOOGL  "+text+"     BID  "+bid+"     ASK  "+ask+"     SPREAD  $0.04     //     SIMULATED NEWS   "+wire[stage]+"     //     QUANTLAB   05 EQUITIES    02 RIVALS    30 MIN     +++   ";
     tape.firstElementChild.textContent=line.repeat(6);
     if(stage<2) {
-      const row=(offset,i)=>{
+      if(book.firstChild!==levels[0].row){
+        const rows=levels.map(level=>level.row);
+        rows.splice(4,0,spread);
+        book.replaceChildren(...rows);
+      }
+      levels.forEach((level,i)=>{
         const size=50+Math.round(70*(1+Math.sin(i*13+price*4)));
-        return '<div style="color:'+(offset>0?red:green)+';--amount:'+size/2+'%"><span>'+usd(price+offset/100)+'<b>'+size+'</b></span></div>';
-      };
-      book.innerHTML=[12,7,4,2].map(row).join("")+"<p>Spread $0.04 / shares</p>"+[-2,-4,-7,-12].map(row).join("");
+        level.price.data=usd(price+offsets[i]/100);
+        if(level.size!==size){
+          level.size=size;
+          if(level.quantity.firstChild) level.quantity.firstChild.data=String(size);
+          else level.quantity.textContent=size;
+          level.row.style.setProperty("--amount",size/2+"%");
+        }
+      });
     }
   }
+  // Bake the fade into the chart when it changes. A full-screen CSS mask
+  // would otherwise need compositing even on scrolls between stages.
+  let fade;
   function paint(cursor,w,h) {
     const gap=Math.max(11,w/54), edge=w*.72;
     const x=i=>edge+(i-cursor)*gap;
@@ -62,7 +89,7 @@
       ctx.fillRect(x(i)-gap*.31,Math.min(a,b),gap*.62,Math.max(2,Math.abs(b-a)));
       ctx.fillStyle=color+"33";
       ctx.fillRect(x(i)-gap*.31,h*.89,gap*.62,-h*(.018+.06*Math.abs(values[i]-values[i-1])));
-      const avg=values.slice(i-6,i+1).reduce((sum,v)=>sum+v,0)/7;
+      const avg=averages[i];
       ctx.lineTo(x(i),y(avg));
     }
     ctx.strokeStyle="#ffb351a0";ctx.lineWidth=2;ctx.stroke();
@@ -70,41 +97,73 @@
     for(let i=.29*h;i<.81*h;i+=5)ctx.fillRect(edge,i,1,2);
     ctx.beginPath();ctx.arc(edge,y(last),4,0,Math.PI*2);ctx.fill();
     ctx.fillRect(edge+8,y(last)-10,60,20);ctx.fillStyle="#060b12";ctx.fillText(usd(last),edge+14,y(last)+4);
+    ctx.globalCompositeOperation="destination-in";
+    ctx.fillStyle=fade;
+    ctx.fillRect(0,0,w,h);
+    ctx.globalCompositeOperation="source-over";
     quote(last);
   }
-  function update(time=performance.now()){
-    cancelAnimationFrame(frame);
+  let lastCursor, idle, scrolling=false;
+  function update(time){
+    frame=0;
+    if(document.hidden) return;
+    // Read all geometry before changing the ticker, order book or canvas.
     const bounds=root.getBoundingClientRect();
     const h=canvas.clientHeight,w=canvas.clientWidth;
-    if(!h||!w||bounds.bottom<=0||document.hidden) return;
-    tape.hidden=bounds.bottom<h*.5;
-    const ratio=Math.min(2,devicePixelRatio);
-    if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){
-      canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
-      ctx.setTransform(ratio,0,0,ratio,0,0);
+    if(!h||!w||bounds.bottom<=0||bounds.top>=innerHeight){
+      tape.hidden=true;
+      return;
     }
-    const next=steps.filter(el=>el.getBoundingClientRect().top<h*.75).length;
+    const tops=steps.map(el=>el.getBoundingClientRect().top);
+    const next=tops.filter(top=>top<h*.75).length;
+    const hideTape=bounds.bottom<h*.5;
+    if(tape.hidden!==hideTape) tape.hidden=hideTape;
+    // This is a decorative background. Keep high-DPI phones sharp without
+    // allocating a multi-megapixel backing store on large Retina displays.
+    const ratio=Math.min(2,devicePixelRatio,Math.sqrt(1500000/(w*h)));
+    const width=Math.round(w*ratio),height=Math.round(h*ratio);
+    if(canvas.width!==width||canvas.height!==height||w!==cssWidth||h!==cssHeight){
+      cssWidth=w;cssHeight=h;
+      canvas.width=width;canvas.height=height;
+      ctx.setTransform(width/w,0,0,height/h,0,0);
+      fade=ctx.createLinearGradient(0,0,w,0);
+      fade.addColorStop(0,"#0002");
+      fade.addColorStop(.35,"#0006");
+      fade.addColorStop(.75,"#000");
+      lastCursor=undefined;
+    }
     if(next!==stage){
       stage=next;
       screen.dataset.stage=stage;
       screen.querySelector(".tour-label b").textContent="GOOGL / "+names[stage];
       lastQuote=null;
+      lastCursor=undefined;
       if(stage===2) book.innerHTML='<p>09:42 / Company wire</p><p class="event">Ad sales fall short of forecasts</p><p>Bid $136.00</p>';
       if(stage===3) book.innerHTML='<p>10:00 / Realised loss</p><p class="event">100 shares　−$202</p><p>50 shares　−$101</p>';
     }
-    const moving=!paused&&!reduced.matches;
-    if(moving&&stage===0) clock+=Math.min(60,time-lastTime);
+    const moving=!paused&&!reduced.matches&&stage===0;
+    if(moving&&!scrolling) clock+=Math.min(60,time-lastTime);
     lastTime=time;
     const anchors=[64+Math.sin(clock/4800)*5,98,121,144];
     let cursor=anchors[0];
-    steps.forEach((step,i)=>{
-      const t=clamp((h*1.09-step.getBoundingClientRect().top)/(.34*h));
-      cursor+=(anchors[i+1]-anchors[i])*t*t*(3-2*t);
-    });
-    paint(reduced.matches?anchors[stage]:cursor,w,h);
-    if(moving&&stage===0)frame=requestAnimationFrame(t=>t-lastTime>=32?update(t):schedule());
+    for(let i=0;i<tops.length;i++){
+      const t=clamp((h*1.09-tops[i])/(.34*h));
+      if(t===1) cursor=anchors[i+1];
+      else if(t>0) cursor+=(anchors[i+1]-cursor)*t*t*(3-2*t);
+    }
+    if(reduced.matches) cursor=anchors[stage];
+    if(cursor!==lastCursor){
+      paint(cursor,w,h);
+      lastCursor=cursor;
+    }
+    // Native scrolling drives the story. Only animate idle quotes at the top.
+    if(moving) idle=setTimeout(()=>{scrolling=false;schedule();},scrolling?140:30);
   }
-  function schedule(){cancelAnimationFrame(frame);frame=requestAnimationFrame(update);}
+  let cssWidth,cssHeight;
+  function schedule(){
+    clearTimeout(idle);
+    if(!frame) frame=requestAnimationFrame(update);
+  }
   pause.onclick=()=>{
     paused=!paused;
     root.classList.toggle("paused",paused);
@@ -126,7 +185,12 @@
   };
   new ResizeObserver(schedule).observe(root);
   document.addEventListener("visibilitychange",schedule);
-  window.addEventListener("scroll",schedule,{passive:true});
+  const follow=()=>{scrolling=true;schedule();};
+  new IntersectionObserver(([entry])=>{
+    if(entry.isIntersecting) window.addEventListener("scroll",follow,{passive:true});
+    else window.removeEventListener("scroll",follow);
+    schedule();
+  }).observe(root);
   window.addEventListener("resize",schedule);
   reduced.addEventListener("change",schedule);
   schedule();

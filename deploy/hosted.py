@@ -50,7 +50,7 @@ def merge(assets):
                    '<script src="account.js?v=coach1" defer></script>\n  <script src="public-study.js?v=qh28" defer></script>')
     html = html.replace("mobile.css?v=quant28", "landing-mobile.css?v=qh28")
     html = html.replace("mobile.js?v=quant28", "landing-mobile.js?v=qh28")
-    html = html.replace("guided-path.js?v=flow1", "landing-path.js?v=flow1")
+    html = html.replace("guided-path.js?v=scroll1", "landing-path.js?v=scroll1")
     html = html.replace("guided-path.css?v=flow1", "landing-path.css?v=flow1")
     html = html.replace("experience.css?v=method1", "landing-experience.css?v=method1")
     html = html.replace("style.css?v=quant28", "landing-base.css?v=qh28")
@@ -87,6 +87,7 @@ def merge(assets):
     html = html.replace("app.js?v=adaptive1","app.js?v=summary1").replace("floor.css?v=account1","floor.css?v=summary1")
     html = html.replace("account.js?v=coach1","account.js?v=summary1")
     html = html.replace("account.js?v=summary1","account.js?v=origin1").replace("traderlab/index.html?v=adaptive1","traderlab/index.html?v=origin1")
+    html = html.replace("app.js?v=summary1","app.js?v=scroll1").replace("traderlab/index.html?v=origin1","traderlab/index.html?v=scroll1")
     put("index.html", html)
     put("floor.css", source("floor.css"))
     put("method.js", source("method.js"))
@@ -106,8 +107,10 @@ def merge(assets):
     if '"home", "research"' not in app:
         app = replace(app, '"home", "method"', '"home", "research", "method"')
         app = replace(app, '.method-section,.results-section', '.qh-study,.method-section,.results-section')
-    if "const splitBox = allocationImage." in app and "if (!allocationImage)" not in app:
-        app = replace(app, "const splitBox = allocationImage.", "if (!allocationImage) return;\n  const splitBox = allocationImage.")
+    # Use the same motion code on Pages and the authenticated site.
+    start = "const terrain = stage.querySelector" if "const terrain = stage.querySelector" in app else "function drawLandingMotion()"
+    end = 'window.addEventListener("scroll", queueLandingMotion'
+    app = replace(app,section(app,start,end),section(source("app.js"),"const terrain = stage.querySelector",end))
     if "companyResearch.mount" not in app:
         draw = "workspaceDashboard.draw(route,ticker,account.profile.risk);"
         app = replace(app, draw, draw + '\n      if (route === "watchlist" && ticker) companyResearch.mount(main,ticker);')
@@ -252,6 +255,8 @@ def merge(assets):
     marker = "// QuantLab journal drills"
     practice = read("traderlab/practice.js") if "/traderlab/practice.js" in assets else source("traderlab/practice.js")
     put("traderlab/practice.js", practice.split(marker)[0].rstrip()+"\n"+marker+"\n"+module("drills.js")+module("drill-desk.js"))
+    lab = lab.replace("tour.js?v=2","tour.js?v=3").replace("tour.css?v=2","tour.css?v=3")
+    lab = lab.replace("candles.js?v=1", "candles.js?v=scroll1")
     if "/traderlab/lab-account.js" in assets:
         put("traderlab/lab-account.js",read("traderlab/lab-account.js").replace(preview, "/"))
         lab = lab.replace('src="lab-account.js"', 'src="lab-account.js?v=origin1"')

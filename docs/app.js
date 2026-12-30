@@ -39,24 +39,38 @@ const replayFigure = document.querySelector(".replay-figure");
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 let frame = 0;
 
+const terrain = stage.querySelector(".terrain-image");
+const scrollTrack = stage.querySelector(".scroll-track");
+const visibleMotion = new Set();
+const motionObserver = new IntersectionObserver(entries=>{
+  for(const entry of entries){
+    if(entry.isIntersecting) visibleMotion.add(entry.target);
+    else visibleMotion.delete(entry.target);
+  }
+  queueLandingMotion();
+},{rootMargin:"120px 0px"});
+motionObserver.observe(scene);
+motionObserver.observe(replayFigure);
 function drawLandingMotion() {
   frame = 0;
-  if (landing.hidden || reduceMotion.matches) return;
-  const box = scene.getBoundingClientRect();
-  // The hero scrolls with the document. Its distance past the mast controls the image.
-  const progress = Math.max(0, Math.min(1, (mast.offsetHeight - box.top) / Math.max(1, stage.offsetHeight * .85)));
-  const equityBox = replayFigure.getBoundingClientRect();
-  // Start when the top enters the screen. Finish when both centres align.
-  const fillDistance = (innerHeight + equityBox.height) / 2;
-  const fill = Math.min(1, Math.max(0, (innerHeight - equityBox.top) / Math.max(1, fillDistance)));
-  replayFigure.style.setProperty("--replay-fill", fill.toFixed(4));
-  stage.style.setProperty("--terrain-scale", (1 + progress * (innerWidth < 760 ? .85 : 1.25)).toFixed(4));
-  stage.style.setProperty("--terrain-x", (-5 * progress).toFixed(2) + "%");
-  stage.style.setProperty("--terrain-y", (8 * progress).toFixed(2) + "%");
-  stage.style.setProperty("--track-offset", (progress * 65).toFixed(1) + "%");
+  if (landing.hidden || reduceMotion.matches || !visibleMotion.size) return;
+  // Read visible sections together. Scope custom properties to the animated nodes.
+  const box = visibleMotion.has(scene) && scene.getBoundingClientRect();
+  const equity = visibleMotion.has(replayFigure) && replayFigure.getBoundingClientRect();
+  if (box) {
+    const progress = Math.max(0, Math.min(1, (mast.offsetHeight-box.top)/Math.max(1,stage.offsetHeight*.85)));
+    terrain.style.setProperty("--terrain-scale",(1+progress*(innerWidth < 760 ? .85 : 1.25)).toFixed(4));
+    terrain.style.setProperty("--terrain-x",(-5*progress).toFixed(2)+"%");
+    terrain.style.setProperty("--terrain-y",(8*progress).toFixed(2)+"%");
+    scrollTrack?.style.setProperty("--track-offset",(progress*65).toFixed(1)+"%");
+  }
+  if(equity){
+    const fill=Math.min(1,Math.max(0,(innerHeight-equity.top)/Math.max(1,(innerHeight+equity.height)/2)));
+    replayFigure.style.setProperty("--replay-fill",fill.toFixed(4));
+  }
 }
 function queueLandingMotion() {
-  if (!landing.hidden && !reduceMotion.matches && !frame) frame = requestAnimationFrame(drawLandingMotion);
+  if (visibleMotion.size && !landing.hidden && !reduceMotion.matches && !frame) frame=requestAnimationFrame(drawLandingMotion);
 }
 window.addEventListener("scroll", queueLandingMotion, { passive: true });
 window.addEventListener("resize", queueLandingMotion);

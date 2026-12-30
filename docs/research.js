@@ -1,19 +1,19 @@
 "use strict";
 (() => {
   const el = id => document.getElementById(id);
-  const masthead = document.querySelector(".site-mast");
   const hero = document.querySelector(".scene-stage");
   const relief = document.querySelector(".terrain-image");
   const motion = matchMedia("(pointer:fine) and (prefers-reduced-motion:no-preference)");
-  function compact() { masthead.classList.toggle("compact", scrollY > 48); }
-  compact();
-  addEventListener("scroll", compact, {passive:true});
+  let hoverFrame=0;
   hero.addEventListener("pointermove", event => {
-    if (!motion.matches) return;
-    const r = hero.getBoundingClientRect();
-    relief.style.translate = ((event.clientX-r.left)/r.width-.5)*22+"px "+((event.clientY-r.top)/r.height-.5)*16+"px";
+    if (!motion.matches || hoverFrame || event.pointerType==="touch") return;
+    hoverFrame=requestAnimationFrame(()=>{
+      hoverFrame=0;
+      const r=hero.getBoundingClientRect();
+      if(r.width && r.height) relief.style.translate=((event.clientX-r.left)/r.width-.5)*22+"px "+((event.clientY-r.top)/r.height-.5)*16+"px";
+    });
   });
-  const reset = () => relief.style.translate = "";
+  const reset = () => {cancelAnimationFrame(hoverFrame);hoverFrame=0;relief.style.translate="";};
   motion.addEventListener("change", reset);
   hero.addEventListener("pointerleave", reset);
 
@@ -22,7 +22,8 @@
   const chart = el("equity"), slider = el("sample"), overlay = el("show-loss");
   const last = dates.length - 1;
   const money = new Intl.NumberFormat("en-US", {style:"currency",currency:"USD",maximumFractionDigits:0});
-  const day = i => new Date(dates[i]+"T00:00:00Z").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
+  const dateFormat=new Intl.DateTimeFormat("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
+  const day=i=>dateFormat.format(new Date(dates[i]+"T00:00:00Z"));
   el("study-start").textContent = day(0);
   el("study-end").textContent = day(last);
   slider.max = last;
@@ -78,7 +79,10 @@
   overlay.onchange = draw;
   slider.oninput = inspect;
   chart.onpointerdown = chart.onpointermove = event => {
-    slider.value = Math.round((event.clientX-chart.getBoundingClientRect().left-8)*last/(width-65));
+    if(event.type==="pointermove" && event.pointerType==="touch") return;
+    const index=Math.round((event.clientX-chart.getBoundingClientRect().left-8)*last/(width-65));
+    if(index===slider.valueAsNumber) return;
+    slider.value=index;
     inspect();
   };
   new ResizeObserver(draw).observe(chart);
