@@ -598,3 +598,30 @@ body:has(.qa-archive[open]) {overflow:hidden}
  #plan .member-desk-list a {grid-template-columns:1fr auto;padding:13px;gap:6px}
  #plan .member-desk-list i {display:none}
 }
+
+/* My account · synced desk summaries */
+#plan .member-hub:has(.qh-results) .member-workspaces {grid-template-columns:repeat(2,minmax(0,1fr))}
+#plan .member-hub:has(.qh-results) .member-lab :is(h3,.member-desk-list) {display:none}
+#plan .member-hub:has(.qh-results) .member-lab-header {height:100%;flex-direction:column;align-items:start;justify-content:space-between}
+#plan .member-hub:has(.qh-results) .member-lab-header>div::after {display:block;content:"Practise portfolio management or market making. Finish a session to update your journal and coach.";font:16px/1.55 Arial;color:var(--muted);margin:18px 0;max-width:40ch}
+#plan .qh-results {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap);margin-top:var(--gap)}
+#plan .qh-results section {--tone:var(--lime);border:1px solid #344351;background:#0c1520;padding:clamp(17px,2vw,30px)}
+#plan .qh-results [data-desk=sell] {--tone:var(--orange)}
+#plan .qh-results header {display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:6px}
+#plan .qh-results h3 {font:bold 25px/1.2 Arial;color:white;margin:0}
+#plan .qh-results a {color:var(--tone);font:bold 14px/1.4 Arial;text-underline-offset:4px;padding:8px 0}
+#plan .qh-results p {font:15px/1.45 Arial;color:var(--muted);margin:8px 0 15px}
+#plan .qh-results dl {display:flex;gap:15px;flex-wrap:wrap;justify-content:space-between;margin:0;padding:0 0 18px;border-bottom:1px solid #344351}
+#plan .qh-results dt {font:14px Arial;color:var(--muted)}
+#plan .qh-results dd,#plan .qh-results strong {display:block;color:white;font:bold 19px/1.3 Arial;overflow-wrap:anywhere;margin:4px 0 0}
+#plan .qh-results h4 {font:var(--tag);color:var(--tone);text-transform:uppercase;letter-spacing:.06em;margin:18px 0 8px}
+#plan .qh-results button {font:bold 14px Arial;background:var(--tone);color:#07121c;border:0;padding:12px 18px;min-height:44px;cursor:pointer}
+#plan .qh-results button:hover {filter:brightness(1.12)}
+@media(max-width:900px){
+ #plan .member-hub:has(.qh-results) .member-workspaces,#plan .qh-results {grid-template-columns:1fr}
+ #plan .member-hub:has(.qh-results) .member-workspaces {display:contents}
+ #plan .member-hub:has(.qh-results) .member-lab {margin-top:var(--gap)}
+ #plan .member-hub:has(.qh-results) .member-lab-header {height:auto;flex-direction:row;align-items:center}
+ #plan .member-hub:has(.qh-results) .member-lab-header>div::after {display:none}
+ #plan .qh-results button {width:100%}
+}

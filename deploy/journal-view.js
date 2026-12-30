@@ -79,6 +79,10 @@ const personalJournal=(()=>{
     return findings;
   }
   let pending;
+  function launchDrill(scope,plan){
+    pending={scope,plan};
+    location.hash="simulator";
+  }
   function enter(frame,scope){
     const request=pending;pending=null;
     if(!request||request.scope!==scope) return;
@@ -129,8 +133,7 @@ const personalJournal=(()=>{
       const recommendation=coachDrills.recommend(desk,rows,found,current);
       const coach=document.getElementById("qd-coach");
       const begin=()=>{
-        pending={scope,plan:recommendation.plan};
-        location.hash="simulator";
+        launchDrill(scope,recommendation.plan);
       };
       if(recommendation){
         const {choice,title,task,target,plan,focus,reason}=recommendation;
@@ -209,5 +212,5 @@ const personalJournal=(()=>{
       root=target;rows=selection;active=run;patternIndex=-1;message="";draw();
     };
   }
-  return {create,progress,patterns,enter,tracker};
+  return {create,progress,patterns,enter,tracker,launchDrill};
 })();

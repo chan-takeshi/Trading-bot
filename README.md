@@ -256,6 +256,12 @@ The coach considers patterns seen in the ten newest filtered sessions. Rising re
 
 Follow one trade uses document scrolling to advance and rewind the three steps. The board stays visible while there is room for it below the header. Buttons and arrow keys let readers jump between steps. Reduced-motion and short screens show the whole sequence.
 
+### My account and sign-in
+
+My account summarises up to 100 synced simulator sessions per desk across all difficulty levels. Total P&L sums separate sessions. Each card uses the same default journal recommendations as its performance page. A partial loading failure leaves the other desk and navigation available.
+
+Google currently returns to the original skhy-signaldesk.duckdns.org callback. Sign-in and registration from quanthangar.duckdns.org start on that same original host so the browser sends the host-only login cookie on return. Keep the start and callback origins aligned if moving OAuth to a new domain. Restart a sign-in that has expired after ten minutes.
+
 ### Updating the Google-hosted interface
 
 The existing Google host serves a bundled worker. Build a candidate from the current server file with

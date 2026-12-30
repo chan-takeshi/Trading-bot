@@ -118,3 +118,19 @@ for(const [desk,a,b] of [["buy","size","entry"],["sell","hedge","spread"]]){
     assert.equal(recommend([1,0,1,1]),"maintain");
   });
 }
+
+const home=require("node:vm").runInNewContext(["coach","drills","journal-view","account-summary"].map(read).join("\n")+"\naccountSummary");
+for(const [desk,tag] of [["buy","size"],["sell","hedge"]]){
+  test(desk+" account card matches the default coach and omits reflections",()=>{
+    const rows=runs.slice(0,5).map((r,i)=>({...r,desk,drawdown:0,seed:i+1}));
+    const notes=rows.slice(0,2).map(r=>({id:r.id,tag,note:"private details"}));
+    assert.equal(home.recommend(desk,rows,[]),null);
+    assert.equal(home.recommend(desk,rows,notes.slice(0,1)),null);
+    const expected=journal.recommend(desk,rows,journal.patterns(rows,desk,new Map(notes.map(n=>[n.id,n]))));
+    const actual=home.recommend(desk,rows,notes);
+    assert.equal(JSON.stringify(actual.plan),JSON.stringify(expected.plan));
+    assert.equal(actual.plan.key,tag);
+    assert.equal(actual.plan.approach,"baseline");
+    assert.ok(!JSON.stringify(actual).includes("private details"));
+  });
+}

@@ -78,6 +78,8 @@ def merge(assets):
     html = html.replace("app.js?v=drills1","app.js?v=trend1").replace("floor.css?v=drills1","floor.css?v=trend1")
     html = html.replace("app.js?v=trend1","app.js?v=adaptive1").replace("traderlab/index.html?v=drills1","traderlab/index.html?v=adaptive1")
     html = html.replace("floor.css?v=trend1","floor.css?v=account1")
+    html = html.replace("app.js?v=adaptive1","app.js?v=summary1").replace("floor.css?v=account1","floor.css?v=summary1")
+    html = html.replace("account.js?v=coach1","account.js?v=summary1")
     put("index.html", html)
     put("floor.css", source("floor.css"))
     put("method.js", source("method.js"))
@@ -118,7 +120,7 @@ def merge(assets):
     validator = section(module("storage.js"), "function validRecording", "async function readRecording")
     shared = source("traderlab/replay.js")
     history = replace(module("history.js"), "// SHARED_REPLAY", shared[shared.index("function worstFall"):])
-    put("performance.js", '"use strict";\n' + coach + validator + history + module("drills.js") + module("journal-view.js") + performance)
+    put("performance.js", '"use strict";\n' + coach + validator + history + module("drills.js") + module("journal-view.js") + module("account-summary.js") + performance)
     if "deskPerformance.show(desk,result.runs);" in app:
         app = replace(app, "deskPerformance.show(desk,result.runs);",
                       "deskPerformance.show(desk,result.runs,account.learning);")
@@ -136,6 +138,16 @@ def merge(assets):
         app = replace(app, 'surface("lab");', 'surface("lab");\n      if(typeof personalJournal!=="undefined") personalJournal.enter(labFrame,account.scope);')
     app = app.replace("performance.js?v=drills1","performance.js?v=trend1")
     app = app.replace("performance.js?v=trend1","performance.js?v=adaptive1")
+    app = app.replace("performance.js?v=adaptive1","performance.js?v=summary1")
+    if "accountSummary.mount" not in app:
+        entry = "deskAccount.accountPage(account,next);"
+        app = replace(app, entry, entry + """
+      if (account.profile) {
+        const hub=document.querySelector("#plan .member-hub");
+        loadScript("performance.js?v=summary1").then(()=>{
+          if(version===routeVersion) accountSummary.mount(hub,account.scope);
+        }).catch(()=>{ /* Original performance links remain available. */ });
+      }""")
     put("app.js", app)
     if "/instrument-news.js" in assets:
         news = read("instrument-news.js")
@@ -149,6 +161,13 @@ def merge(assets):
             news = replace(news,section(news,"  async function syncedFeed","  function showStories("),module("cloud-news.js"))
         put("instrument-news.js",news)
     account = read("account.js")
+    # Google's registered callback is on the original host. Start there too,
+    # keeping the host-only state cookie and the server's return path checks.
+    if "const googleLoginOrigin" not in account:
+        account = replace(account, 'const authLink = route => identityLink("signin", route);',
+                          """const googleLoginOrigin = location.hostname === "quanthangar.duckdns.org"
+    ? "https://skhy-signaldesk.duckdns.org" : location.origin;
+  const authLink = route => new URL(identityLink("signin", route), googleLoginOrigin).href;""")
     if "data-demo" not in account:
         account = replace(account, 'link.textContent=state.registered ? "My account" : "Create account";',
                           'const phone=link.classList.contains("phone-plan-action");\n      link.textContent=state.registered ? (phone?"Account":"My account") : (phone?"Sign in":"Create account");')
