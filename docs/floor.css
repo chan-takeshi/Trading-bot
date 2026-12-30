@@ -268,9 +268,6 @@ body .shell {
 #main-content .card :is(code,pre,.news-list li) {background:#101c28;border-color:var(--edge);color:#e0eaf3}
 @media(max-width:760px){
  .shell .workspace-context :is(.crumb,.paper) {font-size:10px}
- .shell .workspace-nav {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
- .shell .workspace-nav a {grid-column:span 2;padding:7px 2px;font-size:11px;min-height:42px}
- .shell .workspace-nav a:nth-last-child(-n+2) {grid-column:span 3}
  .shell .page-head h1,.shell .profile-intro h1 {font-size:clamp(28px,7vw,40px)}
  #main-content .selected-bot {padding:12px}
  #main-content .selected-bot select,#main-content .history-controls select {font-size:16px;max-width:100%}
@@ -641,3 +638,39 @@ body:has(.qa-archive[open]) {overflow:hidden}
   }
   #main-content .metric strong {font-variant-numeric:tabular-nums}
 }
+#research .late-comparison {grid-template-columns:repeat(3,minmax(0,1fr))}
+#research .study-summary dt {font-size:14px}
+#research .study-summary #late-period {margin-top:22px}
+#research .study-summary #late-gap {color:#ffb351}
+@media(max-width:760px){
+ #research .late-comparison {grid-template-columns:repeat(2,minmax(0,1fr))}
+ #research .late-comparison div:last-child {grid-column:1/-1}
+ .shell .workspace-nav {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ .shell .workspace-nav a {display:flex;justify-content:center;align-items:center;padding:6px 2px;min-height:44px;white-space:normal;text-align:center}
+}
+
+/* Forward testing shares the signed-in workspace and its mobile navigation. */
+#main-content .forward {display:grid;gap:18px;min-width:0}
+.forward header {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px}
+.forward header small,.forward .stamp {font:var(--tag);color:#ffb351;text-transform:uppercase}
+.forward h1 {margin:6px 0;text-transform:uppercase;font-size:clamp(30px,5vw,60px);letter-spacing:-.05em}
+.forward p {line-height:1.5;color:var(--muted);margin:6px 0}
+.forward .numbers {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0}
+.forward .numbers div {padding:clamp(10px,1.6vw,22px);border:1px solid var(--edge);background:#0a141e}
+.forward dt {color:#becddd;font-size:14px}
+.forward dd {margin:10px 0 0;color:var(--lime);font:bold clamp(16px,2vw,27px) monospace;overflow-wrap:anywhere}
+.forward button {min-height:44px;cursor:pointer}
+.forward a {color:var(--lime)}
+.forward summary {cursor:pointer;min-height:44px}
+@media(max-width:760px){
+ .forward .numbers {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .forward header {align-items:start}
+ .forward .numbers dt {font-size:13px}
+}
+.forward-body {display:grid;gap:12px;min-width:0}
+.forward .matching {border-left:3px solid var(--lime)!important}
+.forward .warning {color:#ffbd6a}
+.forward .return-bar {position:relative;height:8px;margin-top:16px;background:#1b2a37}
+.forward .return-bar:after {content:"";position:absolute;left:50%;top:-3px;height:14px;border-left:1px solid white}
+.forward .return-bar i {position:absolute;height:100%;background:var(--lime);left:50%}
+.forward .return-bar .loss {background:#ff9860;right:50%;left:auto}

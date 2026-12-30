@@ -117,7 +117,7 @@ function render(focus = false) {
   const base = path.split("/")[0].toLowerCase();
   if (homeRoutes.has(base)) {
     surface("home",base);
-    document.title = "Signal Lab · SPY strategy research | QuantHangar";
+    document.title = "QuantHangar | SPY research and QuantLab";
 
     showReplayBars();
     queueLandingMotion();
@@ -131,7 +131,7 @@ function render(focus = false) {
     if(focus) routeFocus("lab",base);
     return;
   }
-  const allowed = /^(?:account|signin|signup|risk|plan|overview|strategy|backtests|start|performance\/(?:buy|sell)|watchlist(?:\/[A-Za-z0-9.-]{1,16})?)$/;
+  const allowed = /^(?:account|signin|signup|risk|plan|overview|forward|strategy|backtests|start|performance\/(?:buy|sell)|watchlist(?:\/[A-Za-z0-9.-]{1,16})?)$/;
   const target = allowed.test(path) ? path : "overview";
   location.replace("https://quanthangar.duckdns.org/#"+target);
 }

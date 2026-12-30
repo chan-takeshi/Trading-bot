@@ -50,11 +50,15 @@ async function check(browser,width) {
   assert.equal(await page.locator("#strategy-drawdown").innerText(),"-7.85%");
   assert.equal(await page.locator("#strategy-late").innerText(),"-2.74%");
   assert.equal(await page.locator("#spy-return").innerText(),"+4.93%");
+  assert.equal(await page.locator("#spy-late").innerText(),"-2.42%");
+  assert.equal(await page.locator("#late-gap").innerText(),"-0.32 pp");
+  assert.equal(await page.locator("#spy-drawdown").innerText(),"-11.35%");
   const reading=page.locator("#memory-reading");
   assert.match(await reading.innerText(),/\$50,000.*raised.*\$54\.30.*lost 2\.74%.*-3\.18%/);
   const rawToggle=page.locator('[data-model="raw"]');
   await rawToggle.evaluate(el=>el.addEventListener("click",()=>performance.mark("memory-click"),{once:true}));
   await rawToggle.click();
+  assert.equal(await page.locator("#late-gap").innerText(),"-0.76 pp");
   assert.match(await reading.innerText(),/lost 3\.18% with memory off.*-2\.74%/);
   if(width<=390){
     const times=await page.evaluate(async()=>{

@@ -26,7 +26,7 @@ def source(name):
 
 def versioned(html, names):
     for name in names:
-        html = re.sub(r'("'+re.escape(name)+r')(?:\?v=[\w-]+)?"', r'\1?v=study3"', html)
+        html = re.sub(r'("'+re.escape(name)+r')(?:\?v=[\w-]+)?"', r'\1?v=compare4"', html)
     return html
 
 
@@ -52,6 +52,8 @@ def landing_html(old):
     html = html.replace("style.css?v=quant28", "landing-base.css?v=qh28")
     html = html.replace("v=quant28", "v=qh28")
     landing, workspace = html.split(shell, 1)
+    if 'data-forward' not in workspace:
+        workspace = workspace.replace('<a href="#backtests"', '<a href="#forward" data-forward>Forward test</a> <a href="#backtests"',1)
     # Only the QuantLab tour has a public destination. Dashboard links stay on this origin.
     landing = landing.replace('href="#simulator"', 'data-demo="simulator" href="'+TOUR+'"')
     html = landing + shell + workspace
@@ -155,7 +157,45 @@ def merge(assets):
           if(version===routeVersion) accountSummary.mount(hub,account.scope);
         }).catch(()=>{ /* Original performance links remain available. */ });
       }""")
-    app = app.replace("QuantHangar | SPY strategy research", "Signal Lab · SPY strategy research | QuantHangar")
+    app = app.replace("QuantHangar | SPY strategy research", "QuantHangar | SPY research and QuantLab")
+    app = app.replace("Signal Lab · SPY strategy research | QuantHangar","QuantHangar | SPY research and QuantLab")
+    app = app.replace('if(event.source===labFrame.contentWindow && event.data==="signal-desk:home")',
+                      'if(event.origin===location.origin && event.source===labFrame.contentWindow && event.data==="signal-desk:home")')
+    app = app.replace('postMessage("signal-desk:pause","*")','postMessage("signal-desk:pause",location.origin)')
+    if "const privateScripts" in app and "function showReplayBars()" in app:
+        app = replace(app,section(app,"function showReplayBars()", "const privateScripts"),
+                      section(source("app.js"),"function showReplayBars()","function surface("))
+    if 'next === "forward"' not in app and 'next.startsWith("performance/")' in app:
+        branch = '} else if (next.startsWith("performance/")) {'
+        app = replace(app, branch, """} else if (next === "forward") {
+      await loadScript("forward.js?v=compare4");
+      if(version!==routeVersion) return;
+      surface("workspace");
+      document.title="Forward testing | QuantHangar";
+      document.getElementById("crumb").textContent="Forward test";
+      document.querySelectorAll(".workspace-nav a").forEach(a=>{
+        if(a.hasAttribute("data-forward")) a.setAttribute("aria-current","page");
+        else a.removeAttribute("aria-current");
+      });
+      const view=document.createElement("div");
+      main.replaceChildren(view);
+      if(focus){main.focus({preventScroll:true});window.scrollTo(0,0);}
+      forwardDashboard(view,account,()=>version===routeVersion);
+      return;
+    """ + branch)
+    if 'workspaceDashboard.draw(route,ticker,account.profile.risk);' in app and 'data-forward' in app:
+        draw = 'workspaceDashboard.draw(route,ticker,account.profile.risk);'
+        if 'document.querySelector("[data-forward]")' not in app:
+            app = replace(app,draw,'document.querySelector("[data-forward]")?.removeAttribute("aria-current");\n      '+draw)
+    # Stock candles are only needed on instrument detail pages. Preserve
+    # sequential loading for the scripts that depend on those globals.
+    app = app.replace('for (const script of ["instrument-bars.js","instrument-chart.js",',
+                      'const chartAssets = next.startsWith("watchlist/") ? ["instrument-bars.js","instrument-chart.js"] : [];\n      for (const script of [...chartAssets,')
+    if "/traderlab/competition.js" in assets:
+        competition = read("traderlab/competition.js")
+        competition = competition.replace('postMessage("signal-desk:home","*")','postMessage("signal-desk:home",location.origin)')
+        put("traderlab/competition.js",competition)
+    put("forward.js", Path(__file__).with_name("forward.js").read_text(encoding="utf-8"))
     app = app.replace("QuantLab · QuantHangar", "QuantLab · Trading simulator | QuantHangar")
     call = "guidedPath.route(home ? section : null);"
     if 'typeof guidedPath' not in app:
@@ -189,6 +229,8 @@ def merge(assets):
     end = 'document.querySelectorAll("[data-account-link]")'
     navigation = """
     document.querySelector("[data-login]").hidden = state.registered;
+    const access=document.querySelector(".scene-access a");
+    if(access) access.textContent=state.registered?"Open your dashboard":"Sign in for the dashboard";
     document.querySelectorAll('[data-demo="simulator"]').forEach(link => {
       link.href=state.authenticated && state.registered ? "#simulator" : "PUBLIC_TOUR";
       if (link.matches(".hero-lab")) link.querySelector("span").textContent=state.registered?"Open QuantLab":"Tour QuantLab";
@@ -207,6 +249,7 @@ def merge(assets):
     if "    learningSettings(state);" not in account:
         account = replace(account, "    accountEmail(state);\n  }\n  function choose(",
                           "    accountEmail(state);\n    learningSettings(state);\n  }\n  function choose(")
+    account = account.replace("overview|strategy|backtests", "overview|forward|strategy|backtests")
     put("account.js", account.replace("Open QuantDesk", "Open dashboard"))
     lab = read("traderlab/index.html").replace("QuantLab · QuantHangar", "QuantLab · Trading simulator | QuantHangar")
     if "hangar.css" not in lab:

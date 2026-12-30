@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#101B28">
   <meta name="description" content="Compare a historical dip recovery strategy with SPY, explore drawdowns and take a free tour of the QuantLab trading simulator.">
   
-  <title>Signal Lab · SPY strategy research | QuantHangar</title>
+  <title>QuantHangar | SPY research and QuantLab</title>
   <link rel="icon" href="mark.svg?v=orange1" type="image/svg+xml">
   <link rel="stylesheet" href="style.css?v=quant28">
   <link rel="stylesheet" href="experience.css?v=method1">
@@ -21,13 +21,13 @@
   <link rel="stylesheet" href="mobile.css?v=quant28">
   <script src="public-study.js?v=study1" defer></script>
   <!-- Hosted company profiles -->
-  <script src="app.js?v=study3" defer></script>
+  <script src="app.js?v=compare4" defer></script>
   <script src="feedback.js?v=contact1" defer></script>
   <script src="mobile.js?v=quant28" defer></script>
   <link rel="stylesheet" href="hangar.css?v=study1">
-  <script defer src="research.js?v=study2"></script>
+  <script defer src="research.js?v=compare4"></script>
   <script src="method.js?v=method1" defer></script>
-  <link rel="stylesheet" href="floor.css?v=mobile2">
+  <link rel="stylesheet" href="floor.css?v=compare4">
 </head>
 <body>
   <a class="skip" href="#home-main">Skip to content</a>
@@ -51,7 +51,7 @@
             <img class="terrain-image" src="relief.webp" width="1536" height="1024" fetchpriority="high" alt="">
           </div>
           <div class="scene-content">
-            <p class="kicker">Signal Lab · Paper trading</p>
+            <p class="kicker">QuantHangar · Paper trading</p>
             <h1 id="home-title">Quant<br><span class="hangar-name">Hangar</span><span class="stop">.</span></h1>
             <p class="scene-description">See how a dip strategy compared with SPY, then practise a trade with simulated funds.</p>
             <div class="scene-actions">
@@ -77,7 +77,7 @@
       </section>
       <section id="research" class="qh-study" aria-labelledby="study-title" tabindex="-1">
         <div class="qh-wrap">
-          <p class="kicker">Signal Lab &nbsp; / &nbsp; Daily backtest</p>
+          <p class="kicker">Historical research · Daily backtest</p>
           <h2 id="study-title">Strategy vs SPY<span>.</span></h2>
           <p class="qh-intro">Both portfolios started with $50,000. Each simulated fill costs 0.05%. These historical price returns don’t predict future results.</p>
           <div class="qh-panel">
@@ -97,12 +97,19 @@
               <dl>
                 <div><dt>Strategy return</dt><dd id="strategy-return"></dd></div>
                 <div><dt>SPY return</dt><dd id="spy-return"></dd></div>
-                <div><dt>Max drawdown</dt><dd id="strategy-drawdown"></dd></div>
-                <div><dt id="late-period">Later return</dt><dd id="strategy-late"></dd></div>
+                <div><dt>Strategy max drawdown</dt><dd id="strategy-drawdown"></dd></div>
+                <div><dt>SPY max drawdown</dt><dd id="spy-drawdown"></dd></div>
+              </dl>
+              <p id="late-period"></p>
+              <dl class="late-comparison">
+                <div><dt>Strategy return</dt><dd id="strategy-late"></dd></div>
+                <div><dt>SPY return</dt><dd id="spy-late"></dd></div>
+                <div><dt>Strategy minus SPY</dt><dd id="late-gap"></dd></div>
               </dl>
             </div>
           </div>
-          <details><summary>Trading costs and methodology</summary><p>Both portfolios include 0.05% cost per fill. Memory skips entries after recent losses. Drawdown shows the strategy’s percentage decline from its running peak, including the starting capital. This archived study uses price returns. It is separate from the longer replay below and excludes forward-test results.</p><a href="https://github.com/chan-takeshi/Trading-bot/blob/main/research/README.md">Read the calculation notes ↗</a></details>
+          <details><summary>Trading costs and methodology</summary><p>Both portfolios include 0.05% cost per fill. Memory skips entries after recent losses. Drawdown shows the strategy’s percentage decline from its running peak, including the starting capital. This Signal Lab study uses price returns. The later period starts at the previous session’s closing value. Both periods use historical data. It is separate from the longer replay below and excludes forward-test results.</p><a href="https://github.com/chan-takeshi/Trading-bot/blob/main/research/README.md">Read the calculation notes ↗</a></details>
+          <a class="text-action" href="https://quanthangar.duckdns.org/#forward">Open forward testing →</a>
         </div>
       </section>
       <section id="tour" class="desk-tour path-editorial" tabindex="-1" aria-labelledby="tour-heading">

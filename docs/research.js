@@ -52,7 +52,12 @@
     el("spy-return").textContent = percent(results.spy.total);
     el("strategy-drawdown").textContent = percent(run.drawdown);
     el("strategy-late").textContent = percent(run.late);
-    el("late-period").textContent = "Strategy from "+day(split);
+    el("spy-drawdown").textContent = percent(results.spy.drawdown);
+    el("late-period").textContent = "Later period · "+day(split)+" – "+day(last);
+    el("spy-late").textContent = percent(results.spy.late);
+    const gap = Math.round((run.late-results.spy.late)*100)/100;
+    el("late-gap").textContent = (gap>0?"+":"")+gap.toFixed(2)+" pp";
+    el("late-gap").title = "Difference in percentage points";
   }
   const values = [...curves.memory,...curves.raw,...curves.spy];
   const low = Math.floor(Math.min(...values)/1000)*1000;

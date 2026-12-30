@@ -10,6 +10,7 @@ from deploy import hosted
 
 def fixture():
     account = """// Google data-demo standalone,validRoute,personaliseDashboard
+function validRoute(route){return /^(overview|strategy|backtests)$/.test(route)}
 function links(state){
     document.querySelectorAll("[data-account-link]");
 }
@@ -19,10 +20,16 @@ function links(state){
   }
 """
     app = hosted.source("app.js") + """
+async function secure(next){
+    if(false) {
+    } else if (next.startsWith("performance/")) {
+    }
+}
+
 // companyResearch.mount deskAccount.personaliseDashboard let newsAccount
 // personalJournal.enter( accountSummary.mount
 """
-    shell = '<div class="shell" hidden><button id="signout-with-google"></button></div><aside id="storage-notice">'
+    shell = '<div class="shell" hidden><a href="#backtests" data-route="backtests">Backtests</a><button id="signout-with-google"></button></div><aside id="storage-notice">'
     terminal = """function updateUI(){$('eventLog').innerHTML=s.log.slice(0,65).join('');}
 function draw(){deskCandles.render();}
 function v2Save(){}
@@ -49,6 +56,10 @@ class HostedTest(TestCase):
             for value in ("signout-with-google", 'href="#signin"', "memory-reading", 'href="/tour/index.html"',
                           "public-study.js", "research.js", "company-data.js?v=notes4"):
                 self.assertIn(value, home)
+            self.assertEqual(home.count("data-forward"),1)
+            self.assertIn('next === "forward"',assets["/app.js"][1])
+            self.assertIn("overview|forward|strategy",assets["/account.js"][1])
+            self.assertIn("/api/forward",assets["/forward.js"][1])
             self.assertNotIn("terminal.js", assets["/tour/index.html"][1])
             self.assertIn("renderEventLog()", assets["/traderlab/terminal.js"][1])
             self.assertIn("Saved headlines", assets["/instrument-news.js"][1])
