@@ -1,0 +1,10 @@
+quanthangar.duckdns.org {
+    reverse_proxy 127.0.0.1:8080
+}
+
+skhy-signaldesk.duckdns.org {
+    header Cache-Control "no-store"
+    redir /auth/google/callback "https://quanthangar.duckdns.org/#signin" 303
+    redir /signin-with-google "https://quanthangar.duckdns.org/#signin" 303
+    redir https://quanthangar.duckdns.org/ 303
+}

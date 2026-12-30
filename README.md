@@ -260,7 +260,9 @@ Follow one trade uses document scrolling to advance and rewind the three steps. 
 
 My account summarises up to 100 synced simulator sessions per desk across all difficulty levels. Total P&L sums separate sessions. Each card uses the same default journal recommendations as its performance page. A partial loading failure leaves the other desk and navigation available.
 
-Google currently returns to the original skhy-signaldesk.duckdns.org callback. Sign-in and registration from quanthangar.duckdns.org start on that same original host so the browser sends the host-only login cookie on return. Keep the start and callback origins aligned if moving OAuth to a new domain. Restart a sign-in that has expired after ten minutes.
+Use https://quanthangar.duckdns.org for all account and simulator routes. Register https://quanthangar.duckdns.org/auth/google/callback on the existing Google web client before switching PUBLIC_ORIGIN to https://quanthangar.duckdns.org. Google authentication starts on the same host as the callback. A fresh login is needed when moving between domains. Never copy session cookies across hosts. Restart sign-in after ten minutes.
+
+The public [QuantLab tour](https://quanthangar.duckdns.org/tour/index.html) uses an explicit list of static assets. The trading engine and performance records still require a signed-in account. The legacy hostname redirects to the main site. Stale OAuth callbacks restart at sign-in without forwarding the old code. See deploy/Caddyfile and deploy/origin.conf for the server settings.
 
 ### Updating the Google-hosted interface
 
