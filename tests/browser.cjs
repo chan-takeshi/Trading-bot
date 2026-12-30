@@ -302,6 +302,14 @@ async function check(browser,width) {
   await sim.locator("#useStreet").click();
   assert.ok(Number(await sim.locator("#quoteAsk").inputValue()) > Number(await sim.locator("#quoteBid").inputValue()));
   await fits(sim);
+  if(width===390){
+    // An interrupted tour download must not strand the main router.
+    await page.route(url+"guided-path.js*",r=>r.abort());
+    await page.goto(url+"?partial#research");
+    await page.locator("#memory-reading").filter({hasText:"$54.30"}).waitFor();
+    await page.locator(".hero-lab").click();
+    await sim.locator("#chooseBuy").waitFor();
+  }
   assert.deepEqual(errors,[]);
   console.log("QuantHangar and both simulator desks OK at "+width+"px");
   await page.close();

@@ -96,7 +96,7 @@ function surface(type, section) {
   skipLink.hidden = !labHost.hidden;
   landing.hidden = !home;
   mast.hidden = type === "lab";
-  guidedPath.route(home ? section : null);
+  if (typeof guidedPath !== "undefined") guidedPath.route(home ? section : null);
 }
 function routeFocus(type, base) {
   if (type === "lab") labFrame.focus();

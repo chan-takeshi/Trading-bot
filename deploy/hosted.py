@@ -26,7 +26,7 @@ def source(name):
 
 def versioned(html, names):
     for name in names:
-        html = re.sub(r'("'+re.escape(name)+r')(?:\?v=[\w-]+)?"', r'\1?v=study2"', html)
+        html = re.sub(r'("'+re.escape(name)+r')(?:\?v=[\w-]+)?"', r'\1?v=study3"', html)
     return html
 
 
@@ -157,6 +157,9 @@ def merge(assets):
       }""")
     app = app.replace("QuantHangar | SPY strategy research", "Signal Lab · SPY strategy research | QuantHangar")
     app = app.replace("QuantLab · QuantHangar", "QuantLab · Trading simulator | QuantHangar")
+    call = "guidedPath.route(home ? section : null);"
+    if 'typeof guidedPath' not in app:
+        app = app.replace(call, 'if (typeof guidedPath !== "undefined") ' + call)
     put("app.js", versioned(app, ("instrument-news.js",)))
     if "/instrument-news.js" in assets:
         news = source("instrument-news.js")
