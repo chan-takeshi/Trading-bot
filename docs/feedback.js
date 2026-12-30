@@ -1,6 +1,7 @@
 "use strict";
 
 const SignalFeedback = (function setupFeedback() {
+  const email="tankson99@gmail.com";
   const prefix = "signal-lab.feedback.v1.";
   const volatileQueue = new Map();
   const sending = new Map();
@@ -120,7 +121,7 @@ const SignalFeedback = (function setupFeedback() {
     refreshQueue();
     if (sent) return "Feedback received. Thank you.";
     if (!durable) return memoryOnly;
-    return canDeliver() ? uncertainty : "Saved on this device. Export the feedback to share it with the site owner.";
+    return canDeliver() ? uncertainty : "Saved on this device only. Open saved feedback to share it by email.";
   }
 
   function coachingState(desk) {
@@ -150,7 +151,33 @@ const SignalFeedback = (function setupFeedback() {
     panel.hidden = !n;
     if (!n) return;
     panel.querySelector("summary").textContent = `Saved on this device (${n})`;
-    panel.querySelector("[data-sd-retry]").disabled = !canDeliver();
+    panel.querySelector("[data-sd-retry]").hidden = !canDeliver();
+    const list=panel.querySelector("[data-sd-list]");
+    list.replaceChildren();
+    for(const [index,item] of pending().entries()){
+      const button=document.createElement("button");
+      button.type="button";
+      button.textContent="Review "+(item.kind==="problem"?"report":"rating")+" "+(index+1);
+      button.onclick=()=>draft(item);
+      list.append(button);
+    }
+  }
+
+  function draft(item){
+    const body=[item.kind==="problem" ? item.category+" — "+item.message :
+      "Coach rating — "+item.rating+(item.reason?" ("+item.reason+")":""),
+      item.context ? contextSummary(item.context) : ""].filter(Boolean).join("\n\n");
+    const preview=dialog.querySelector("[data-sd-draft]");
+    preview.hidden=false;
+    preview.querySelector("textarea").value=body;
+    const link=preview.querySelector("a");
+    const base="mailto:"+email+"?subject=QuantHangar%20feedback";
+    const url=base+"&body="+encodeURIComponent(body.toWellFormed ? body.toWellFormed() : body);
+    const long=url.length>1900;
+    link.href=long ? base : url;
+    link.textContent=long?"Open email and paste your text":"Open email draft";
+    preview.querySelector("p").textContent=(long?"Copy the text above and paste it into your email. ":"")+"Review and press Send in your email app. Nothing has been sent yet.";
+    link.focus();
   }
 
   function makeDialog() {
@@ -158,12 +185,14 @@ const SignalFeedback = (function setupFeedback() {
     dialog.className = "sd-report-dialog";
     dialog.setAttribute("aria-labelledby","sd-report-title");
     dialog.innerHTML = `<div class="sd-report-title"><h2 id="sd-report-title">Report a problem</h2><button type="button" data-sd-close aria-label="Close report">Close</button></div>
+      <p class="sd-detail">Contact <a href="mailto:${email}">${email}</a>. Leave out passwords, account numbers and personal financial details.</p>
       <form data-sd-problem><label class="sd-control">Category<select name="category" required>
       <option value="bug">Bug</option><option value="wording">Confusing wording</option><option value="idea">Feature idea</option></select></label>
       <label class="sd-control">What happened, or what would you change?<textarea name="message" rows="4" maxlength="1500" required></textarea></label>
       <label class="sd-opt"><input type="checkbox" name="include"> Include the details shown below</label><p class="sd-detail" data-sd-context></p>
-      <button type="submit">Submit report</button></form><p data-sd-status role="status"></p>
-      <details data-sd-saved hidden><summary></summary><p>These submissions are waiting for delivery. Export saves a JSON copy.</p>
+      <button type="submit">${canDeliver()?"Submit report":"Prepare email"}</button></form><p data-sd-status role="status"></p>
+      <section data-sd-draft hidden><label class="sd-control">Email preview<textarea readonly rows="4"></textarea></label><p class="sd-detail"></p><a class="sd-mail" href="mailto:${email}">Open email draft</a></section>
+      <details data-sd-saved hidden><summary></summary><p>Review one item to email it. Export downloads all saved feedback as JSON. Emailing leaves the local copy in place.</p><div data-sd-list></div>
       <button type="button" data-sd-retry>Retry delivery</button> <button type="button" data-sd-export>Export saved feedback</button></details>`;
     document.body.append(dialog);
     dialog.addEventListener("close",()=>openedFrom?.isConnected && openedFrom.focus({preventScroll:true}));
@@ -175,6 +204,7 @@ const SignalFeedback = (function setupFeedback() {
     capturedContext = context();
     const form = dialog.querySelector("[data-sd-problem]");
     if (!reportRequest) {
+      dialog.querySelector("[data-sd-draft]").hidden=true;
       form.reset();
       form.hidden = false;
       form.querySelector("[type=submit]").disabled = false;
@@ -253,18 +283,23 @@ const SignalFeedback = (function setupFeedback() {
       if (!message) {form.elements.message.setCustomValidity("Describe the problem or idea.");form.elements.message.reportValidity();return;}
       const item={id:identifier(),kind:"problem",category:data.get("category"),message};
       if (data.get("include")) item.context={...capturedContext};
+      if(!canDeliver()){draft(item);return;}
       form.querySelector("[type=submit]").disabled=true;
       dialog.querySelector("[data-sd-status]").textContent="Sending report…";
       reportRequest=submit(item);
       try {
         dialog.querySelector("[data-sd-status]").textContent=await reportRequest;
         form.hidden=true;
+        if(pending().some(saved=>saved.id===item.id)) draft(item);
       } finally {reportRequest=null;}
     }
   });
 
   document.addEventListener("input",event=>{
-    if (dialog?.contains(event.target) && event.target.name==="message") event.target.setCustomValidity("");
+    if (dialog?.contains(event.target) && event.target.closest("[data-sd-problem]")) {
+      dialog.querySelector("[data-sd-draft]").hidden=true;
+      if(event.target.name==="message") event.target.setCustomValidity("");
+    }
   });
   window.addEventListener("online",()=>{if (canDeliver() && pending().length) void retry();});
   if (canDeliver() && pending().length) void retry();

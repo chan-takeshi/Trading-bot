@@ -1,5 +1,6 @@
 """Build a staged Google-host worker using the public Pages UI and existing account services."""
 import json
+import re
 from pathlib import Path
 import sys
 
@@ -89,6 +90,9 @@ def merge(assets):
     html = html.replace("account.js?v=summary1","account.js?v=origin1").replace("traderlab/index.html?v=adaptive1","traderlab/index.html?v=origin1")
     html = html.replace("app.js?v=summary1","app.js?v=scroll1").replace("traderlab/index.html?v=origin1","traderlab/index.html?v=scroll1")
     html = html.replace("floor.css?v=summary1","floor.css?v=mobile2").replace("traderlab/index.html?v=scroll1","traderlab/index.html?v=mobile2")
+    html = html.replace("account.js?v=origin1","account.js?v=contact1")
+    for name in ("feedback.css","feedback.js","terms.html"):
+        put(name,source(name))
     put("index.html", html)
     put("market-charts.js", source("market-charts.js"))
     put("floor.css", source("floor.css"))
@@ -266,6 +270,7 @@ def merge(assets):
     if "/traderlab/lab-account.js" in assets:
         put("traderlab/lab-account.js",read("traderlab/lab-account.js").replace(preview, "/"))
         lab = lab.replace('src="lab-account.js"', 'src="lab-account.js?v=origin1"')
+    lab = re.sub(r'(\.\./feedback\.(?:css|js))(?:\?v=[\w-]+)?"', r'\1?v=contact1"', lab)
     put("traderlab/index.html", lab.replace(preview, "/"))
     if "/traderlab/terminal.js" in assets:
         terminal = read("traderlab/terminal.js")

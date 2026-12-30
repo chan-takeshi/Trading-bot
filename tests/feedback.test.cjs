@@ -19,7 +19,7 @@ function client(address,localStorage,fetchFn,sim=false) {
     querySelector:q=>q==='[data-sd-coach="buy"]'?coach:null,
     body:{append(){}},
     createElement() {
-      const controls = {};
+      const controls = {"[data-sd-draft]":{querySelector:s=>controls[s]??={focus(){}}}};
       form={hidden:false,values:{},querySelector:s=>controls[s]??={focus(){}},reset(){this.values={};},matches:q=>q==="form[data-sd-problem]"};
       const details={hidden:true,querySelector:s=>controls[s]??={}};
       dl={open:false,setAttribute(){},addEventListener(){},showModal(){this.open=true;},close(){this.open=false;},
@@ -33,6 +33,7 @@ function client(address,localStorage,fetchFn,sim=false) {
   vm.runInContext(script,instance);
   return {
     instance,events,coach,
+    draft:()=>new URL(dl.querySelector("[data-sd-draft]").querySelector("a").href),
     rate:async(rating,reason)=>{
       listeners.change({target:{closest:()=>coach,type:"radio",value:rating}});
       if(reason) listeners.change({target:{closest:()=>coach,name:"reason",value:reason}});
@@ -84,3 +85,19 @@ test("problem reports send simulation context only after opt-in",async()=>{
   assert.match(sent[1].message,/chart stopped/);
 });
 
+
+test("Pages and the public hosted form prepare a single email without posting or saving it",async()=>{
+  for(const address of ["https://chan-takeshi.github.io/Trading-bot/","https://quanthangar.duckdns.org/"]){
+    const queue=store();
+    let attempts=0;
+    const c=client(address,queue,async()=>{attempts++;},true);
+    await c.report(false);
+    assert.equal(c.draft().protocol,"mailto:");
+    assert.equal(c.draft().pathname,"tankson99@gmail.com");
+    assert.equal(c.draft().searchParams.get("body"),"bug — My chart stopped moving.");
+    await c.report(true);
+    assert.match(c.draft().searchParams.get("body"),/Dealer desk/);
+    assert.equal(attempts,0);
+    assert.equal(queue.length,0);
+  }
+});

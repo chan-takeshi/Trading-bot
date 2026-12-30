@@ -39,3 +39,15 @@
 .sd-report-dialog details summary { cursor:pointer; }
 .sd-report-dialog [hidden],.sd-coach [hidden] { display:none !important; }
 
+.home-footer {flex-wrap:wrap}
+.sd-report-dialog {
+  --sd-fg:#f4f8fc; --sd-muted:#bccddd; --sd-edge:#344759; --sd-action:#58e0b6;
+  background:#0a111a; border-top:3px solid #ffaf4a; border-radius:4px;
+  overflow-wrap:anywhere; box-sizing:border-box;
+}
+.sd-report-dialog :is(select,textarea,button) {background:#101e2c;box-sizing:border-box;max-width:100%;min-height:44px}
+.sd-report-dialog a {color:#58e0b6;text-underline-offset:3px}
+.sd-report-dialog .sd-mail {display:inline-block;padding:12px 15px;background:#58e0b6;color:#05141a;font-weight:bold;text-decoration:none}
+.sd-report-dialog [data-sd-list] {display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.sd-report-dialog [data-sd-export] {margin-top:6px}
+@media(max-width:480px){.sd-report-dialog :is(select,textarea){font-size:16px}.sd-report-title {gap:8px}}

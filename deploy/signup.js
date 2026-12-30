@@ -18,6 +18,7 @@
         <p class="account-intro">Explore company research, compare strategies and practise on both QuantLab trading desks with one Google sign-in.</p>
         <a class="account-cta" target="_top" href="${authLink(stepLink("signup",next).slice(1))}">Continue with Google <span aria-hidden="true">↗</span></a>
         <p class="account-alternate">Already registered? <a href="${stepLink("signin",next)}">Sign in</a></p>`}
+        <p class="join-note">Read the <a href="terms.html" target="_blank" rel="noopener">Terms and conditions</a> before creating an account.</p>
       </section>
       <aside class="join-panel">
         <p class="kicker">${verified?"Your starting point":"Inside QuantHangar"}</p>
