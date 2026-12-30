@@ -7,3 +7,5 @@ Use Node.js 24 or later to run the simulator and SQLite checks with `node --test
 On ChatGPT Sites, bind D1 as `DB`, include the `drizzle/` migrations in the deployment, and use the authenticated user identity supplied by the hosting platform. An authenticated gateway must set this identity if you deploy the Worker elsewhere. Configure the gateway to strip incoming client identity headers before supplying its own.
 
 Each weekly challenge rolls over on Monday at 00:00 UTC. The server calculates ranked scores from the twelve submitted allocations. The leaderboard shows pseudonyms, scores and net profit. Feedback and reports accept optional simulation context. Journals belong to the account that submitted them.
+
+This Worker accepts JSON submissions up to 8,192 UTF-8 bytes. The separate Google-hosted workspace uses its own limits for saves and recordings.

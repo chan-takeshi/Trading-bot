@@ -17,26 +17,40 @@
   motion.addEventListener("change", reset);
   hero.addEventListener("pointerleave", reset);
 
-  const {dates, models} = comparison.daily;
+  const {dates, models, split} = publicStudy.daily;
+  const results = Object.fromEntries(models.map(m => [m.id, m]));
   const curves = Object.fromEntries(models.map(m => [m.id, m.curve]));
   const chart = el("equity"), slider = el("sample"), overlay = el("show-loss");
   const last = dates.length - 1;
   const money = new Intl.NumberFormat("en-US", {style:"currency",currency:"USD",maximumFractionDigits:0});
   const dateFormat=new Intl.DateTimeFormat("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
-  const day=i=>dateFormat.format(new Date(dates[i]+"T00:00:00Z"));
+  const days=dates.map(d=>dateFormat.format(new Date(d+"T00:00:00Z")));
+  const day=i=>days[i];
   el("study-start").textContent = day(0);
   el("study-end").textContent = day(last);
   slider.max = last;
   slider.value = last;
   let model = "memory", width, x, y, losses;
+  const percent = n => (n>0?"+":"")+n.toFixed(2)+"%";
+  function summary() {
+    const run = results[model];
+    el("summary-dates").textContent = "Full study · "+day(0)+" – "+day(last)+" · "+(model==="memory"?"Memory on":"Memory off");
+    el("strategy-return").textContent = percent(run.total);
+    el("spy-return").textContent = percent(results.spy.total);
+    el("strategy-drawdown").textContent = percent(run.drawdown);
+    el("strategy-late").textContent = percent(run.late);
+    el("late-period").textContent = "Strategy from "+day(split);
+  }
   const values = [...curves.memory,...curves.raw,...curves.spy];
   const low = Math.floor(Math.min(...values)/1000)*1000;
   const high = Math.ceil(Math.max(...values)/1000)*1000;
   function inspect() {
+    if (!width) return;
     const i = slider.valueAsNumber;
     const date = el("sample-date");
     date.dateTime = dates[i];
     date.textContent = day(i);
+    el("last-date").disabled = i === last;
     el("model-value").textContent = money.format(curves[model][i]);
     el("spy-value").textContent = money.format(curves.spy[i]);
     const loss = overlay.checked ? "Drawdown "+losses[i].toFixed(2)+"%" : "";
@@ -46,13 +60,15 @@
     el("dot-a").setAttribute("cy",y(curves[model][i]));
     el("dot-b").setAttribute("cy",y(curves.spy[i]));
   }
-  function draw() {
-    width = chart.clientWidth;
+  function draw(force=false) {
+    const nextWidth = chart.clientWidth;
+    if (!force && width === nextWidth) return;
+    width = nextWidth;
     if (!width) return;
     const bottom = overlay.checked ? 166 : 222;
     x = i => 8 + (width-65)*i/last;
     y = v => 16 + (bottom-16)*(high-v)/(high-low);
-    let peak = comparison.capital;
+    let peak = publicStudy.capital;
     losses = curves[model].map(v => {
       peak = Math.max(v,peak);
       return 100*(v/peak-1);
@@ -63,28 +79,37 @@
       const v = low+(high-low)*k/4;
       grid += '<path d="M8 '+y(v)+'H'+x(last)+'" stroke="#304557"/><text x="'+(width-2)+'" y="'+(y(v)+4)+'">'+money.format(v)+'</text>';
     }
-    const dd = overlay.checked ? '<path d="M8 182H'+x(last)+'" stroke="#824f41"/><path fill="#ff956a77" d="'+path(losses,v=>182-v*4)+'L'+x(last)+' 182Z"/>' : "";
+    const ddScale = Math.max(1,Math.ceil(-Math.min(...losses)));
+    const dd = overlay.checked ? '<path d="M8 182H'+x(last)+'" stroke="#824f41"/><path fill="#ff956a77" d="'+path(losses,v=>182-v*40/ddScale)+'L'+x(last)+' 182Z"/><text x="'+(width-2)+'" y="186">0%</text><text x="'+(width-2)+'" y="226">−'+ddScale+'%</text>' : "";
+    chart.setAttribute("aria-label","Strategy and SPY equity in US dollars"+(overlay.checked?" with strategy drawdown in percent":""));
     chart.innerHTML = grid + dd +
       '<path class="qh-line" pathLength="1" stroke="#afc3e9" d="'+path(curves.spy)+'"/>'+
       '<path class="qh-line" pathLength="1" stroke="#72e3cd" d="'+path(curves[model])+'"/>'+
       '<g id="cursor"><path d="M0 10V225" stroke="#effaff80" stroke-dasharray="3 4"/><circle r="4" id="dot-b" fill="#afc3e9"/><circle r="4" id="dot-a" fill="#72e3cd"/></g>';
     inspect();
   }
-  overlay.parentElement.insertAdjacentHTML("afterend",'<span id="loss-value"></span>');
   document.querySelectorAll("[data-model]").forEach(btn => btn.onclick = () => {
+    if (model === btn.dataset.model) return;
     model = btn.dataset.model;
     document.querySelectorAll("[data-model]").forEach(b => b.setAttribute("aria-pressed",b===btn));
-    draw();
+    summary();
+    draw(true);
   });
-  overlay.onchange = draw;
+  overlay.onchange = () => draw(true);
+  el("last-date").onclick = () => {
+    slider.value = last;
+    inspect();
+    slider.focus({preventScroll:true});
+  };
   slider.oninput = inspect;
   chart.onclick = chart.onpointermove = event => {
     if(event.type==="pointermove" && event.pointerType==="touch") return;
-    const index=Math.round((event.clientX-chart.getBoundingClientRect().left-8)*last/(width-65));
+    const index=Math.max(0,Math.min(last,Math.round((event.clientX-chart.getBoundingClientRect().left-8)*last/(width-65))));
     if(index===slider.valueAsNumber) return;
     slider.value=index;
     inspect();
   };
-  new ResizeObserver(draw).observe(chart);
+  new ResizeObserver(()=>draw()).observe(chart);
+  summary();
   draw();
 })();

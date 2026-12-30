@@ -21,6 +21,7 @@ losing trade the bot waits `cooldown_days` before buying that symbol again.
 from __future__ import annotations
 
 import re
+from bisect import bisect_left
 from dataclasses import dataclass
 from datetime import date, timedelta
 
@@ -95,9 +96,13 @@ class Memory:
         if self.cooldown_days <= 0:
             return None
         earliest = (date.fromisoformat(as_of) - timedelta(days=self.cooldown_days)).isoformat()
-        recent = [t for t in self.by_symbol.get(symbol, []) if earliest <= t[0] < as_of]
-        if recent and recent[-1][2] == "loss":
-            return recent[-1][0], recent[-1][1]
+        trades = self.by_symbol.get(symbol, [])
+        # The shorter tuple sorts before all trades on the signal date.
+        end = bisect_left(trades, (as_of,))
+        if end:
+            day, pnl, outcome = trades[end - 1]
+            if day >= earliest and outcome == "loss":
+                return day, pnl
         return None
 
     def check(self, symbol: str, setup: str, as_of: str) -> Decision:

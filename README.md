@@ -93,6 +93,8 @@ node --test tests/*.test.cjs
 
 ## Getting started
 
+**Updating a working bot?** Stop the scheduled task and back up `daily_state.json`, `data/` and any logs you want to keep outside the checkout before pulling. Git no longer tracks runtime files and can remove an unchanged old copy on update. Restore your own state and reconcile holdings and pending orders against the paper account before restarting. A fresh checkout starts with empty state. An unreadable or malformed state file now stops the daily pass.
+
 ### Requirements
 
 - Python 3.11 or newer
@@ -168,7 +170,7 @@ All settings live in [`config.toml`](config.toml) and apply the next time the bo
 
 The bot keeps two files in `data/`:
 
-- **`ledger.csv`** records every buy, sell and skip with its real outcome.
+- **`ledger.csv`** records strategy entries, exits and skips. Replay prices are simulated. Paper entries use reference prices, and a missing position can produce an estimated stop exit. Reconcile against broker fills before interpreting realised results.
   `timestamp,symbol,action,price,quantity,reason,mode,outcome,pnl`
 - **`learnings.md`** holds plain-English lessons derived from the ledger.
 
@@ -181,7 +183,7 @@ Exits are never blocked. A warning lifts when new closed outcomes improve the re
 
 Design rules:
 
-- **Real outcomes only.** No seeded losses, no invented prices, no forced failures.
+- **Separate sources.** The filter draws on raw simulations and paper records, including estimated exits. Memory-filtered replay rows are excluded.
 - **No look-ahead.** In the memory replay, each decision uses only trades that had already closed on that date.
 - **Honest baseline.** `--replay-raw` always ignores the memory, so the two runs can be compared.
 
@@ -208,8 +210,8 @@ For each prompt that changes project files, the coding assistant reviews the cha
 
 ## Reliability features
 
-- **Idempotent orders.** Each signal gets a unique client order ID, so a restart cannot double-buy.
-- **Single instance.** A lock file prevents two copies trading at once.
+- **Order tracking.** Signal IDs and saved dates help avoid repeating entries. Reconcile uncertain fills before restarting.
+- **Single instance.** Paper runs, including one-off checks, and memory updates share a lock. The daily state, ledger and lessons are each replaced atomically. The three files and broker actions are separate operations.
 - **Connection retries** at startup, and crash details written to `bot.log`.
 - **Keeps the PC awake** while waiting for the open.
 - **Stops live at the broker.** Stop-losses are good-till-cancelled orders, so they work when the bot is not running.
@@ -252,7 +254,11 @@ Each recurring pattern has its own repeat rate on both desks. The coach compares
 
 The coach considers patterns seen in the ten newest filtered sessions. Rising repeat rates come first, followed by steady nonzero rates, patterns still building a baseline, falling nonzero rates and finally patterns with no recent repeats in their latest comparison group. Within each tier the coach weights hits from 10 down to 1 by recency. The dashboard and desk show the same coaching instructions. The drill keeps its original difficulty and market for comparison. Select a pattern in the journal to override the suggestion. Start a drill to open the latest matching scenario and difficulty on the relevant desk. This creates a standard scored simulation and leaves the source run intact. Finish at the same elapsed time for a comparable result. The coach uses saved tags and desk statistics. Free-text reflections stay out of the launch request.
 
-### Homepage trade walkthrough
+### Public research and trade walkthrough
+
+The public [Signal Lab chart](https://chan-takeshi.github.io/Trading-bot/#research) compares the daily strategy with SPY. Use **Memory on** and **Memory off** to compare the full-period return, maximum drawdown and later-period return. The slider changes the selected daily values. **End of study** returns to the last date. The earlier 2017–2026 replay is a separate snapshot from both the daily chart and the weekly model.
+
+Run `node research/compare.cjs` to regenerate the full comparison, compact homepage data and watchlist prices together. The `--check` command verifies all three against the archived bars.
 
 Follow one trade uses document scrolling to advance and rewind the three steps. The board stays visible while there is room for it below the header. Buttons and arrow keys let readers jump between steps. Reduced-motion and short screens show the whole sequence.
 

@@ -20,6 +20,26 @@ function site(){
     const result=await (await worker).fetch(req,{DB:db});return {status:result.status,...await result.json()};
   };
 }
+test("JSON submissions follow the byte budget, including streamed UTF-8",async()=>{
+  const DB=database();
+  async function submit(text,type="application/json; charset=utf-8"){
+    const bytes=new TextEncoder().encode(text);
+    const body=new ReadableStream({start(stream){
+      stream.enqueue(bytes.slice(0,bytes.length-2));
+      stream.enqueue(bytes.slice(bytes.length-2));
+      stream.close();
+    }});
+    const req=new Request("https://example.com/api/milestone",{method:"POST",body,duplex:"half",
+      headers:{"Content-Type":type,"oai-authenticated-user-id":"test-player"}});
+    return (await (await worker).fetch(req,{DB})).status;
+  }
+  const event=JSON.stringify({event:"first-fill"});
+  assert.equal(await submit(event.padEnd(8192)),200);
+  assert.equal(await submit(event.padEnd(8193)),413);
+  assert.equal(await submit(JSON.stringify({event:"first-fill",note:"日".repeat(2800)})),413);
+  assert.equal(await submit(event,"text/plain"),415);
+  assert.equal(await submit("{"),400);
+});
 test("ranked progress is authenticated, atomic and cannot be replaced by a replay or client score",async()=>{
   const api=site();assert.equal((await api("weekly",undefined,"")).status,401);
   const first=await api("weekly/start",{}),second=await api("weekly/start",{},"other-player");

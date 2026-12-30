@@ -47,8 +47,11 @@ def merge(assets):
     else:
         begin = "<details><summary>Storage details"
         html = replace(html, section(html, begin, "</details>"), section(old, begin, "</details>"))
-    html = replace(html, '<script src="comparison.js?v=quant28" defer></script>',
-                   '<script src="account.js?v=coach1" defer></script>\n  <script src="public-study.js?v=qh28" defer></script>')
+    html = replace(html, '<!-- Hosted company profiles -->',
+                   '<script src="account.js?v=coach1" defer></script>\n'
+                   '  <link rel="stylesheet" href="company.css?v=notes3">\n'
+                   '  <script src="company-data.js?v=notes3" defer></script>\n'
+                   '  <script src="company.js?v=notes3" defer></script>')
     html = html.replace("mobile.css?v=quant28", "landing-mobile.css?v=qh28")
     html = html.replace("mobile.js?v=quant28", "landing-mobile.js?v=qh28")
     html = html.replace("guided-path.js?v=scroll1", "landing-path.js?v=scroll1")
@@ -102,8 +105,8 @@ def merge(assets):
     for name in ["mobile.css", "mobile.js", "guided-path.js", "guided-path.css", "experience.css", "style.css"]:
         dest = name.replace("guided-path", "path").replace("style.css", "base.css")
         put("landing-"+dest, source(name))
-    put("public-study.js", source("comparison.js").replace("const comparison =", "const publicStudy ="))
-    put("research.js", source("research.js").replace("comparison.", "publicStudy."))
+    put("public-study.js", source("public-study.js"))
+    put("research.js", source("research.js"))
     put("hangar.css", source("hangar.css") + """
 .site-mast [data-login][hidden]{display:none}
 @media(max-width:760px){.site-mast .site-navigation [data-login]{display:none}}

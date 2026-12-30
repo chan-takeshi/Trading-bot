@@ -31,7 +31,32 @@
 .qh-values{margin:24px 0 10px}
 .qh-values strong,.qh-stats b{display:block;font-size:clamp(20px,3vw,32px);letter-spacing:-.04em;margin-top:4px}
 #spy-value{color:#afc3e9}
-.qh-values time{margin-left:auto}
+.qh-date{margin-left:auto;display:flex;align-items:center;gap:12px}
+#last-date{min-height:40px;padding:6px 10px;background:transparent;border:1px solid #507178;color:var(--lime);font-size:13px}
+#last-date:disabled{cursor:default;color:#a9bac8;border-color:var(--edge)}
+.qh-date time{white-space:nowrap}
+#inspect-help{font-size:14px;line-height:1.5;color:var(--muted);margin:14px 0 0}
+.study-summary{margin-top:20px;padding-top:18px;border-top:1px solid var(--edge)}
+.study-summary p{font:var(--tag);color:#ffbf67;text-transform:uppercase}
+.study-summary dl{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:14px 0 0}
+.study-summary dt{line-height:1.4;color:var(--muted)}
+.study-summary dd{margin:4px 0 0;font:700 clamp(18px,2vw,26px)/1.2 monospace;color:var(--text)}
+#strategy-return{color:#72e3cd}
+#spy-return{color:#afc3e9}
+#strategy-drawdown{color:#ffac88}
+.scene-access{font-size:14px;line-height:1.5;color:var(--muted);margin-top:14px}
+.scene-access a{color:#8cebd2;text-decoration:underline;text-underline-offset:3px}
+.scene-access a:hover{color:white}
+.replay-figure{padding:clamp(16px,3vw,34px)}
+.replay-row small{display:block;font-size:14px;color:var(--muted);line-height:1.5;margin-top:8px}
+@media(min-width:761px){
+  #landing .scene-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:24px}
+  #landing .scene-actions a{margin:0}
+  #landing .scene-stage{min-height:560px}
+}
+@media(min-width:761px) and (max-width:920px){
+  #landing .scene-actions a{padding-inline:10px;font-size:12px}
+}
 .qh-panel{color:#cad9e2;font-size:14px}
 #equity{display:block;width:100%;height:240px;cursor:crosshair;touch-action:pan-y}
 #equity text{fill:#bdd0df;font-size:12px;text-anchor:end}
@@ -53,7 +78,10 @@
 .scene-content h1{font-size:min(12.6vw,82px);letter-spacing:-.055em}
 .scene-actions a{font-size:clamp(14px,3.8vw,16px);gap:6px}
 .qh-controls,.qh-values{gap:6px 14px}
-.qh-values time{width:100%;margin-top:6px}
+.qh-date{width:100%;margin-top:6px;justify-content:space-between}
+.study-summary dl{grid-template-columns:repeat(2,1fr)}
+.study-summary dt{font-size:13px}
+.scene-access{font-size:13px;text-wrap:balance}
 .qh-controls button{font-size:13px;padding:10px}
 .qh-panel{font-size:14px}
 .qh-axis{font-size:12px;gap:0}

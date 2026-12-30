@@ -47,3 +47,21 @@ test("invalid bars and misaligned time series fail closed",()=>{
   altered[5]=altered[4];
   assert.throws(()=>prepare(bad,"1d"),/Invalid bar|misaligned/);
 });
+
+test("the lightweight public chart matches every published daily point and summary",()=>{
+  const {publicStudy} = require("../research/compare.cjs");
+  const read = name => fs.readFileSync(dir+"/../"+name+".js","utf8");
+  const parse = name => JSON.parse(read(name).split(" = ")[1].trim().slice(0,-1));
+  const full = parse("comparison");
+  const snapshot = parse("public-study");
+  assert.deepEqual(snapshot,publicStudy(full));
+  assert.deepEqual(snapshot.daily.models.map(m=>m.id),["memory","raw","spy"]);
+  assert.ok(Buffer.byteLength(read("public-study")) < 15000);
+  for(const m of snapshot.daily.models) {
+    const source = full.daily.models.find(x=>x.id===m.id);
+    assert.deepEqual(m.curve,source.curve);
+    assert.equal(m.late,source.late.total);
+    assert.equal(m.drawdown,source.drawdown);
+    assert.equal(m.total,source.total);
+  }
+});

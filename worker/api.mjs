@@ -5,6 +5,34 @@ const bounded=(s,n)=>typeof s==="string"&&s.length<=n;
 const identifier=s=>typeof s==="string"&&/^[a-zA-Z0-9_-]{8,100}$/.test(s);
 const number=(v,min,max)=>Number.isFinite(v)&&v>=min&&v<=max;
 const events=["first-fill","session-finished","opened-replay"];
+async function readSubmission(req) {
+  const limit = 8192;
+  const tooLarge = () => fail(413,"Submission is too large.");
+  if (Number(req.headers.get("content-length")) > limit) tooLarge();
+  if (!req.body) fail(400,"Invalid JSON.");
+  const reader = req.body.getReader();
+  const buffer = new Uint8Array(limit);
+  let size = 0;
+  try {
+    while (true) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      if (size + value.byteLength > limit) {
+        void reader.cancel().catch(()=>{});
+        tooLarge();
+      }
+      buffer.set(value,size);
+      size += value.byteLength;
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  try {
+    return JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(buffer.subarray(0,size)));
+  } catch {
+    fail(400,"Invalid JSON.");
+  }
+}
 async function alias(id){
   const sum=new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(id)));
   return Array.from(sum.slice(0,6),i=>i.toString(16).padStart(2,"0")).join("");
@@ -38,9 +66,9 @@ async function api(req,env,url){
   }
   if(req.method!=="POST") return outcome({error:"Method unavailable"},405);
   if(req.headers.get("origin") && req.headers.get("origin")!==url.origin) return outcome({error:"Use the same site."},403);
-  if(!(req.headers.get("content-type")||"").startsWith("application/json")) return outcome({error:"JSON required"},415);
-  const raw=await req.text();if(raw.length>8192) fail(413,"Submission is too large.");
-  let b;try{b=JSON.parse(raw);}catch{fail(400,"Invalid JSON.");}
+  const mediaType=(req.headers.get("content-type")||"").split(";",1)[0].trim().toLowerCase();
+  if(mediaType!=="application/json") return outcome({error:"JSON required"},415);
+  const b=await readSubmission(req);
   if(!b||typeof b!=="object"||Array.isArray(b)) fail(400,"Invalid submission.");
   if(route==="/feedback"){
     if(!identifier(b.id)||!["coaching","problem"].includes(b.kind)) fail(400,"Invalid feedback.");

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101B28">
-  <meta name="description" content="Explore a daily SPY strategy, then run a simulated portfolio or dealer desk against two competing trading agents.">
+  <meta name="description" content="Compare a historical dip recovery strategy with SPY, explore drawdowns and take a free tour of the QuantLab trading simulator.">
   
   <title>QuantHangar | SPY strategy research</title>
   <link rel="icon" href="mark.svg?v=orange1" type="image/svg+xml">
@@ -19,15 +19,13 @@
   <script src="guided-path.js?v=scroll1" defer></script>
   <link rel="stylesheet" href="account.css?v=quant28">
   <link rel="stylesheet" href="mobile.css?v=quant28">
-  <script src="comparison.js?v=quant28" defer></script>
-  <link rel="stylesheet" href="company.css?v=notes3">
-  <script src="company-data.js?v=notes3" defer></script>
-  <script src="company.js?v=notes3" defer></script>
-  <script src="app.js?v=scroll1" defer></script>
+  <script src="public-study.js?v=study1" defer></script>
+  <!-- Hosted company profiles -->
+  <script src="app.js?v=study1" defer></script>
   <script src="feedback.js?v=contact1" defer></script>
   <script src="mobile.js?v=quant28" defer></script>
-  <link rel="stylesheet" href="hangar.css?v=scroll1">
-  <script defer src="research.js?v=mobile2"></script>
+  <link rel="stylesheet" href="hangar.css?v=study1">
+  <script defer src="research.js?v=study1"></script>
   <script src="method.js?v=method1" defer></script>
   <link rel="stylesheet" href="floor.css?v=mobile2">
 </head>
@@ -53,13 +51,14 @@
             <img class="terrain-image" src="relief.webp" width="1536" height="1024" fetchpriority="high" alt="">
           </div>
           <div class="scene-content">
-            <p class="kicker"><span class="keyline"></span>Systematic trading research</p>
+            <p class="kicker">Signal Lab · Paper trading</p>
             <h1 id="home-title">Quant<br><span class="hangar-name">Hangar</span><span class="stop">.</span></h1>
-            <p class="scene-description">Compare strategies against SPY and practise trading on either side of the market.</p>
+            <p class="scene-description">See how a dip strategy compared with SPY, then practise a trade with simulated funds.</p>
             <div class="scene-actions">
-              <a class="enter-button" href="#overview"><i data-icon="grid"></i><span>Open dashboard</span></a>
-              <a class="hero-lab" href="#simulator"><i data-icon="chart"></i><span>Try QuantLab</span></a>
+              <a class="enter-button" href="#research"><i data-icon="chart"></i><span>View backtest</span></a>
+              <a class="hero-lab" href="#simulator"><i data-icon="terminal"></i><span>Tour QuantLab</span></a>
             </div>
+            <p class="scene-access"><a href="#overview">Sign in for the dashboard</a> and practice desks.</p>
           </div>
           <div class="scene-base">
             <a class="scroll-prompt" href="#method"><span class="scroll-track" aria-hidden="true"></span>Explore the strategy</a>
@@ -78,18 +77,29 @@
       </section>
       <section id="research" class="qh-study" aria-labelledby="study-title" tabindex="-1">
         <div class="qh-wrap">
-          <p class="kicker">QuantResearch &nbsp; / &nbsp; Historical backtest</p>
+          <p class="kicker">Signal Lab &nbsp; / &nbsp; Daily backtest</p>
           <h2 id="study-title">Strategy vs SPY<span>.</span></h2>
-          <p class="qh-intro">Daily closing values for a $50,000 portfolio. Compare the dip recovery strategy with buying and holding SPY.</p>
+          <p class="qh-intro">Both portfolios started with $50,000. Each simulated fill costs 0.05%. These historical price returns don’t predict future results.</p>
           <div class="qh-panel">
             <div class="qh-controls">
-              <div role="group" aria-label="Trade memory"><button data-model="memory" aria-pressed="true">Memory on</button><button data-model="raw" aria-pressed="false">Off</button></div>
+              <div role="group" aria-label="Trade memory"><button data-model="memory" aria-pressed="true">Memory on</button><button data-model="raw" aria-pressed="false">Memory off</button></div>
               <label><input type="checkbox" id="show-loss"> Drawdown</label>
+              <span id="loss-value"></span>
             </div>
-            <div class="qh-values"><div>Strategy<strong id="model-value"></strong></div><div>SPY<strong id="spy-value"></strong></div><time id="sample-date"></time></div>
+            <div class="qh-values"><div>Strategy<strong id="model-value"></strong></div><div>SPY<strong id="spy-value"></strong></div><div class="qh-date"><time id="sample-date"></time><button id="last-date" type="button">End of study</button></div></div>
             <svg id="equity" role="img" aria-label="Historical strategy and SPY equity in US dollars"></svg>
-            <input id="sample" type="range" min="0" aria-label="Inspect a trading date">
+            <input id="sample" type="range" min="0" aria-label="Inspect a trading date" aria-describedby="inspect-help">
             <div class="qh-axis"><span id="study-start"></span><span id="study-end"></span></div>
+            <p id="inspect-help">Tap the chart, drag the slider or use the arrow keys to inspect a day.</p>
+            <div class="study-summary" aria-live="polite" aria-atomic="true">
+              <p id="summary-dates"></p>
+              <dl>
+                <div><dt>Strategy return</dt><dd id="strategy-return"></dd></div>
+                <div><dt>SPY return</dt><dd id="spy-return"></dd></div>
+                <div><dt>Max drawdown</dt><dd id="strategy-drawdown"></dd></div>
+                <div><dt id="late-period">Later return</dt><dd id="strategy-late"></dd></div>
+              </dl>
+            </div>
           </div>
           <details><summary>Trading costs and methodology</summary><p>Both portfolios include 0.05% cost per fill. Memory skips entries after recent losses. Drawdown shows the strategy’s percentage decline from its running peak, including the starting capital. This archived study uses price returns. It is separate from the longer replay below and excludes forward-test results.</p><a href="https://github.com/chan-takeshi/Trading-bot/blob/main/research/README.md">Read the calculation notes ↗</a></details>
         </div>
@@ -163,15 +173,15 @@
       </section>
       <section class="results-section" id="replays" tabindex="-1" aria-labelledby="replays-title">
         <div class="results-copy">
-          <p class="kicker"><span class="keyline"></span>Historical replays</p>
+          <p class="kicker">Earlier replay · Separate sample</p>
           <h2 id="replays-title">What did trade<br>memory change?</h2>
-          <p>Two runs started with $50,000 in November 2017. One allowed recent losses to filter new entries. Compare where they finished in November 2026.</p>
-          <a class="text-action" href="#backtests">Compare the backtests</a>
+          <p>These two archived runs started with $50,000 in November 2017. Memory skipped some entries after losses. This longer replay uses a different time window from the daily chart above.</p>
+          <a class="text-action" href="#research">Explore the daily backtest</a>
         </div>
-        <div><div class="qh-stats"><span>Annualised return<b>+13.6%</b></span><span>Max drawdown<b>−26.6%</b></span></div><div class="replay-figure"><h3>Final equity</h3><small>USD · November 2026</small><div id="replay-bars"></div></div></div>
+        <div class="replay-figure"><h3>Final equity</h3><small>USD · November 2026</small><div id="replay-bars"></div></div>
       </section>
       <section class="arena-feature" aria-labelledby="arena-head">
-        <div><p class="kicker"><span class="keyline"></span>QuantLab · Market simulator</p><h2 id="arena-head">Choose your<br>trading desk.</h2><p>Manage $20 million across five stocks, or quote prices to clients and hedge the shares you take on. Start with a two-minute guided trade or play a full 30-minute simulation.</p><a class="enter-button" href="#simulator">Launch QuantLab</a></div>
+        <div><p class="kicker"><span class="keyline"></span>QuantLab · Market simulator</p><h2 id="arena-head">Choose your<br>trading desk.</h2><p>Manage a simulated $20 million portfolio or quote prices to clients. Take the free tour, then sign in for a two-minute guided trade or a 30-minute simulation.</p><a class="enter-button" href="#simulator">Tour QuantLab</a></div>
         <div class="rival-profiles"><p class="kicker">Your competition</p><article><h3>A fresh pair of rivals</h3><p>Each new market draws two desks from six trading styles. One may chase momentum while another buys recent losers or reacts to company news.</p></article><article><h3>A different news day</h3><p>Fictional company and economic announcements move prices as the clock advances. Your rivals see them when you do.</p></article><small>Play the same scenario again by reusing its seed.</small></div>
       </section>
       <figure class="desk-note path-editorial"><p class="kicker">From the research desk</p><blockquote>“The market sets the price. Your position size decides what a one-dollar move means for your portfolio.”</blockquote><figcaption><b>QuantHangar</b><span>On position sizing</span><a href="#tour">Follow the 50-share trade</a></figcaption></figure>

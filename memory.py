@@ -10,8 +10,11 @@ history, or the paper account, actually produced.
 from __future__ import annotations
 
 import csv
+import os
 import re
+from contextlib import contextmanager
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = BASE_DIR / "data"
@@ -31,12 +34,29 @@ NO_LESSONS = "\n## Warnings in force\n\nNone yet. No setup has a losing record i
 WARN_TAG = re.compile(r"<!-- warn:([^|]+)\|(.+?)\|(\d{4}-\d{2}-\d{2}) -->")
 
 
+@contextmanager
+def atomic_writer(path: Path, *, newline=None):
+    """Publish one complete file. Leave the previous version intact on error."""
+    with NamedTemporaryFile(mode="w", encoding="utf-8", newline=newline, delete=False,
+                            dir=path.parent, prefix="." + path.name + ".", suffix=".tmp") as stream:
+        temp = Path(stream.name)
+        try:
+            yield stream
+            stream.flush()
+            os.fsync(stream.fileno())
+            stream.close()  # Windows requires a closed handle before replacement.
+            os.replace(temp, path)
+        finally:
+            stream.close()
+            temp.unlink(missing_ok=True)
+
+
 def ensure() -> None:
     DATA_DIR.mkdir(exist_ok=True)
     if not LEDGER.exists():
         write_ledger([])
     if not LEARNINGS.exists():
-        LEARNINGS.write_text(LEARNINGS_INTRO + NO_LESSONS, encoding="utf-8")
+        write_learnings([])
 
 
 def row(timestamp, symbol, action, price, quantity, reason, mode, outcome="", pnl="") -> dict:
@@ -55,7 +75,7 @@ def read_ledger() -> list[dict]:
 
 def write_ledger(rows: list[dict]) -> None:
     DATA_DIR.mkdir(exist_ok=True)
-    with open(LEDGER, "w", newline="", encoding="utf-8") as f:
+    with atomic_writer(LEDGER, newline="") as f:
         writer = csv.DictWriter(f, fieldnames=HEADER)
         writer.writeheader()
         writer.writerows(rows)
@@ -73,7 +93,8 @@ def append_rows(new_rows: list[dict], replace_mode: str | None = None) -> int:
             seen.add(key)
             rows.append(r)
             added += 1
-    write_ledger(rows)
+    if added or replace_mode is not None:
+        write_ledger(rows)
     return added
 
 
@@ -90,18 +111,16 @@ def write_learnings(lessons: list[dict], extra: str = "") -> None:
     """lessons: [{symbol, setup, text, learned}] - text is the plain-English sentence.
     extra: further plain-English sections (for example the cool-off rule), placed above the warnings."""
     DATA_DIR.mkdir(exist_ok=True)
-    if not lessons:
-        LEARNINGS.write_text(LEARNINGS_INTRO + extra + NO_LESSONS, encoding="utf-8")
-        return
     lines = [LEARNINGS_INTRO + extra, "\n## Warnings in force\n"]
     for item in sorted(lessons, key=lambda x: (x["symbol"], x["setup"])):
         lines.append(f"- {item['text']} <!-- warn:{item['symbol']}|{item['setup']}|{item['learned']} -->")
-    LEARNINGS.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    with atomic_writer(LEARNINGS) as out:
+        out.write("\n".join(lines) + "\n" if lessons else LEARNINGS_INTRO + extra + NO_LESSONS)
 
 
 def reset() -> tuple[int, int]:
     """Wipe the memory back to empty files. Returns (ledger rows removed, warnings removed)."""
     rows, warnings = len(read_ledger()), len(parse_warnings(read_learnings()))
     write_ledger([])
-    LEARNINGS.write_text(LEARNINGS_INTRO + NO_LESSONS, encoding="utf-8")
+    write_learnings([])
     return rows, warnings

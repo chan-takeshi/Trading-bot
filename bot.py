@@ -186,22 +186,23 @@ def load_config(path: Path) -> Config:
         problems.append("daily.core_pct must be from 0 up to (not including) 100")
     if cfg.core_pct > 0 and not cfg.core_symbol:
         problems.append("daily.core_symbol is needed when core_pct is above 0")
-    if cfg.core_band_pct <= 0:
+    if not math.isfinite(cfg.core_band_pct) or cfg.core_band_pct <= 0:
         problems.append("daily.core_rebalance_band_pct must be greater than 0")
-    if cfg.daily_stop_atr <= 0:
+    if not math.isfinite(cfg.daily_stop_atr) or cfg.daily_stop_atr <= 0:
         problems.append("daily.stop_atr_multiple must be greater than 0")
     for name in ("daily_risk_pct", "daily_max_position_pct"):
         if not 0 < getattr(cfg, name) <= 100:
             problems.append(f"{name} must be between 0 and 100")
     if not cfg.symbol:
         problems.append("market.symbol is empty")
-    if cfg.interval[-1:] not in ("m", "h") or not cfg.interval[:-1].isdigit():
+    if (cfg.interval[-1:] not in ("m", "h") or not cfg.interval[:-1].isdecimal()
+            or int(cfg.interval[:-1]) < 1):
         problems.append('market.interval must look like "15m" or "1h"')
     for name in ("lookback_days", "ema_period", "bb_period", "atr_period"):
         if getattr(cfg, name) < 1:
             problems.append(f"{name} must be at least 1")
     for name in ("bb_std", "stop_atr_multiple"):
-        if getattr(cfg, name) <= 0:
+        if not math.isfinite(getattr(cfg, name)) or getattr(cfg, name) <= 0:
             problems.append(f"{name} must be greater than 0")
     for name in ("risk_per_trade_pct", "max_position_pct"):
         if not 0 < getattr(cfg, name) <= 100:
@@ -1031,8 +1032,13 @@ def daily_shares(equity: float, room: float, price: float, atr: float, cfg: Conf
 def load_state() -> dict:
     try:
         state = json.loads(STATE_FILE.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    except FileNotFoundError:
         state = {}
+    except (OSError, ValueError) as exc:
+        raise RuntimeError("Cannot read daily state. Check the file against the paper account before restarting.") from exc
+    if (not isinstance(state, dict) or not isinstance(state.get("held", []), list)
+            or any(not isinstance(state.get(k, {}), dict) for k in ("last_checked", "handled_entry", "open"))):
+        raise ValueError("Invalid daily state. Reconcile with the paper account before restarting.")
     state.setdefault("last_checked", {})    # symbol -> date of the newest bar already checked for a sell signal
     state.setdefault("handled_entry", {})   # symbol -> date of the newest buy signal already acted on
     state.setdefault("open", {})            # symbol -> details of the strategy position, for the memory ledger
@@ -1040,7 +1046,8 @@ def load_state() -> dict:
 
 
 def save_state(state: dict) -> None:
-    STATE_FILE.write_text(json.dumps(state, indent=2, sort_keys=True), encoding="utf-8")
+    with memory.atomic_writer(STATE_FILE) as out:
+        json.dump(state, out, indent=2, sort_keys=True, allow_nan=False)
 
 
 def rebalance_core(cfg: Config, broker: Broker | None, equity: float, core_value: float, free_cash: float,
@@ -1317,7 +1324,7 @@ def simulate_daily(frames: dict[str, pd.DataFrame], cfg: Config, start_equity: f
     core_close = frames[core]["Close"].to_numpy(float) if core else None
     core_shares, core_mark, cash = 0, 0.0, float(start_equity)
     strategy_share = 1 - (cfg.core_pct / 100 if core else 0.0)
-    data, setups, dates, rank = {}, {}, {}, {}
+    data, dates, entries = {}, {}, {}
     ranking = cfg.rank_top_pct < 100
     if ranking:   # each day's ranking of the whole list by recent return (0 = strongest), known at that day's close
         closes = pd.DataFrame({s: frames[s]["Close"] for s in sorted(frames) if s != core})
@@ -1330,11 +1337,19 @@ def simulate_daily(frames: dict[str, pd.DataFrame], cfg: Config, start_equity: f
                      f["Close"].to_numpy(float), f["atr"].to_numpy(float),
                      f["entry"].to_numpy(bool), f["exit"].to_numpy(bool))
         dates[sym] = f.index
-        setups[sym] = [adaptive_filter.setup_key(c_, s_, a_, b_) for c_, s_, a_, b_ in
-                       zip(f["Close"].to_numpy(float), f["sma"].to_numpy(float),
-                           f["ema_fast"].to_numpy(float), f["ema_slow"].to_numpy(float))]
+        # Index only eligible signals by the symbol's next available session.
+        # A missing bar on another exchange must not move the fill date.
+        _, _, _, closes_array, atr, ent, _ = data[sym]
+        eligible = ent[:-1] & np.isfinite(atr[:-1])
         if ranking:
-            rank[sym] = rank_table[sym].reindex(f.index).to_numpy(float)
+            positions = rank_table[sym].reindex(f.index).to_numpy(float)
+            eligible &= positions[:-1] <= cfg.rank_top_pct / 100
+        sma = f["sma"].to_numpy(float)
+        fast, slow = f["ema_fast"].to_numpy(float), f["ema_slow"].to_numpy(float)
+        for j in np.flatnonzero(eligible):
+            setup = adaptive_filter.setup_key(closes_array[j], sma[j], fast[j], slow[j])
+            position = positions[j] if ranking else 0.0
+            entries.setdefault(f.index[j + 1], []).append((position, sym, j + 1, setup))
     days = sorted(d for d in set(core_idx).union(*(d[0].keys() for d in data.values()))
                   if start_day is None or d >= start_day)
     held, trades, curve, marks = {}, [], [], {}
@@ -1390,23 +1405,14 @@ def simulate_daily(frames: dict[str, pd.DataFrame], cfg: Config, start_equity: f
                     cash += n * price
         strategy_equity = equity * strategy_share
         room = min(strategy_equity - active_value(), spendable)
-        candidates = []
-        for sym in sorted(data):
-            idx, o, l, c, atr, ent, ext = data[sym]
-            i = idx.get(day)
-            if i is None or i == 0 or sym in held or not ent[i - 1] or np.isnan(atr[i - 1]):
+        for _, sym, i, setup in sorted(entries.get(day, ())):  # rank first, then symbol
+            if sym in held:
                 continue
-            position = rank[sym][i - 1] if ranking else 0.0
-            if ranking and not position <= cfg.rank_top_pct / 100:
-                continue                         # outside the day's strongest part of the list (or not rankable yet)
-            candidates.append((position, sym, i))
-        for position, sym, i in sorted(candidates):   # strongest first when cash is short
             idx, o, l, c, atr, ent, ext = data[sym]
             price = o[i] * (1 + slip)
             shares = daily_shares(strategy_equity, room, price, atr[i - 1], cfg)
             if shares < 1:
                 continue
-            setup = setups[sym][i - 1]
             if entry_filter is not None and not entry_filter(sym, dates[sym][i - 1], setup):
                 continue
             held[sym] = {"day": day, "shares": shares, "entry": price, "sell_next": False, "setup": setup,
@@ -1501,6 +1507,8 @@ def main() -> None:
     parser.add_argument("--test-discord", action="store_true",
                         help="send one test message to the Discord webhook in .env and exit")
     args = parser.parse_args()
+    if not math.isfinite(args.equity) or args.equity <= 0:
+        parser.error("--equity must be positive and finite")
 
     logging.basicConfig(
         level=logging.INFO,
@@ -1521,6 +1529,9 @@ def main() -> None:
 
     if args.memory_reset or args.replay_raw or args.replay_memory:
         import replay
+        lock = acquire_single_instance_lock()
+        if lock is None:
+            parser.error("Another bot or replay is using the ledger. Try again after it exits.")
         try:
             if args.memory_reset:
                 replay.reset()
@@ -1542,8 +1553,7 @@ def main() -> None:
         daily = cfg.mode == "daily"
         if daily and args.backscan:
             args.dry_run = True      # in daily mode --backscan just shows today's signals without trading
-        live_loop = not (args.dry_run or args.backscan or args.backtest or (args.once and not daily))
-        if live_loop:
+        if not (args.dry_run or args.backscan or args.backtest):
             lock = acquire_single_instance_lock()   # held until the process ends
             if lock is None:
                 log.error("Another copy of the bot is already running - this one is exiting so they cannot "

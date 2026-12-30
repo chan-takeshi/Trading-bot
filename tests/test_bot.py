@@ -68,6 +68,21 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual(bot.trend_ranks({"Z": series, "A": series}, replace(BASE, rank_lookback=1)),
                          {"A": 0.5, "Z": 1.0})
 
+    def test_signal_fills_on_next_available_symbol_bar(self):
+        sparse = bars([10, 10, 12], [0]).drop(DATES[1])
+        trades, curve = self.run_case({"A": sparse, "B": bars([25, 25, 25])}, core_pct=0)
+        self.assertEqual(trades[0][1], DATES[2])
+        self.assertEqual(trades[0][4], 12)
+        self.assertEqual(list(curve), [1000., 1000.])
+
+    def test_cooldown_boundary_and_future_trade(self):
+        rows = [dict(timestamp=day, symbol="A", action="SELL", mode="paper",
+                     reason="", outcome=outcome, pnl=pnl)
+                for day, outcome, pnl in [("2025-01-25", "win", 20), ("2025-01-01", "loss", -5)]]
+        mem = adaptive_filter.Memory(rows, [], cooldown_days=20)
+        self.assertEqual(mem.recent_loss("A", "2025-01-21"), ("2025-01-01", -5))
+        self.assertIsNone(mem.recent_loss("A", "2025-01-22"))
+
 
 if __name__ == "__main__":
     unittest.main()

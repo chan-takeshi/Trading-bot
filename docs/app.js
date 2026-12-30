@@ -27,7 +27,7 @@ const landing = document.getElementById("landing");
 const labHost = document.getElementById("lab-host");
 const labFrame = document.getElementById("lab-frame");
 window.addEventListener("message",event=>{
-  if(event.source===labFrame.contentWindow && event.data==="signal-lab:home") location.hash="home";
+  if(event.origin===location.origin && event.source===labFrame.contentWindow && event.data==="signal-lab:home") location.hash="home";
 });
 const homeMain = document.getElementById("home-main");
 const skipLink = document.querySelector(".skip");
@@ -84,13 +84,14 @@ function showReplayBars() {
   container.innerHTML = Object.entries(replays).map(([mode, run]) =>
     '<div class="replay-row"><p><span>Memory ' + mode + '</span><b>' + run.equity +
     '</b></p><div class="replay-track" aria-hidden="true"><i style="width:' +
-    (numericEquity(run) / largest * 100) + '%"></i></div></div>'
+    (numericEquity(run) / largest * 100) + '%"></i></div><small>' + run.annual +
+    ' annualised · ' + run.drawdown + ' max drawdown</small></div>'
   ).join("");
 }
 
 function surface(type, section) {
   const home = type === "home" || type === "account";
-  if (!labHost.hidden && type !== "lab") labFrame.contentWindow?.postMessage("signal-lab:pause","*");
+  if (!labHost.hidden && type !== "lab") labFrame.contentWindow?.postMessage("signal-lab:pause",location.origin);
   labHost.hidden = type !== "lab";
   skipLink.hidden = !labHost.hidden;
   landing.hidden = !home;

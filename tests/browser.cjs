@@ -14,6 +14,10 @@ async function check(browser,width) {
   }
   page.on("pageerror",e=>console.error(e.message));
   await page.goto(url);
+  const landingScripts=await page.locator('script[src]').evaluateAll(nodes=>nodes.map(n=>n.src.split("?")[0].split("/").pop()));
+  assert.ok(landingScripts.includes("public-study.js"));
+  assert.ok(!landingScripts.some(name=>["comparison.js","company.js","company-data.js"].includes(name)));
+  assert.equal(await page.locator(".scene-actions .enter-button").getAttribute("href"),"#research");
   assert.ok((await page.locator("#storage-notice").boundingBox()).height<120);
   await page.locator("#storage-ok").click();
   // Follow the trade with the page in both directions, without a nested scrollbar.
@@ -42,12 +46,21 @@ async function check(browser,width) {
   await page.locator('a[href="#research"]').first().click();
   await page.locator("#equity").waitFor();
   assert.equal(await page.locator("#model-value").innerText(),"$55,194");
+  assert.equal(await page.locator("#strategy-return").innerText(),"+10.39%");
+  assert.equal(await page.locator("#strategy-drawdown").innerText(),"-7.85%");
+  assert.equal(await page.locator("#strategy-late").innerText(),"-2.74%");
+  assert.equal(await page.locator("#spy-return").innerText(),"+4.93%");
   await page.locator('[data-model="raw"]').click();
   assert.equal(await page.locator("#model-value").innerText(),"$55,140");
+  assert.equal(await page.locator("#strategy-return").innerText(),"+10.28%");
   await page.locator("#show-loss").check();
   await page.locator("#sample").press("Home");
   assert.match(await page.locator("#loss-value").innerText(),/-0.24%/);
   assert.equal(await page.locator("#sample-date").getAttribute("datetime"),"2025-12-08");
+  await page.locator("#last-date").click();
+  assert.equal(await page.locator("#sample-date").getAttribute("datetime"),"2026-12-07");
+  assert.ok(await page.locator("#last-date").isDisabled());
+  await fits();
   await page.goto(url+"#method");
   for (const [label,half,shares] of [["$10k","$5,000",10],["$100k","$50,000",100],["$50k","$25,000",50]]) {
     const button=page.getByRole("button",{name:label,exact:true});
@@ -73,7 +86,7 @@ async function check(browser,width) {
   // The server owns authentication. Stop the browser at the origin boundary.
   await page.route(hosted+"**",r=>r.fulfill({contentType:"text/html",body:"Hosted sign-in"}));
   for (const path of width===1440 ? ["overview","backtests","watchlist","watchlist/AAPL","strategy","start","dashboard"] : ["overview"]) {
-    if (path==="overview") await page.locator(".scene-actions .enter-button").click();
+    if (path==="overview") await page.locator(".scene-access a").click();
     else await page.goto(url+"#"+path,{waitUntil:"commit"});
     await page.waitForURL(hosted+"#"+(path==="dashboard"?"overview":path));
     if(path==="overview") await page.goBack();
@@ -85,6 +98,7 @@ async function check(browser,width) {
   const fs=require("node:fs"),path=require("node:path");
   const read=name=>fs.readFileSync(path.join(__dirname,"fixtures",name),"utf8");
   const styles=fs.readFileSync(path.join(__dirname,"../docs/index.html"),"utf8").match(/<link rel="stylesheet"[^>]*>/g);
+  styles.push('<link rel="stylesheet" href="company.css?v=notes3">');
   const scripts=["comparison","company-data","company","instrument-bars","instrument-chart","instruments","instrument-news"];
   await page.route(fixture+"*",r=>r.fulfill({contentType:"text/html",body:
     '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">'+styles.join("")+

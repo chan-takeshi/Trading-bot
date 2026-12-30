@@ -271,7 +271,16 @@ function build(source) {
   return {capital, daily:report(source,"1d"), weekly:report(source,"1wk")};
 }
 
-module.exports = {prepare,simulate,metrics,build,cases};
+// Pages only plots these three curves. Leave the complete study available for the dashboard.
+function publicStudy({capital, daily}) {
+  const models = ["memory","raw","spy"].map(id => {
+    const {curve, drawdown, total, late} = daily.models.find(m => m.id === id);
+    return {id, curve, drawdown, total, late:late.total};
+  });
+  return {capital, daily:{dates:daily.dates, split:daily.split, models}};
+}
+
+module.exports = {prepare,simulate,metrics,build,cases,publicStudy};
 if (require.main === module) {
   const fs = require("node:fs"), path = require("node:path");
   const dir = path.resolve(__dirname,"../docs/history");
@@ -283,6 +292,11 @@ if (require.main === module) {
   if (process.argv.includes("--check")) {
     if (fs.readFileSync(filename,"utf8")!==output) throw Error("Regenerate comparison.js");
   } else fs.writeFileSync(filename,output);
+  const chartPath = path.join(dir,"../public-study.js");
+  const chart = "const publicStudy = "+JSON.stringify(publicStudy(results))+";\n";
+  if (process.argv.includes("--check")) {
+    if (fs.readFileSync(chartPath,"utf8")!==chart) throw Error("Regenerate public-study.js");
+  } else fs.writeFileSync(chartPath,chart);
   const watch = Object.fromEntries(Object.keys(source).sort().map(s=>[
     s,source[s]["1d"].slice(-21).map(row=>Number(row[4].toFixed(3)))
   ]));
