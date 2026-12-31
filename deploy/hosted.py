@@ -27,8 +27,8 @@ def source(name):
 def versioned(html, names):
     for name in names:
         version = {"terminal.js":"resume1", "traderlab/index.html":"holdings1",
-                   "candles.js":"holdings1", "app.js":"tracking2",
-                   "forward.js":"tracking2", "dashboard.js":"tracking2"}.get(name, "compare4")
+                   "candles.js":"holdings1", "app.js":"history1",
+                   "account.js":"history1", "floor.css":"history1", "dashboard.js":"history1"}.get(name, "compare4")
         html = re.sub(r'("'+re.escape(name)+r')(?:\?v=[\w-]+)?"', rf'\1?v={version}"', html)
     return html
 
@@ -55,8 +55,7 @@ def landing_html(old):
     html = html.replace("style.css?v=quant28", "landing-base.css?v=qh28")
     html = html.replace("v=quant28", "v=qh28")
     landing, workspace = html.split(shell, 1)
-    if 'data-forward' not in workspace:
-        workspace = workspace.replace('<a href="#backtests"', '<a href="#forward" data-forward>Forward test</a> <a href="#backtests"',1)
+    workspace = re.sub(r'<a href="#forward" data-forward>[^<]*</a> *', '', workspace)
     # Only the QuantLab tour has a public destination. Dashboard links stay on this origin.
     landing = landing.replace('href="#simulator"', 'data-demo="simulator" href="'+TOUR+'"')
     html = landing + shell + workspace
@@ -168,28 +167,10 @@ def merge(assets):
     if "const privateScripts" in app and "function showReplayBars()" in app:
         app = replace(app,section(app,"function showReplayBars()", "const privateScripts"),
                       section(source("app.js"),"function showReplayBars()","function surface("))
-    if 'next === "forward"' not in app and 'next.startsWith("performance/")' in app:
-        branch = '} else if (next.startsWith("performance/")) {'
-        app = replace(app, branch, """} else if (next === "forward") {
-      await loadScript("forward.js?v=compare4");
-      if(version!==routeVersion) return;
-      surface("workspace");
-      document.title="Forward testing | QuantHangar";
-      document.getElementById("crumb").textContent="Forward test";
-      document.querySelectorAll(".workspace-nav a").forEach(a=>{
-        if(a.hasAttribute("data-forward")) a.setAttribute("aria-current","page");
-        else a.removeAttribute("aria-current");
-      });
-      const view=document.createElement("div");
-      main.replaceChildren(view);
-      if(focus){main.focus({preventScroll:true});window.scrollTo(0,0);}
-      forwardDashboard(view,account,()=>version===routeVersion);
-      return;
-    """ + branch)
-    if 'workspaceDashboard.draw(route,ticker,account.profile.risk);' in app and 'data-forward' in app:
-        draw = 'workspaceDashboard.draw(route,ticker,account.profile.risk);'
-        if 'document.querySelector("[data-forward]")' not in app:
-            app = replace(app,draw,'document.querySelector("[data-forward]")?.removeAttribute("aria-current");\n      '+draw)
+    legacy = '} else if (next === "forward") {'
+    if legacy in app:
+        app = replace(app, section(app, legacy, '} else if (next.startsWith("performance/")) {'), "")
+    app = app.replace('document.querySelector("[data-forward]")?.removeAttribute("aria-current");', '')
     # Stock candles are only needed on instrument detail pages. Preserve
     # sequential loading for the scripts that depend on those globals.
     app = app.replace('for (const script of ["instrument-bars.js","instrument-chart.js",',
@@ -198,32 +179,15 @@ def merge(assets):
         competition = read("traderlab/competition.js")
         competition = competition.replace('postMessage("signal-desk:home","*")','postMessage("signal-desk:home",location.origin)')
         put("traderlab/competition.js",competition)
-    forward = Path(__file__).with_name("forward.js").read_text(encoding="utf-8")
-    put("forward.js", forward)
-    # The historical workspace also shows a compact copy of this table.
+    assets.pop("/forward.js", None)
     if "/dashboard.js" in assets:
-        dashboard = read("dashboard.js")
-        if "function forwardTable(cohort) {" in dashboard:
-            table = section(dashboard, "function forwardTable(cohort) {", "function forwardPanel()")
-            updated = table
-            if "const timely=timelyCount(p);" not in table:
-                updated = replace(updated, "const p = cohort.profiles[id];",
-                                  "const p = cohort.profiles[id]; const timely=timelyCount(p);")
-                updated = replace(updated, "p.sessions ? pc(p.roi) : 'Pending'",
-                                  "timely>0 ? pc(p.roi) : !p.sessions ? 'Pending' : timely==null ? 'Insufficient data' : 'No timely decisions'")
-                updated = replace(updated, "p.sessions ? pc(p.drawdown)", "timely>0 ? pc(p.drawdown)")
-            helper = section(forward, "function timelyCount(", "function forwardReport(")
-            if "function timelyCount(" in updated:
-                updated = replace(updated,section(updated,"function timelyCount(","const ids ="),helper)
-            else:
-                updated = replace(updated,"const ids =",helper+"const ids =")
-            put("dashboard.js", replace(dashboard,table,updated))
+        put("dashboard.js", historical_dashboard(read("dashboard.js")))
         app = versioned(app, ("dashboard.js",))
     app = app.replace("QuantLab · QuantHangar", "QuantLab · Trading simulator | QuantHangar")
     call = "guidedPath.route(home ? section : null);"
     if 'typeof guidedPath' not in app:
         app = app.replace(call, 'if (typeof guidedPath !== "undefined") ' + call)
-    put("app.js", versioned(app, ("instrument-news.js", "forward.js")))
+    put("app.js", versioned(app, ("instrument-news.js",)))
     if "/instrument-news.js" in assets:
         news = source("instrument-news.js")
         if "async function syncedFeed" not in news:
@@ -272,7 +236,7 @@ def merge(assets):
     if "    learningSettings(state);" not in account:
         account = replace(account, "    accountEmail(state);\n  }\n  function choose(",
                           "    accountEmail(state);\n    learningSettings(state);\n  }\n  function choose(")
-    account = account.replace("overview|strategy|backtests", "overview|forward|strategy|backtests")
+    account = account.replace("overview|forward|strategy|backtests", "overview|strategy|backtests")
     put("account.js", account.replace("Open QuantDesk", "Open dashboard"))
     lab = read("traderlab/index.html").replace("QuantLab · QuantHangar", "QuantLab · Trading simulator | QuantHangar")
     if "hangar.css" not in lab:
@@ -424,50 +388,52 @@ def workspace_api(body):
     return (code+"\n"+marker+"\n"+helpers).encode()
 
 
-def google_forward(body):
-    """Share only the model update with the Google process, after HTTP validation."""
+def historical_dashboard(code):
+    """Remove the hosted trial while retaining both historical windows in risk-results."""
+    if "function forwardTable(" in code:
+        code = replace(code, section(code, "function forwardTable(", "function riskSetupGuide("), "")
+    code = code.replace('if (route==="backtests") forwardPanel();', '')
+    code = code.replace(' Newly observed returns appear in the prospective test below.', '')
+    code = code.replace('research variants tracked alongside them', 'research variants')
+    panel = """'<section class="card prospective">"""
+    if panel in code:
+        code = replace(code, section(code, panel, "'<section class=\"default-study"), "")
+    if 'const forward = "python risk_bot.py forward' in code:
+        code = replace(code, section(code, 'const folder = "paper-"', 'return `<section class="card setup-guide"'), "")
+        code = replace(code, section(code, "<h3>3. Start your local paper account", "</section>`;"), "")
+        code = code.replace("Start with a local $50,000 simulation. Connecting an Alpaca paper account is optional.",
+                            "Check the historical results locally with $50,000 starting capital.")
+        code = code.replace('Use the <code>\'+p.id+\'</code> commands', 'Use the commands')
+    if re.search(r"forwardPanel|forwardTable|/api/forward|forward-account-results|risk_bot.py forward", code):
+        raise ValueError("Unrecognised trial dashboard")
+    return code
+
+
+def retire_trial(body):
+    """Migrate legacy hosted workers without changing the database or weekly challenges."""
     code = body.decode()
-    start = "async function refreshForward("
-    boundary = '  const db = env.DB.withSession?.("first-primary") ?? env.DB;\n'
-    entry = "async function updatePaperTrial(db, now) {"
-    wrapper = "  return updatePaperTrial(db, now);\n}\n\n" + entry + "\n"
-    before = code.index(start)
-    first = code.index(boundary, before) + len(boundary)
-    if "\n}" in code[before:first] or code.count(start) != 1:
-        raise ValueError("Unknown refresh handler")
-    if not code.startswith(wrapper, first):
-        if not code.startswith("  const epoch = Math.floor(now.getTime()/1000);", first):
-            raise ValueError("Unknown paper update")
-        code = code[:first] + wrapper + code[first:]
-    core = section(code, entry, "\n}")
-    if "ForwardPrices.fetchBars" not in core or "ForwardModel.advance" not in core or re.search(r"\b(req|env|url)\b", core):
-        raise ValueError("Expected a standalone paper update")
-    # Reuse the exact holiday calendar used to validate market data.
-    calendar = "return Object.freeze({fetchBars,completedThrough,fromVendorResponses"
-    if calendar + "});" in code:
-        code = replace(code,calendar+"});",calendar+",expectedDates});")
-    if calendar + ",expectedDates});" not in code:
-        raise ValueError("Expected the existing forward market calendar")
-    marker = "// Google paper publisher"
-    anchor = "// QuantLab workspace routes"
-    publisher = Path(__file__).with_name("google-forward.mjs").read_text()
-    if marker in code:
-        code = replace(code, section(code, marker, anchor), "")
-    return replace(code, anchor, marker + "\n" + publisher + "\n" + anchor).encode()
+    for first, following in [
+        ("const forwardSeed=", "// The build prepends the shared Weekly"),
+        ("const forwardCohort =", "async function alias(id)"),
+        ('if(url.pathname==="/api/forward/refresh")', 'const user=req.headers.get("oai-authenticated-user-id")'),
+        ('if(route==="/forward"){', 'if(route==="/weekly")'),
+        ("// Google paper publisher", "// QuantLab workspace routes"),
+    ]:
+        if first in code:
+            code = replace(code, section(code, first, following), "")
+    if re.search(r"forward_trials|forward_deliveries|ForwardModel|startForwardPublisher|/api/forward", code):
+        raise ValueError("Unrecognised trial worker")
+    return code.encode()
 
 
-def build(worker, target, preview_only=False, assets_only=False, publisher=False):
+def build(worker, target, preview_only=False, assets_only=False):
     line, body = worker.read_bytes().split(b"\n", 1)
     prefix = b"const assets="
     if not line.startswith(prefix) or not line.rstrip().endswith(b";"):
         raise ValueError("Unexpected worker format")
     assets = json.loads(line.rstrip()[len(prefix):-1])
     merge(assets)
-    if publisher:
-        if preview_only or assets_only:
-            raise ValueError("Use --google-forward alone on the existing Google workspace")
-        body = google_forward(body)
-    elif assets_only:
+    if assets_only:
         if preview_only or b"// QuantLab workspace routes" not in body:
             raise ValueError("Asset refresh requires the existing workspace API")
     elif preview_only:
@@ -478,10 +444,11 @@ def build(worker, target, preview_only=False, assets_only=False, publisher=False
             "Your risk profile is saved to your account. Learning questions only update the preview.")
     else:
         body = workspace_api(learning_api(body))
+    body = retire_trial(body)
     with target.open("xb") as output:
         output.write(prefix + json.dumps(assets, separators=(",", ":")).encode() + b";\n" + body)
 
 
 if __name__ == "__main__":
     build(Path(sys.argv[1]), Path(sys.argv[2]), "--preview-only" in sys.argv[3:],
-          "--assets-only" in sys.argv[3:], "--google-forward" in sys.argv[3:])
+          "--assets-only" in sys.argv[3:])
