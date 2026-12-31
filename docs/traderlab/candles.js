@@ -38,7 +38,15 @@ const deskCandles = (() => {
     nav.innerHTML='<button type="button" aria-label="Zoom out">−</button><button type="button" aria-label="Zoom in">+</button>'+
       '<input type="range" min="0" max="0" value="0" aria-label="Inspect candle"><button type="button">Latest</button>';
     wrap.after(nav);
-    const help=nav.nextElementSibling;
+    // In the hosted portfolio desk the next sibling is the live holdings
+    // table. Only write into a chart caption owned by this component.
+    let help=nav.nextElementSibling;
+    if (!help?.matches("#dealerChartNote, [data-chart-help]")) {
+      help=document.createElement("p");
+      help.className="tiny muted";
+      help.dataset.chartHelp="";
+      nav.after(help);
+    }
     const note=document.createElement("details");
     note.className="dc-note";
     help.after(note);

@@ -253,7 +253,10 @@ async function check(browser,width) {
   await page.waitForURL(hosted+"#simulator");
   // Mount the full desk template only in the test browser.
   await page.route(preview+"*",r=>r.fulfill({contentType:"text/html",
-    body:fs.readFileSync(path.join(__dirname,"../deploy/traderlab.html"),"utf8")}));
+    // Production puts a live position summary directly after the chart.
+    body:fs.readFileSync(path.join(__dirname,"../deploy/traderlab.html"),"utf8")
+      .replace('<div class="tiny muted" data-chart-help>Simulated mid-price · USD</div>',
+        '<dl class="trade-position"><dt>Shares held</dt><dd id="buyOwned">0</dd></dl>')}));
   await page.goto(url+"#simulator");
   await sim.locator("#chooseBuy").click();
   await sim.locator("#buyWatch tr").first().waitFor();
@@ -284,6 +287,8 @@ async function check(browser,width) {
     await panel.locator(".dc-note summary").click();
   }
   await checkChart("buy");
+  assert.equal(await sim.locator("#buyOwned").textContent(),"0");
+  assert.match(await sim.locator("#view-buy [data-chart-help]").textContent(),/Simulated mid-price/);
   await checkDeskTabs("buy",["holdings","research","trade"]);
   const ticket = sim.locator("#buyQty");
   await ticket.focus();
@@ -294,6 +299,7 @@ async function check(browser,width) {
     return doc.activeElement===input && before===input.value;
   }));
   await sim.locator("#buyBtn").click();
+  assert.equal(await sim.locator("#buyOwned").count(),1);
   await fits(sim);
   await sim.locator("#leaveLab").click();
   await page.locator(".hero-lab").waitFor();

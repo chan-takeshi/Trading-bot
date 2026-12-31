@@ -26,7 +26,8 @@ def source(name):
 
 def versioned(html, names):
     for name in names:
-        version = "resume1" if name in ("terminal.js", "traderlab/index.html") else "compare4"
+        version = {"terminal.js":"resume1", "traderlab/index.html":"holdings1",
+                   "candles.js":"holdings1"}.get(name, "compare4")
         html = re.sub(r'("'+re.escape(name)+r')(?:\?v=[\w-]+)?"', rf'\1?v={version}"', html)
     return html
 
@@ -315,7 +316,7 @@ def merge(assets):
         put("traderlab/lab-account.js",read("traderlab/lab-account.js").replace(preview, "/"))
         lab = lab.replace('src="lab-account.js"', 'src="lab-account.js?v=origin1"')
     lab = re.sub(r'(\.\./feedback\.(?:css|js))(?:\?v=[\w-]+)?"', r'\1?v=contact1"', lab)
-    put("traderlab/index.html", versioned(lab.replace(preview, "/"), ("terminal.js",)))
+    put("traderlab/index.html", versioned(lab.replace(preview, "/"), ("terminal.js", "candles.js")))
     if "/traderlab/terminal.js" in assets:
         terminal = read("traderlab/terminal.js")
         start = "// One explicit resume slot" if "// One explicit resume slot" in terminal else "function v2Save()"

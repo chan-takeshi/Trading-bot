@@ -63,6 +63,7 @@ class HostedTest(TestCase):
             self.assertNotIn("terminal.js", assets["/tour/index.html"][1])
             self.assertIn("renderEventLog()", assets["/traderlab/terminal.js"][1])
             self.assertIn("terminal.js?v=resume1", assets["/traderlab/index.html"][1])
+            self.assertIn("candles.js?v=holdings1", assets["/traderlab/index.html"][1])
             self.assertIn("const resume=file.resume", assets["/traderlab/terminal.js"][1])
             self.assertIn("Saved headlines", assets["/instrument-news.js"][1])
             self.assertIn("syncedFeed", assets["/instrument-news.js"][1])
