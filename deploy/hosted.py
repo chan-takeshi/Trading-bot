@@ -27,7 +27,8 @@ def source(name):
 def versioned(html, names):
     for name in names:
         version = {"terminal.js":"resume1", "traderlab/index.html":"holdings1",
-                   "candles.js":"holdings1"}.get(name, "compare4")
+                   "candles.js":"holdings1", "app.js":"tracking1",
+                   "forward.js":"tracking1"}.get(name, "compare4")
         html = re.sub(r'("'+re.escape(name)+r')(?:\?v=[\w-]+)?"', rf'\1?v={version}"', html)
     return html
 
@@ -202,7 +203,7 @@ def merge(assets):
     call = "guidedPath.route(home ? section : null);"
     if 'typeof guidedPath' not in app:
         app = app.replace(call, 'if (typeof guidedPath !== "undefined") ' + call)
-    put("app.js", versioned(app, ("instrument-news.js",)))
+    put("app.js", versioned(app, ("instrument-news.js", "forward.js")))
     if "/instrument-news.js" in assets:
         news = source("instrument-news.js")
         if "async function syncedFeed" not in news:
@@ -403,14 +404,44 @@ def workspace_api(body):
     return (code+"\n"+marker+"\n"+helpers).encode()
 
 
-def build(worker, target, preview_only=False, assets_only=False):
+def google_forward(body):
+    """Share only the model update with the Google process, after HTTP validation."""
+    code = body.decode()
+    start = "async function refreshForward("
+    boundary = '  const db = env.DB.withSession?.("first-primary") ?? env.DB;\n'
+    entry = "async function updatePaperTrial(db, now) {"
+    wrapper = "  return updatePaperTrial(db, now);\n}\n\n" + entry + "\n"
+    before = code.index(start)
+    first = code.index(boundary, before) + len(boundary)
+    if "\n}" in code[before:first] or code.count(start) != 1:
+        raise ValueError("Unknown refresh handler")
+    if not code.startswith(wrapper, first):
+        if not code.startswith("  const epoch = Math.floor(now.getTime()/1000);", first):
+            raise ValueError("Unknown paper update")
+        code = code[:first] + wrapper + code[first:]
+    core = section(code, entry, "\n}")
+    if "ForwardPrices.fetchBars" not in core or "ForwardModel.advance" not in core or re.search(r"\b(req|env|url)\b", core):
+        raise ValueError("Expected a standalone paper update")
+    marker = "// Google paper publisher"
+    anchor = "// QuantLab workspace routes"
+    publisher = Path(__file__).with_name("google-forward.mjs").read_text()
+    if marker in code:
+        code = replace(code, section(code, marker, anchor), "")
+    return replace(code, anchor, marker + "\n" + publisher + "\n" + anchor).encode()
+
+
+def build(worker, target, preview_only=False, assets_only=False, publisher=False):
     line, body = worker.read_bytes().split(b"\n", 1)
     prefix = b"const assets="
     if not line.startswith(prefix) or not line.rstrip().endswith(b";"):
         raise ValueError("Unexpected worker format")
     assets = json.loads(line.rstrip()[len(prefix):-1])
     merge(assets)
-    if assets_only:
+    if publisher:
+        if preview_only or assets_only:
+            raise ValueError("Use --google-forward alone on the existing Google workspace")
+        body = google_forward(body)
+    elif assets_only:
         if preview_only or b"// QuantLab workspace routes" not in body:
             raise ValueError("Asset refresh requires the existing workspace API")
     elif preview_only:
@@ -426,4 +457,5 @@ def build(worker, target, preview_only=False, assets_only=False):
 
 
 if __name__ == "__main__":
-    build(Path(sys.argv[1]), Path(sys.argv[2]), "--preview-only" in sys.argv[3:], "--assets-only" in sys.argv[3:])
+    build(Path(sys.argv[1]), Path(sys.argv[2]), "--preview-only" in sys.argv[3:],
+          "--assets-only" in sys.argv[3:], "--google-forward" in sys.argv[3:])

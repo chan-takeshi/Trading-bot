@@ -43,6 +43,27 @@ function v2Export(){}
 
 
 class HostedTest(TestCase):
+    def test_google_publisher_preserves_http_validation_and_is_repeatable(self):
+        prefix = b"""async function refreshForward(req, env, url, now = new Date()) {
+  if (!allowed(req)) return rejected();
+  const db = env.DB.withSession?.("first-primary") ?? env.DB;
+"""
+        core = b"""  const epoch = Math.floor(now.getTime()/1000);
+  return ForwardModel.advance(await ForwardPrices.fetchBars(db,epoch));
+}
+"""
+        suffix = b"// QuantLab workspace routes\nexport default {};\n"
+        original = prefix + core + suffix
+        built = hosted.google_forward(original)
+        self.assertTrue(built.startswith(prefix + b"  return updatePaperTrial(db, now);\n}\n"))
+        self.assertTrue(built.endswith(suffix))
+        self.assertEqual(built.count(core), 1)
+        self.assertEqual(hosted.google_forward(built), built)
+        subprocess.run(["node", "--input-type=module", "--check"], input=built, check=True)
+        for wrong in [original.replace(b"db,epoch", b"req,epoch"), original.replace(b"epoch =", b"timestamp =")]:
+            with self.assertRaises(ValueError):
+                hosted.google_forward(wrong)
+
     def test_staged_refresh_preserves_routes_and_account_shell(self):
         with TemporaryDirectory() as tmp:
             old, new = (Path(tmp)/n for n in ("old.mjs", "new.mjs"))
@@ -58,6 +79,7 @@ class HostedTest(TestCase):
                 self.assertIn(value, home)
             self.assertEqual(home.count("data-forward"),1)
             self.assertIn('next === "forward"',assets["/app.js"][1])
+            self.assertIn("forward.js?v=tracking1",assets["/app.js"][1])
             self.assertIn("overview|forward|strategy",assets["/account.js"][1])
             self.assertIn("/api/forward",assets["/forward.js"][1])
             self.assertNotIn("terminal.js", assets["/tour/index.html"][1])

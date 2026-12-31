@@ -16,3 +16,41 @@ test("reject missing, nonfinite and out-of-order forward observations",()=>{
   for(const fields of [{asOf:null},{asOf:"2024-01-01"},{profiles:{}},{profiles:{...snapshot.profiles,low:{sessions:1,roi:NaN}}}])
     assert.throws(()=>forwardReport({...snapshot,...fields},"low"));
 });
+test("a missed opening is not a measured flat return",()=>{
+  const missed={sessions:15,missedIntents:15,equity:50000,roi:0,drawdown:0};
+  const group={...snapshot,profiles:{low:missed,medium:missed,high:missed}};
+  const html=forwardReport(group,"medium");
+  assert.match(html,/Every opening was missed/);
+  assert.match(html,/0 of 15/);
+  assert.doesNotMatch(html,/0\.00%|return-bar/);
+  const measured=forwardReport({...group,profiles:{...group.profiles,medium:{...missed,missedIntents:14}}},"medium");
+  assert.match(measured,/0\.00%/);
+  assert.match(measured,/1 of 15/);
+  assert.throws(()=>forwardReport({...group,profiles:{...group.profiles,low:{...missed,missedIntents:16}}},"low"));
+});
+test("publisher waits for completion, retries delayed data and stops at the trial end",async()=>{
+  const code=require("node:fs").readFileSync(require.resolve("../deploy/google-forward.mjs"),"utf8");
+  const trialEnd="2027-01-08", timers=[], db={};
+  let result, runs=0;
+  const publisher=vm.runInNewContext(code.replace("export function","function")+";({startForwardPublisher,nextPaperCheck})",{
+    trialEnd,updatePaperTrial:async input=>{
+      assert.equal(input,db);runs++;
+      if(!result)throw Error("offline");
+      return {json:async()=>result};
+    },
+    setTimeout(fn,delay){timers.push({fn,delay});return {unref(){}};}
+  });
+  const check=publisher.nextPaperCheck;
+  const date=new Date("2026-12-31T22:34:00Z");
+  assert.equal(check(date,"current","2026-12-30",trialEnd),60_000);
+  assert.equal(check(date,"awaiting-verified-data",trialEnd,trialEnd),60_000);
+  assert.equal(check(new Date("2026-12-31T22:35Z"),"no-new-session","2026-12-30",trialEnd),86400000);
+  assert.equal(check(date,"current",trialEnd,trialEnd),null);
+  await publisher.startForwardPublisher(db);
+  assert.equal(timers.length,1);
+  assert.ok(timers[0].delay>0 && timers[0].delay<=1200000);
+  result={status:"updated",through:trialEnd};
+  await timers.shift().fn();
+  assert.equal(runs,2);
+  assert.equal(timers.length,0);
+});

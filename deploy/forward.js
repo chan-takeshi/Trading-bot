@@ -5,7 +5,7 @@ function forwardDashboard(view,account,current){
   view.className="forward";
   view.innerHTML=`<header><div><small>QuantHangar / Paper portfolios</small>
     <h1>Forward testing</h1></div><button class="refresh-btn" type="button">Refresh</button></header>
-    <p>These model portfolios follow rules fixed before tracking began. They are separate from your QuantLab scores and any brokerage account.</p>
+    <p>These paper portfolios use fixed rules. They are separate from QuantLab scores and any brokerage account. Refresh checks for published results.</p>
     <div class="seg" role="group" aria-label="Strategy group"><button type="button" aria-pressed="true">Original</button><button type="button" aria-pressed="false">Challenger</button></div>
     <div role="status"></div><div class="forward-body"></div>
     <a href="#backtests">View historical backtests →</a>`;
@@ -17,7 +17,7 @@ function forwardDashboard(view,account,current){
     if(!data)return;
     const group=selected?data.revised:data;
     if(!group){
-      status.textContent="Challenger portfolios have not started tracking yet.";
+      status.textContent="No Challenger results have been published yet. Tracking begins with a new portfolio after registration.";
       return;
     }
     try{
@@ -69,28 +69,31 @@ function forwardReport(group,risk){
     return {...p,id};
   });
   const measured=rows.some(p=>p.sessions);
+  const observed=p=>p.sessions>0 && p.missedIntents!==p.sessions;
+  const comparable=rows.some(observed);
   if(measured && group.asOf<group.start)throw Error();
   const pct=v=>(v>0?"+":"")+v.toFixed(2)+"%";
   const money=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:2});
-  const scale=Math.max(.01,...rows.map(p=>p.sessions?Math.abs(p.roi):0));
+  const scale=Math.max(.01,...rows.map(p=>observed(p)?Math.abs(p.roi):0));
   const card=p=>{
     const [label,name]=deskAccount.profiles[p.id];
     const selected=p.id===risk;
-    const width=p.sessions?50*Math.abs(p.roi)/scale:0;
+    const width=observed(p)?50*Math.abs(p.roi)/scale:0;
     return `<section class="card${selected?" matching":""}"><small class="stamp">${label}${selected?" · Your risk setting":""}</small>
       <h3>${name}</h3>
       <dl class="numbers">
-        <div><dt>Total return</dt><dd>${p.sessions?pct(p.roi):"Pending"}</dd></div>
-        <div><dt>Drawdown</dt><dd>${p.sessions?pct(p.drawdown):"—"}</dd></div>
+        <div><dt>Total return</dt><dd>${observed(p)?pct(p.roi):p.sessions?"No timely entries":"Pending"}</dd></div>
+        <div><dt>Drawdown</dt><dd>${observed(p)?pct(p.drawdown):"—"}</dd></div>
         <div><dt>Equity</dt><dd>${p.sessions?money.format(p.equity):"—"}</dd></div>
         <div><dt>Sessions</dt><dd>${p.sessions}</dd></div>
+        ${p.missedIntents!=null?`<div><dt>On-time decisions</dt><dd>${p.sessions-p.missedIntents} of ${p.sessions}</dd></div>`:""}
       </dl>
-      ${p.sessions?`<div class="return-bar" aria-hidden="true"><i class="${p.roi<0?"loss":"gain"}" style="width:${width}%"></i></div>`:""}
+      ${observed(p)?`<div class="return-bar" aria-hidden="true"><i class="${p.roi<0?"loss":"gain"}" style="width:${width}%"></i></div>`:""}
       ${p.missedIntents?`<p class="warning">Missed observations · ${p.missedIntents}. New entries were skipped for those sessions.</p>`:""}
     </section>`;
   };
-  return `<p class="stamp">Tracking from ${date(group.start)} · ${measured?"Through "+date(group.asOf):"Awaiting the first completed session"}</p>
-    <p>${measured?"Returns use a shared scale within this group. The centre line marks zero. ":""}Compare portfolios over matching dates and session counts. Refresh to check for a newer snapshot.</p>
+  return `<p class="stamp">${measured?"Tracking from":"Planned start"} ${date(group.start)} · ${measured?"Through "+date(group.asOf):"Awaiting the first completed session"}</p>
+    <p>${comparable?"Compare returns over matching dates and session counts. The centre line marks zero.":measured?"Every opening was missed. Returns and drawdowns will appear after an on-time decision.":"No results have been published for this group yet."}</p>
     ${rows.map(card).join("")}
-    <details><summary>How to read the results</summary><p>Equity is the simulated portfolio value in US dollars. Total return measures change since tracking began. Drawdown measures decline from a peak. The challenger group tests revised rules and may have a different start date. Missing sessions are never shown as zero returns.</p></details>`;
+    <details><summary>How to read the results</summary><p>Equity is the simulated portfolio value in US dollars. Total return measures change since tracking began. Drawdown measures decline from a peak. The challenger group tests revised rules and may have a different start date. An on-time decision was recorded before the market opened. It can include a decision to hold. Missed openings are never filled retroactively.</p></details>`;
 }
