@@ -39,12 +39,22 @@ function v2Export(){}
     texts = {"index.html": shell, "app.js": app, "account.js": account, "instrument-news.js": "",
              "traderlab/index.html": lab, "traderlab/terminal.js": terminal,
              "traderlab/journal.js": hosted.source("traderlab/journal.js")}
+    texts["dashboard.js"] = """function forwardTable(cohort) {
+  const ids = ["low","medium","high"];
+  return ids.map(id=>{
+    const p = cohort.profiles[id];
+    return [p.sessions ? pc(p.roi) : 'Pending',p.sessions ? pc(p.drawdown) : '—'];
+  });
+}
+function forwardPanel() {}
+"""
     return {"/"+k: ["text/plain", v] for k, v in texts.items()}
 
 
 class HostedTest(TestCase):
     def test_google_publisher_preserves_http_validation_and_is_repeatable(self):
-        prefix = b"""async function refreshForward(req, env, url, now = new Date()) {
+        prefix = b"""function prices(){return Object.freeze({fetchBars,completedThrough,fromVendorResponses});}
+async function refreshForward(req, env, url, now = new Date()) {
   if (!allowed(req)) return rejected();
   const db = env.DB.withSession?.("first-primary") ?? env.DB;
 """
@@ -55,7 +65,7 @@ class HostedTest(TestCase):
         suffix = b"// QuantLab workspace routes\nexport default {};\n"
         original = prefix + core + suffix
         built = hosted.google_forward(original)
-        self.assertTrue(built.startswith(prefix + b"  return updatePaperTrial(db, now);\n}\n"))
+        self.assertTrue(built.startswith(prefix.replace(b"fromVendorResponses}",b"fromVendorResponses,expectedDates}") + b"  return updatePaperTrial(db, now);\n}\n"))
         self.assertTrue(built.endswith(suffix))
         self.assertEqual(built.count(core), 1)
         self.assertEqual(hosted.google_forward(built), built)
@@ -79,7 +89,7 @@ class HostedTest(TestCase):
                 self.assertIn(value, home)
             self.assertEqual(home.count("data-forward"),1)
             self.assertIn('next === "forward"',assets["/app.js"][1])
-            self.assertIn("forward.js?v=tracking1",assets["/app.js"][1])
+            self.assertIn("forward.js?v=tracking2",assets["/app.js"][1])
             self.assertIn("overview|forward|strategy",assets["/account.js"][1])
             self.assertIn("/api/forward",assets["/forward.js"][1])
             self.assertNotIn("terminal.js", assets["/tour/index.html"][1])
@@ -95,6 +105,10 @@ class HostedTest(TestCase):
                     subprocess.run(["node", "--check"], input=script, text=True, check=True)
             hosted.merge(assets)
             self.assertEqual(assets["/index.html"][1], home)
+            table = assets["/dashboard.js"][1]
+            self.assertEqual(table.count("function timelyCount("),1)
+            self.assertIn("Insufficient data",table)
+            self.assertNotIn("p.sessions ? pc",table)
             self.assertEqual(assets["/traderlab/terminal.js"][1].count("function renderEventLog("), 1)
 
     def test_incompatible_shell_rejected(self):

@@ -27,8 +27,8 @@ def source(name):
 def versioned(html, names):
     for name in names:
         version = {"terminal.js":"resume1", "traderlab/index.html":"holdings1",
-                   "candles.js":"holdings1", "app.js":"tracking1",
-                   "forward.js":"tracking1"}.get(name, "compare4")
+                   "candles.js":"holdings1", "app.js":"tracking2",
+                   "forward.js":"tracking2", "dashboard.js":"tracking2"}.get(name, "compare4")
         html = re.sub(r'("'+re.escape(name)+r')(?:\?v=[\w-]+)?"', rf'\1?v={version}"', html)
     return html
 
@@ -198,7 +198,27 @@ def merge(assets):
         competition = read("traderlab/competition.js")
         competition = competition.replace('postMessage("signal-desk:home","*")','postMessage("signal-desk:home",location.origin)')
         put("traderlab/competition.js",competition)
-    put("forward.js", Path(__file__).with_name("forward.js").read_text(encoding="utf-8"))
+    forward = Path(__file__).with_name("forward.js").read_text(encoding="utf-8")
+    put("forward.js", forward)
+    # The historical workspace also shows a compact copy of this table.
+    if "/dashboard.js" in assets:
+        dashboard = read("dashboard.js")
+        if "function forwardTable(cohort) {" in dashboard:
+            table = section(dashboard, "function forwardTable(cohort) {", "function forwardPanel()")
+            updated = table
+            if "const timely=timelyCount(p);" not in table:
+                updated = replace(updated, "const p = cohort.profiles[id];",
+                                  "const p = cohort.profiles[id]; const timely=timelyCount(p);")
+                updated = replace(updated, "p.sessions ? pc(p.roi) : 'Pending'",
+                                  "timely>0 ? pc(p.roi) : !p.sessions ? 'Pending' : timely==null ? 'Insufficient data' : 'No timely decisions'")
+                updated = replace(updated, "p.sessions ? pc(p.drawdown)", "timely>0 ? pc(p.drawdown)")
+            helper = section(forward, "function timelyCount(", "function forwardReport(")
+            if "function timelyCount(" in updated:
+                updated = replace(updated,section(updated,"function timelyCount(","const ids ="),helper)
+            else:
+                updated = replace(updated,"const ids =",helper+"const ids =")
+            put("dashboard.js", replace(dashboard,table,updated))
+        app = versioned(app, ("dashboard.js",))
     app = app.replace("QuantLab · QuantHangar", "QuantLab · Trading simulator | QuantHangar")
     call = "guidedPath.route(home ? section : null);"
     if 'typeof guidedPath' not in app:
@@ -422,6 +442,12 @@ def google_forward(body):
     core = section(code, entry, "\n}")
     if "ForwardPrices.fetchBars" not in core or "ForwardModel.advance" not in core or re.search(r"\b(req|env|url)\b", core):
         raise ValueError("Expected a standalone paper update")
+    # Reuse the exact holiday calendar used to validate market data.
+    calendar = "return Object.freeze({fetchBars,completedThrough,fromVendorResponses"
+    if calendar + "});" in code:
+        code = replace(code,calendar+"});",calendar+",expectedDates});")
+    if calendar + ",expectedDates});" not in code:
+        raise ValueError("Expected the existing forward market calendar")
     marker = "// Google paper publisher"
     anchor = "// QuantLab workspace routes"
     publisher = Path(__file__).with_name("google-forward.mjs").read_text()

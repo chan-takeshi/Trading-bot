@@ -53,6 +53,14 @@ function forwardDashboard(view,account,current){
   return load();
 }
 
+function timelyCount(p){
+  if(!Number.isSafeInteger(p.sessions)||p.sessions<0)throw Error();
+  if(p.recordedIntents!=null&&(!Number.isSafeInteger(p.recordedIntents)||p.recordedIntents<0||p.recordedIntents>p.sessions))throw Error();
+  if(p.recordedIntents!=null && p.missedIntents!=null && p.recordedIntents+p.missedIntents!==p.sessions)throw Error();
+  if(p.missedIntents!=null&&(!Number.isSafeInteger(p.missedIntents)||p.missedIntents<0||p.missedIntents>p.sessions))throw Error();
+  return p.recordedIntents ?? (p.missedIntents==null?null:p.sessions-p.missedIntents);
+}
+
 function forwardReport(group,risk){
   const date=value=>{
     if(!/^\d{4}-\d{2}-\d{2}$/.test(value))throw Error();
@@ -63,13 +71,13 @@ function forwardReport(group,risk){
   const ids=["low","medium","high"];
   const rows=ids.map(id=>{
     const p=group.profiles[id];
-    if(!Number.isSafeInteger(p.sessions)||p.sessions<0)throw Error();
-    if(p.sessions && ![p.roi,p.drawdown,p.equity].every(Number.isFinite))throw Error();
-    if(p.missedIntents!=null&&(!Number.isSafeInteger(p.missedIntents)||p.missedIntents<0||p.missedIntents>p.sessions))throw Error();
-    return {...p,id};
+    const timely=timelyCount(p);
+    if(p.sessions && !Number.isFinite(p.equity))throw Error();
+    if(timely>0 && ![p.roi,p.drawdown].every(Number.isFinite))throw Error();
+    return {...p,id,timely,missedIntents:timely==null?null:p.sessions-timely};
   });
   const measured=rows.some(p=>p.sessions);
-  const observed=p=>p.sessions>0 && p.missedIntents!==p.sessions;
+  const observed=p=>p.timely>0;
   const comparable=rows.some(observed);
   if(measured && group.asOf<group.start)throw Error();
   const pct=v=>(v>0?"+":"")+v.toFixed(2)+"%";
@@ -82,7 +90,7 @@ function forwardReport(group,risk){
     return `<section class="card${selected?" matching":""}"><small class="stamp">${label}${selected?" · Your risk setting":""}</small>
       <h3>${name}</h3>
       <dl class="numbers">
-        <div><dt>Total return</dt><dd>${observed(p)?pct(p.roi):p.sessions?"No timely entries":"Pending"}</dd></div>
+        <div><dt>Total return</dt><dd>${observed(p)?pct(p.roi):!p.sessions?"Pending":p.timely==null?"Insufficient data":"No timely decisions"}</dd></div>
         <div><dt>Drawdown</dt><dd>${observed(p)?pct(p.drawdown):"—"}</dd></div>
         <div><dt>Equity</dt><dd>${p.sessions?money.format(p.equity):"—"}</dd></div>
         <div><dt>Sessions</dt><dd>${p.sessions}</dd></div>
@@ -93,7 +101,7 @@ function forwardReport(group,risk){
     </section>`;
   };
   return `<p class="stamp">${measured?"Tracking from":"Planned start"} ${date(group.start)} · ${measured?"Through "+date(group.asOf):"Awaiting the first completed session"}</p>
-    <p>${comparable?"Compare returns over matching dates and session counts. The centre line marks zero.":measured?"Every opening was missed. Returns and drawdowns will appear after an on-time decision.":"No results have been published for this group yet."}</p>
+    <p>${rows.some(p=>p.sessions && p.timely==null)?"Decision counts are missing for some portfolios. Their returns and drawdowns are hidden.":comparable?"Compare returns over matching dates and session counts. The centre line marks zero.":measured?"Every opening was missed. Returns and drawdowns will appear after an on-time decision.":"No results have been published for this group yet."}</p>
     ${rows.map(card).join("")}
     <details><summary>How to read the results</summary><p>Equity is the simulated portfolio value in US dollars. Total return measures change since tracking began. Drawdown measures decline from a peak. The challenger group tests revised rules and may have a different start date. An on-time decision was recorded before the market opened. It can include a decision to hold. Missed openings are never filled retroactively.</p></details>`;
 }
