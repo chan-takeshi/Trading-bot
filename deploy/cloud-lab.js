@@ -17,7 +17,9 @@ async function v2Save(){
   if(savingMarket) return;
   savingMarket=true;
   try {
-    const raw=JSON.stringify({version:2,seed:seedBase,rng:random.state(),difficulty:$("difficulty").value,data:s,extended:v2});
+    // Both books share one save slot. Keep the desk and selection the user was reviewing.
+    const resume={desk:reviewDesk,ticker:selected,request:selectedRFQ};
+    const raw=JSON.stringify({version:2,seed:seedBase,rng:random.state(),difficulty:$("difficulty").value,data:s,extended:v2,resume});
     const owner=await labAccount.verify();
     if(!owner) throw Error();
     readSession(raw);
@@ -40,11 +42,18 @@ async function v2Load(){
     if(!raw) return toast("There is no saved market for this account.");
     const file=readSession(raw);
     if(file.version!==2||!file.data?.stocks||!file.extended?.orders) throw Error();
-    if(!s.done && (s.t||s.buy.trades||s.bank.trades||s.run) && !confirm("Replace the current market with your saved session?")) return;
+    if(!s.done && (s.t||s.buy.trades||s.bank.trades||s.bank.quotes||s.run||v2.orders.length) && !confirm("Replace the current market with your saved session?")) return;
     clearInterval(timer);timer=null;seedBase=file.seed;$("seed").value=seedBase;$("difficulty").value=file.difficulty;
     s=file.data;s.run=false;random=seeded(seedBase+s.t*7919+1,file.rng);v2Init();Object.assign(v2,file.extended);
-    selectedRFQ=s.rfqs.find(x=>x.state==="open")?.id||null;
-    $("toggle").textContent="▶ Start";populateSelectors();showPage(s.done?"match":"buy");
+    const resume=file.resume;
+    const fallback=s.practice?.desk || (!s.buy.trades && (s.bank.quotes||s.bank.fills) ? "sell" : "buy");
+    reviewDesk=(resume?.desk ?? fallback)==="sell" ? "sell" : "buy";
+    selected=STOCKS.find(k=>k.id===resume?.ticker)?.id || STOCKS[0].id;
+    const active=s.rfqs.filter(x=>x.state==="open");
+    selectedRFQ=(active.find(x=>x.id===resume?.request) || active[0])?.id ?? null;
+    $("toggle").textContent=s.done?"Finished":"▶ Start";
+    populateSelectors();
+    showPage(s.done?"match":reviewDesk);
     if(s.done) await tradeJournal.restoreRecording?.();
     if(!snapshot) await labItem(owner,"session",file);
     toast("Saved market loaded.");

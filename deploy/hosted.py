@@ -26,7 +26,8 @@ def source(name):
 
 def versioned(html, names):
     for name in names:
-        html = re.sub(r'("'+re.escape(name)+r')(?:\?v=[\w-]+)?"', r'\1?v=compare4"', html)
+        version = "resume1" if name in ("terminal.js", "traderlab/index.html") else "compare4"
+        html = re.sub(r'("'+re.escape(name)+r')(?:\?v=[\w-]+)?"', rf'\1?v={version}"', html)
     return html
 
 

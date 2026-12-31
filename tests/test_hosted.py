@@ -62,6 +62,8 @@ class HostedTest(TestCase):
             self.assertIn("/api/forward",assets["/forward.js"][1])
             self.assertNotIn("terminal.js", assets["/tour/index.html"][1])
             self.assertIn("renderEventLog()", assets["/traderlab/terminal.js"][1])
+            self.assertIn("terminal.js?v=resume1", assets["/traderlab/index.html"][1])
+            self.assertIn("const resume=file.resume", assets["/traderlab/terminal.js"][1])
             self.assertIn("Saved headlines", assets["/instrument-news.js"][1])
             self.assertIn("syncedFeed", assets["/instrument-news.js"][1])
             self.assertNotIn("localStorage", assets["/instrument-news.js"][1])

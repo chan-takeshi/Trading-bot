@@ -65,6 +65,55 @@ test("saving and loading restores the market RNG and rival books",()=>{
   assert.equal(run("s.t"),105);run("advance(90)");
   assert.equal(run("JSON.stringify([s.stocks,s.match,s.rfqs])"),continued);
 });
+function hostedTerminal(){
+  const desk=terminal();
+  // Exercise the production save/load handlers with an in-memory workspace.
+  desk.run(`
+    let snapshot=null;
+    const labAccount={verify:async()=>"account.test",storage:()=>localStorage};
+    const fetch=async(url,req)=>{
+      if(url!=="/api/workspace?kind=session" || req.headers["X-Signal-Desk-Scope"]!=="test") throw Error();
+      if(req.method==="POST") snapshot=JSON.parse(req.body).value;
+      return {ok:true,json:async()=>({scope:"test",value:snapshot})};
+    };
+  `);
+  desk.run(fs.readFileSync(path.join(root,"deploy/cloud-lab.js"),"utf8"));
+  return desk;
+}
+test("account saves restore both desk contexts, paused market and finished replay",async()=>{
+  const {run,element,saved}=hostedTerminal();
+  run("showPage('buy');selected='KO';buyOrder('buy');advance(30);showPage('sell')");
+  const request=run("selectedRFQ");
+  await run("v2Save()");
+  saved.clear();
+  run("advance(10);showPage('buy');selected='GOOGL'");
+  await run("v2Load()");
+  assert.equal(run("uiPage"),"sell");
+  assert.equal(run("s.t"),30);
+  assert.equal(run("s.run"),false);
+  assert.equal(run("selectedRFQ"),request);
+  assert.equal(run("selected"),"KO");
+  assert.equal(run("s.buy.pos.KO.qty"),1000);
+  run("showPage('buy');finishMatch()");
+  const tape=run("JSON.stringify(s.decisionTape)");
+  await run("v2Save()");
+  run("reset();showPage('sell')");
+  await run("v2Load()");
+  assert.equal(run("uiPage"),"match");
+  assert.equal(run("reviewDesk"),"buy");
+  assert.equal(element("toggle").textContent,"Finished");
+  assert.equal(run("JSON.stringify(s.decisionTape)"),tape);
+  assert.doesNotMatch(run("replayCard('buy')"),/Replay is unavailable/);
+});
+test("older account saves can resume a guided dealer exercise",async()=>{
+  const {run}=hostedTerminal();
+  run("beginPractice('sell');advance(10)");
+  await run("v2Save()");
+  run("delete snapshot.resume;reset();showPage('buy')");
+  await run("v2Load()");
+  assert.equal(run("uiPage"),"sell");
+  assert.equal(run("practiceMode()"),"sell");
+});
 test("earlier v2 saves retain their trading history and are identified as unranked",()=>{
   const {run,saved,element}=terminal();
   run("advance(40);v2Save()");
