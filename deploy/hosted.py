@@ -191,7 +191,8 @@ try{
   }
 }catch{}
 """ + app[start:]
-            app = app.replace("const version = ++routeVersion;", "const version = ++routeVersion; navigationRequest?.abort(); navigationRequest=new AbortController();")
+            if "navigationRequest?.abort()" not in app:
+                app = app.replace("const version = ++routeVersion;", "const version = ++routeVersion; navigationRequest?.abort(); navigationRequest=new AbortController();")
             app = app.replace('cache:"no-store",headers:{"X-Signal-Desk-Scope":account.scope}', 'cache:"no-store",signal:AbortSignal.any([navigationRequest.signal,AbortSignal.timeout(15000)]),headers:{"X-Signal-Desk-Scope":account.scope}')
     app = app.replace('["instrument-bars.js","instrument-chart.js"]','["instrument-bars.js","instrument-chart.js?v=slots1","company-data.js?v=notes4","company.js?v=notes4"]')
     app = app.replace('performance.js?v=summary1','performance.js?v=slots1')
