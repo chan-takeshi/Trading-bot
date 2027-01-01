@@ -27,8 +27,8 @@ def source(name):
 def versioned(html, names):
     for name in names:
         version = {"terminal.js":"slots1", "traderlab/index.html":"slots1", "journal.js":"slots1",
-                   "candles.js":"slots1", "app.js":"slots1",
-                   "account.js":"history1", "floor.css":"slots1", "dashboard.js":"history1"}.get(name, "compare4")
+                   "candles.js":"slots1", "app.js":"markets1",
+                   "account.js":"history1", "floor.css":"markets1","instrument-news.js":"markets1", "dashboard.js":"history1"}.get(name, "compare4")
         html = re.sub(r'("'+re.escape(name)+r')(?:\?v=[\w-]+)?"', rf'\1?v={version}"', html)
     return html
 
@@ -113,14 +113,7 @@ def merge(assets):
         draw = "workspaceDashboard.draw(route,ticker,account.profile.risk);"
         app = replace(app, draw, draw + '\n      if (route === "watchlist" && ticker) companyResearch.mount(main,ticker);')
     if "/instrument-chart.js" in assets:
-        chart = read("instrument-chart.js").replace(" \ufffd ", " · ")
-        # Keep the authenticated history loader. Inspect a completed tap only.
-        chart = chart.replace("svg.onpointerdown=inspectPointer;", "svg.onclick=inspectPointer;")
-        if "const historyCache=" not in chart and "async function loadHistory()" in chart:
-            chart = chart.replace("function mount(container, symbol)", "const historyCache=new Map();\n  function mount(container, symbol)") if "function mount(container, symbol)" in chart else "const historyCache=new Map();\n"+chart
-            chart = chart.replace("const response=await fetch(", "if(historyCache.has(symbol)) data=historyCache.get(symbol); else {const response=await fetch(")
-            chart = chart.replace("data=await response.json();","data=await response.json();}")
-            chart = chart.replace("ready=true;", "historyCache.set(symbol,data);if(historyCache.size>6)historyCache.delete(historyCache.keys().next().value);ready=true;")
+        chart = source("instrument-chart.js")
         put("instrument-chart.js", chart.replace('"#ff823d"', '"var(--orange, #ff823d)"'))
     if "deskAccount.personaliseDashboard" not in app:
         draw = "workspaceDashboard.draw(route,ticker,account.profile.risk);"
@@ -208,6 +201,19 @@ try{
     call = "guidedPath.route(home ? section : null);"
     if 'typeof guidedPath' not in app:
         app = app.replace(call, 'if (typeof guidedPath !== "undefined") ' + call)
+    put("market-update.js",source("market-update.js"))
+    if "await marketUpdate.load(" not in app and 'const [route,ticker] = next.split("/");' in app:
+        anchor='const [route,ticker] = next.split("/");'
+        app = replace(app,anchor,anchor+"""
+      if(route==="watchlist"){
+        await loadScript("market-update.js?v=markets1");
+        if(version!==routeVersion)return;
+        await marketUpdate.load(ticker?.toUpperCase(),navigationRequest.signal);
+        if(version!==routeVersion)return;
+      }""")
+        anchor='if (route === "watchlist" && ticker) companyResearch.mount(main,ticker);'
+        app = replace(app,anchor,anchor+'\n      if(route==="watchlist")marketUpdate.mount(main,ticker?.toUpperCase());')
+    app=app.replace("instrument-chart.js?v=slots1","instrument-chart.js?v=markets1")
     put("app.js", versioned(app, ("instrument-news.js",)))
     if "/instrument-news.js" in assets:
         news = source("instrument-news.js")
@@ -490,6 +496,13 @@ def build(worker, target, preview_only=False, assets_only=False):
             finish = code.index('return outcome({ok:true});',start)
             code = code[:finish]+'return outcome({ok:true,recorded:validRecording(b.replay,entry)});'+code[finish+len('return outcome({ok:true});'):]
         body = code.encode()
+    if not preview_only and b"async function workspaceItem(" in body:
+        code=body.decode()
+        anchor='if(route==="/weekly")'
+        if "// Market data only." in code:
+            code=replace(code,section(code,"// Market data only.",anchor),"")
+        market=Path(__file__).with_name("market-api.js").read_text()
+        body=replace(code,anchor,market+"    "+anchor).encode()
     body = retire_trial(body)
     with target.open("xb") as output:
         output.write(prefix + json.dumps(assets, separators=(",", ":")).encode() + b";\n" + body)

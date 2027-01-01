@@ -1,0 +1,17 @@
+[Unit]
+Description=QuantHangar market close and filing refresh
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=signaldesk
+StateDirectory=quanthangar-markets
+StateDirectoryMode=0755
+UMask=0022
+ExecStart=/usr/bin/python3 -B /opt/signaldesk/markets/market_refresh.py
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+TimeoutStartSec=30min

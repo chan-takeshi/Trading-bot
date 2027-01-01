@@ -119,3 +119,20 @@ for(const slot of ["2","3"]){
 }
 await call(sessionPath+"&slot=4",null,400);
 console.log("Three isolated slots, stale saves and retry deduplication passed");
+
+await call("market",null,401,null);
+await call("market?symbol=NO_SUCH_SYMBOL",null,404);
+await call("forward",null,404);
+if(process.env.CHECK_MARKETS){
+  const quotes=await call("market");
+  const expected=JSON.parse(readFileSync(new URL("./market_symbols.json",import.meta.url)));
+  assert.deepEqual(Object.keys(quotes).sort(),Object.keys(expected).sort());
+  for(const name of Object.keys(expected)){
+    const data=await call("market?symbol="+name);
+    assert.equal(data.quote.symbol,name);
+    assert.equal(data.daily.at(-1)[4],quotes[name].close);
+    assert.ok(data.minute.length);
+    if(expected[name]) assert.ok(data.report.link.startsWith("https://www.sec.gov/Archives/"));
+  }
+  console.log("All 60 price series, issuer report links and account checks passed");
+}

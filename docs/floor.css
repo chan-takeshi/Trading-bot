@@ -657,3 +657,10 @@ body:has(.qa-archive[open]) {overflow:hidden}
   .qh-results .qh-wait::after {animation:qh-load 1.4s linear 4}
 }
 @keyframes qh-load {to{background-position:-200% 0}}
+
+#main-content .qh-close {display:block;font:12px/1.5 monospace;color:#8de5d0;margin-top:4px}
+#main-content .qh-brief {padding:clamp(16px,3vw,32px);border-top:3px solid #ffab46;background:#0d1924;margin:16px 0}
+#main-content .qh-brief h2 {color:#58e0b6;font-size:clamp(23px,4vw,40px);margin:10px 0}
+#main-content .qh-brief p {line-height:1.5;margin:7px 0;color:#d5e0e7}
+#main-content .qh-brief a {display:inline-block;color:#75e6c6;padding:12px 0}
+#main-content .qh-stamp,#main-content .qh-brief .qh-stamp {font:600 13px/1.5 monospace;color:#ffb351}

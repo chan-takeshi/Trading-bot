@@ -1,0 +1,10 @@
+[Unit]
+Description=Refresh completed US sessions and SEC facts after market close
+
+[Timer]
+OnCalendar=Mon..Fri *-*-* 18,21:15:00 America/New_York
+Persistent=true
+Unit=quanthangar-markets.service
+
+[Install]
+WantedBy=timers.target

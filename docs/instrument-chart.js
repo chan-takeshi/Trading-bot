@@ -83,7 +83,7 @@ const instrumentChart = (() => {
 
   const historyCache=new Map();
   function mount(container, symbol) {
-    const history = instrumentBars[symbol];
+    let history = instrumentBars[symbol];
     const controller = new AbortController();
     let data={}, ready=false, range="1D", interval="15m";
     container.innerHTML = '<div class="history-head"><div><h2>Price and volume</h2><p class="sub" data-caption></p></div>'+
@@ -193,6 +193,9 @@ const instrumentChart = (() => {
         if(!["1d","1wk","1mo","1m","5m"].every(key=>Array.isArray(data[key]) && data[key].length)) throw new Error("Incomplete price history");
         historyCache.set(symbol,data);
         if(historyCache.size>6)historyCache.delete(historyCache.keys().next().value);
+        const latest=typeof marketUpdate==="undefined"?null:marketUpdate.latest(symbol);
+        const extension=latest&&marketUpdate.extend(data,latest);
+        if(extension){history=extension.history;data=extension.data;}
         ready=true;
         status.textContent="";
         draw();
