@@ -81,6 +81,7 @@ const instrumentChart = (() => {
     return rows.filter(row=>row[0]>=cutoff);
   }
 
+  const historyCache=new Map();
   function mount(container, symbol) {
     const history = instrumentBars[symbol];
     const controller = new AbortController();
@@ -181,7 +182,8 @@ const instrumentChart = (() => {
     async function loadHistory() {
       status.textContent="Loading additional price history.";
       try {
-        if(typeof bundledHistory!=="undefined") data=bundledHistory[symbol];
+        if(historyCache.has(symbol)) data=historyCache.get(symbol);
+        else if(typeof bundledHistory!=="undefined") data=bundledHistory[symbol];
         else {
           const response=await fetch("history/"+symbol+".json",{signal:controller.signal});
           if(!response.ok) throw new Error("Price history unavailable");
@@ -189,6 +191,8 @@ const instrumentChart = (() => {
         }
         if(controller.signal.aborted) return;
         if(!["1d","1wk","1mo","1m","5m"].every(key=>Array.isArray(data[key]) && data[key].length)) throw new Error("Incomplete price history");
+        historyCache.set(symbol,data);
+        if(historyCache.size>6)historyCache.delete(historyCache.keys().next().value);
         ready=true;
         status.textContent="";
         draw();

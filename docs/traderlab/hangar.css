@@ -13,3 +13,9 @@ body,#lab-layout .top{background:var(--bg);color:var(--text)}
 .qh-record li:last-child{background:var(--orange)}
 @media(max-width:440px){#lab-layout .lab-brand>span,#lab-layout .lab-brand>strong{display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+
+#qh-journal-status,#qh-session-status {font:13px/1.5 monospace;color:#87e8d1;overflow-wrap:anywhere}
+#qh-session-status {flex:1 0 100%}
+#qh-slot,#qh-recover,#v2Save,#v2Load {min-height:44px;max-width:100%}
+#qh-slot {background:#0a141e;color:#eff7fa;border:1px solid #496777;padding:0 12px}
+#qh-journal-status {margin:0 0 8px}

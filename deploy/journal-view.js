@@ -4,7 +4,12 @@ const personalJournal=(()=>{
     sell:{spread:"Quote width",hedge:"Hedge timing",inventory:"Inventory sizing",response:"Missed request"}
   };
   // Runs arrive newest first. Use disjoint windows and preserve missing counts.
+  function comparable(rows){
+    const recent=rows[0];
+    return rows.filter(r=>r.difficulty===recent.difficulty&&r.version===recent.version&&r.duration===recent.duration);
+  }
   function progress(rows){
+    rows=comparable(rows);
     const size=Math.min(5,Math.floor(rows.length/2));
     if(size<2) return null;
     const mean=(a,key)=>a.reduce((s,r)=>s+r[key],0)/a.length;
@@ -45,6 +50,7 @@ const personalJournal=(()=>{
     </div>`;
   }
   function patterns(rows,desk,notes){
+    rows=comparable(rows);
     const findings=[];
     function add(drill,label,pool,check,exercise,source="Session data"){
       const hits=pool.filter(check);
@@ -100,7 +106,7 @@ const personalJournal=(()=>{
     const url="/api/workspace?kind=reflection&desk="+desk;
     const headers={"X-Signal-Desk-Scope":scope,"Content-Type":"application/json"};
     async function request(payload){
-      const res=await fetch(url,{headers,cache:"no-store",method:payload?"POST":"GET",body:payload?JSON.stringify(payload):undefined});
+      const res=await fetch(url,{headers,signal:AbortSignal.timeout(15000),cache:"no-store",method:payload?"POST":"GET",body:payload?JSON.stringify(payload):undefined});
       if(!res.ok) throw Error();
       const d=await res.json();
       if(d.scope!==scope||d.desk!==desk) throw Error();
@@ -118,13 +124,13 @@ const personalJournal=(()=>{
     const fmt=quantCoach.money;
     function comparison(){
       const trend=progress(rows);
-      if(!trend) return '<p>Complete at least four sessions in this filter to compare two periods.</p>';
+      if(!trend) return '<p>Complete at least four sessions matching the latest difficulty, version and duration to compare two periods.</p>';
       const card=(label,[old,current],format,lower=false)=>{
         const change=+(current-old).toFixed(2);
         const good=lower?change<0:change>0;
         return `<div><small>${label}</small><strong>${format(current)}</strong><span class="${change===0?"":good?"positive":"negative"}">${change===0?"Unchanged":(change>0?"+":"−")+format(Math.abs(change))}</span> <small>from ${format(old)}</small></div>`;
       };
-      return `<p>Latest ${trend.size} sessions vs previous ${trend.size} · averages across the selected results. Markets and durations may vary.</p>
+      return `<p>Latest ${trend.size} sessions vs previous ${trend.size} · matched on difficulty, simulation version and duration. Markets may vary.</p>
         <div class="qj-stats">${card("Score",trend.score,v=>v.toFixed(1))}${card("Net P&L",trend.pnl,fmt)}${card("Drawdown",trend.drawdown,fmt,true)}</div>`;
     }
     function draw(){
@@ -157,7 +163,7 @@ const personalJournal=(()=>{
       root.innerHTML=`<div class="qj-top"><span class="qc-label">${desk==="buy"?"Buy side":"Sell side"} / ${rows.length} ${rows.length===1?"session":"sessions"}</span><h2>Trading journal</h2></div>
         ${comparison()}
         <div class="qj-grid"><section><h3>Recurring patterns</h3>
-        <p>Shown after two occurrences. Select a pattern to see its repeat rate. Tag trends count only sessions with a mistake tag. Market outcomes alone don’t prove a mistake.</p>
+        <p>Shown after two occurrences at the latest difficulty, simulation version and duration. Select a pattern to see its repeat rate. Tag trends count only sessions with a mistake tag. Market outcomes alone don’t prove a mistake.</p>
         ${found.map(control).join("")||'<p>No recurring patterns yet. Tag your decisions below to track what comes up again.</p>'}
         ${current?`<p class="qj-tip">${current.exercise}</p>${recommendation?`<button type="button" id="qd-selected">Practise · ${recommendation.title} ↗</button>`:""}`:""}</section>
         <section><div class="qp-toolbar"><h3>${current?"Matching sessions":"Session notes"}</h3>

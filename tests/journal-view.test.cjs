@@ -134,3 +134,10 @@ for(const [desk,tag] of [["buy","size"],["sell","hedge"]]){
     assert.ok(!JSON.stringify(actual).includes("private details"));
   });
 }
+test("a change in duration, market version or difficulty starts a new trend baseline",()=>{
+ for(const desk of ["buy","sell"])for(const key of ["duration","version","difficulty"]){
+   const rows=runs.map((r,i)=>({...r,desk,drawdown:3000000,exposure:3000000,[key]:i?r[key]:key==="difficulty"?"hard":4}));
+   assert.equal(journal.progress(rows),null);
+   assert.deepEqual(journal.patterns(rows,desk,new Map()).length,0);
+ }
+});

@@ -17,6 +17,16 @@ const deskCandles = (() => {
     return bars;
   }
 
+  // Price histories append one mark per second. Only the unfinished bar can change.
+  function extend(bars,prices,seconds){
+    if(!bars.length)return aggregate(prices,seconds);
+    const last=bars.at(-1);
+    if(last.end>=prices.length||prices[last.end]!==last.close)return aggregate(prices,seconds);
+    if(last.end===prices.length-1)return bars;
+    const start=last.end-last.t===seconds?last.end:bars.pop().t;
+    for(const b of aggregate(prices.slice(start),seconds))bars.push({...b,t:b.t+start,end:b.end+start});
+    return bars;
+  }
   const mounts=new WeakMap();
   const stamp=t=>String(Math.floor(t/60)).padStart(2,"0")+":"+String(t%60).padStart(2,"0");
   const money=n=>"$"+n.toFixed(2);
@@ -186,10 +196,10 @@ const deskCandles = (() => {
     new ResizeObserver(()=>{hover=null;paint();}).observe(canvas);
     return stock=>{
       if(ticker!==stock.id||prices!==stock.history){
-        ticker=stock.id;selection=hover=null;research(ticker);
+        ticker=stock.id;selection=hover=null;bars=[];research(ticker);
       }
       prices=stock.history;
-      bars=aggregate(prices,interval);
+      bars=extend(bars,prices,interval);
       paint();
     };
   }
@@ -198,6 +208,6 @@ const deskCandles = (() => {
     if(!mounts.has(canvas))mounts.set(canvas,mount(canvas));
     mounts.get(canvas)(stock);
   }
-  return {aggregate,render};
+  return {aggregate,extend,render};
 })();
 if(typeof module!=="undefined")module.exports=deskCandles;

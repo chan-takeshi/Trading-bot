@@ -26,9 +26,9 @@ def source(name):
 
 def versioned(html, names):
     for name in names:
-        version = {"terminal.js":"resume1", "traderlab/index.html":"holdings1",
-                   "candles.js":"holdings1", "app.js":"history1",
-                   "account.js":"history1", "floor.css":"history1", "dashboard.js":"history1"}.get(name, "compare4")
+        version = {"terminal.js":"slots1", "traderlab/index.html":"slots1", "journal.js":"slots1",
+                   "candles.js":"slots1", "app.js":"slots1",
+                   "account.js":"history1", "floor.css":"slots1", "dashboard.js":"history1"}.get(name, "compare4")
         html = re.sub(r'("'+re.escape(name)+r')(?:\?v=[\w-]+)?"', rf'\1?v={version}"', html)
     return html
 
@@ -45,8 +45,7 @@ def landing_html(old):
     html = replace(html, '<!-- Hosted company profiles -->',
                    '<script src="account.js?v=coach1" defer></script>\n'
                    '  <link rel="stylesheet" href="company.css?v=notes3">\n'
-                   '  <script src="company-data.js?v=notes4" defer></script>\n'
-                   '  <script src="company.js?v=notes4" defer></script>')
+                   '  <!-- Company research loads on instrument detail pages -->')
     html = html.replace("mobile.css?v=quant28", "landing-mobile.css?v=qh28")
     html = html.replace("mobile.js?v=quant28", "landing-mobile.js?v=qh28")
     html = html.replace("guided-path.js?v=scroll1", "landing-path.js?v=scroll1")
@@ -61,7 +60,7 @@ def landing_html(old):
     html = landing + shell + workspace
     html = replace(html, '<a data-account-link class="mast-enter"', '<a data-login href="#signin">Sign in</a><a data-account-link class="mast-enter"')
     marker = "<details><summary>Storage details"
-    html = replace(html, section(html, marker, "</details>"), marker + """</summary><p>Your account saves your profile, practice settings, latest manual simulator save, recent ticker headlines, journal entries and private notes. Up to 100 decision recordings per desk are kept for replay. Cached headlines expire after 30 days. Clearing this browser removes local copies only. Challenges, feedback and usage milestones can also be sent to QuantHangar.</p>""")
+    html = replace(html, section(html, marker, "</details>"), marker + """</summary><p>Your account saves your profile, practice settings, three manual simulator saves, recent ticker headlines, journal entries and private notes. Up to 100 decision recordings per desk are kept for replay. Cached headlines expire after 30 days. Clearing this browser removes local copies only. Challenges, feedback and usage milestones can also be sent to QuantHangar.</p>""")
     return versioned(html, ("app.js", "account.js", "floor.css", "traderlab/index.html"))
 
 
@@ -117,6 +116,11 @@ def merge(assets):
         chart = read("instrument-chart.js").replace(" \ufffd ", " · ")
         # Keep the authenticated history loader. Inspect a completed tap only.
         chart = chart.replace("svg.onpointerdown=inspectPointer;", "svg.onclick=inspectPointer;")
+        if "const historyCache=" not in chart and "async function loadHistory()" in chart:
+            chart = chart.replace("function mount(container, symbol)", "const historyCache=new Map();\n  function mount(container, symbol)") if "function mount(container, symbol)" in chart else "const historyCache=new Map();\n"+chart
+            chart = chart.replace("const response=await fetch(", "if(historyCache.has(symbol)) data=historyCache.get(symbol); else {const response=await fetch(")
+            chart = chart.replace("data=await response.json();","data=await response.json();}")
+            chart = chart.replace("ready=true;", "historyCache.set(symbol,data);if(historyCache.size>6)historyCache.delete(historyCache.keys().next().value);ready=true;")
         put("instrument-chart.js", chart.replace('"#ff823d"', '"var(--orange, #ff823d)"'))
     if "deskAccount.personaliseDashboard" not in app:
         draw = "workspaceDashboard.draw(route,ticker,account.profile.risk);"
@@ -175,6 +179,22 @@ def merge(assets):
     # sequential loading for the scripts that depend on those globals.
     app = app.replace('for (const script of ["instrument-bars.js","instrument-chart.js",',
                       'const chartAssets = next.startsWith("watchlist/") ? ["instrument-bars.js","instrument-chart.js"] : [];\n      for (const script of [...chartAssets,')
+    if "qh-tour-choice" not in app:
+        start = app.find("const privateScripts = new Map();")
+        if start >= 0:
+            app = app[:start]+"""let navigationRequest;
+try{
+  const u=new URL(location.href),desk=u.searchParams.get("desk");
+  if(["buy","sell","practice-buy","practice-sell","weekly"].includes(desk)&&u.hash==="#simulator"){
+    sessionStorage.setItem("qh-tour-choice",JSON.stringify({desk,at:Date.now()}));
+    u.searchParams.delete("desk");history.replaceState(history.state,"",u);
+  }
+}catch{}
+""" + app[start:]
+            app = app.replace("const version = ++routeVersion;", "const version = ++routeVersion; navigationRequest?.abort(); navigationRequest=new AbortController();")
+            app = app.replace('cache:"no-store",headers:{"X-Signal-Desk-Scope":account.scope}', 'cache:"no-store",signal:AbortSignal.any([navigationRequest.signal,AbortSignal.timeout(15000)]),headers:{"X-Signal-Desk-Scope":account.scope}')
+    app = app.replace('["instrument-bars.js","instrument-chart.js"]','["instrument-bars.js","instrument-chart.js?v=slots1","company-data.js?v=notes4","company.js?v=notes4"]')
+    app = app.replace('performance.js?v=summary1','performance.js?v=slots1')
     if "/traderlab/competition.js" in assets:
         competition = read("traderlab/competition.js")
         competition = competition.replace('postMessage("signal-desk:home","*")','postMessage("signal-desk:home",location.origin)')
@@ -292,18 +312,30 @@ def merge(assets):
     lab = lab.replace("practice.js?v=drills1","practice.js?v=adaptive1")
     marker = "// QuantLab journal drills"
     practice = read("traderlab/practice.js") if "/traderlab/practice.js" in assets else source("traderlab/practice.js")
-    put("traderlab/practice.js", practice.split(marker)[0].rstrip()+"\n"+marker+"\n"+module("drills.js")+module("drill-desk.js"))
+    put("traderlab/practice.js", practice.split(marker)[0].rstrip()+"\n"+marker+"\n"+module("drills.js")+module("drill-desk.js")+"\n"+module("tour-entry.js"))
     lab = lab.replace("tour.js?v=2","tour.js?v=3").replace("tour.css?v=2","tour.css?v=3")
-    lab = lab.replace("tour.js?v=3","tour.js?v=4").replace("tour.css?v=3","tour.css?v=4")
+    lab = lab.replace("tour.js?v=4","tour.js?v=5").replace("tour.js?v=3","tour.js?v=5").replace("tour.css?v=3","tour.css?v=4")
     lab = lab.replace("../floor.css?v=drills1","../floor.css?v=mobile2")
     lab = lab.replace("candles.js?v=1", "candles.js?v=scroll1")
     if "/traderlab/lab-account.js" in assets:
         put("traderlab/lab-account.js",read("traderlab/lab-account.js").replace(preview, "/"))
         lab = lab.replace('src="lab-account.js"', 'src="lab-account.js?v=origin1"')
     lab = re.sub(r'(\.\./feedback\.(?:css|js))(?:\?v=[\w-]+)?"', r'\1?v=contact1"', lab)
-    put("traderlab/index.html", versioned(lab.replace(preview, "/"), ("terminal.js", "candles.js")))
+    lab = re.sub(r'"hangar.css(?:\?v=[\w-]+)?"','"hangar.css?v=slots1"',lab)
+    if 'id="qh-slot"' not in lab:
+        lab = lab.replace('Save replaces your previous account snapshot. Load resumes it on any signed-in device.', 'Choose a slot to save or load across devices. Recover device copy opens the last local snapshot for that slot.')
+        lab = lab.replace('<button class="primary" id="v2Save">Save v2</button><button id="v2Load">Restore v2</button>',"""<label>Save slot <select id="qh-slot"><option value="">1</option><option value="2">2</option><option value="3">3</option></select></label>
+        <button class="primary" id="v2Save">Save to account</button><button id="v2Load">Load slot</button>
+        <button id="qh-recover">Recover device copy</button><span role="status" id="qh-session-status"></span>""")
+        lab = lab.replace('<div class="session-tools">','<div class="session-tools"><p id="qh-journal-status" role="status" hidden></p>')
+    put("traderlab/index.html", versioned(lab.replace(preview, "/"), ("terminal.js", "candles.js","journal.js","practice.js")))
     if "/traderlab/terminal.js" in assets:
         terminal = read("traderlab/terminal.js")
+        if "function renderWatch" in terminal:
+            first = "function deskCell(" if "function deskCell(" in terminal else "function renderWatch"
+            terminal = replace(terminal,section(terminal,first,"let thesisBook"),section(source("traderlab/desk-render.js"),"function deskCell(","let thesisBook"))
+            if "$('bankPositions').innerHTML=STOCKS" in terminal:
+                terminal=replace(terminal,section(terminal,"$('bankPositions').innerHTML=STOCKS","$('bankRisk').innerHTML"),"renderInventory();")
         start = "// One explicit resume slot" if "// One explicit resume slot" in terminal else "function v2Save()"
         put("traderlab/terminal.js",replace(terminal,section(terminal,start,"function v2Export()"),module("cloud-lab.js")))
     put("traderlab/hangar.css", source("traderlab/hangar.css"))
@@ -332,6 +364,11 @@ def merge(assets):
         journal = replace(journal,"html,finish,handle,sync};","html,finish,handle,sync,restoreRecording};")
     else:
         journal = replace(journal,section(journal,"  const recordings=new WeakMap","  function valid(run)"),module("cloud-journal.js"))
+    if "async function sendPending()" in journal:
+        first = "// Keep recordings separate" if "// Keep recordings separate" in journal else "async function sendPending()"
+        journal = replace(journal,section(journal,first,"function sync()"),module("replay-queue.js")+"\n  ")
+        journal = journal.replace("capture(run);storeRecord(run,true);","capture(run);queueRecording(run);storeRecord(run,true);")
+        journal = journal.replace('fetch("/api/journal",{headers:', 'fetch("/api/journal",{signal:AbortSignal.timeout(15000),headers:')
     put("traderlab/journal.js", journal)
 
 
@@ -444,6 +481,14 @@ def build(worker, target, preview_only=False, assets_only=False):
             "Your risk profile is saved to your account. Learning questions only update the preview.")
     else:
         body = workspace_api(learning_api(body))
+    if not preview_only and b"async function workspaceItem(" in body:
+        body = workspace_api(body)
+        code = body.decode()
+        if 'Daily journal limit reached.' in code and 'recorded:validRecording(b.replay,entry)' not in code:
+            start = code.index('Daily journal limit reached.')
+            finish = code.index('return outcome({ok:true});',start)
+            code = code[:finish]+'return outcome({ok:true,recorded:validRecording(b.replay,entry)});'+code[finish+len('return outcome({ok:true});'):]
+        body = code.encode()
     body = retire_trial(body)
     with target.open("xb") as output:
         output.write(prefix + json.dumps(assets, separators=(",", ":")).encode() + b";\n" + body)

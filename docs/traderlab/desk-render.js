@@ -6,21 +6,47 @@ function restorePickFocus(container, key) {
   const button = [...container.querySelectorAll('button[data-pick]')].find(item => item.dataset.pick === key);
   button?.focus({preventScroll:true});
 }
-function renderWatch() {
-  const watch = $('buyWatch');
-  const focusKey = document.activeElement?.closest?.('#buyWatch button')?.dataset.pick;
-  watch.innerHTML = STOCKS.map(k => {
-    const st = stock(k.id);
-    return `<tr data-id="${k.id}" class="selectable ${selected===k.id?'selected':''}"><td><button type="button" class="desk-pick" data-pick="${k.id}" aria-pressed="${selected===k.id}">${k.id}</button><div class="tiny muted">${k.sector}</div></td><td>${money(st.price,2)}</td><td class="${cl(st.change)}">${pct(st.change)}</td></tr>`;
-  }).join('');
-  for (const row of watch.querySelectorAll('tr')) {
-    row.onclick = () => {
-      selected = row.dataset.id;
-      $('buyQuoteBox').classList.add('hidden');
-      updateUI();
-    };
+function deskCell(el,text,cls){
+  if(el.textContent!==text)el.textContent=text;
+  if(cls!==undefined&&el.className!==cls)el.className=cls;
+}
+function renderInventory(){
+  const table=$("bankPositions");
+  if(!table.rows||table.rows.length!==STOCKS.length){
+    table.innerHTML=STOCKS.map(k=>`<tr><td>${k.id}</td><td></td><td></td><td></td></tr>`).join("");
   }
-  restorePickFocus(watch, focusKey);
+  if(!table.rows)return;
+  STOCKS.forEach((k,i)=>{
+    const cells=table.rows[i].cells,p=s.bank.pos[k.id],price=mid(k.id),pl=p.qty*(price-p.cost);
+    deskCell(cells[1],signed(p.qty,0),cl(p.qty));
+    deskCell(cells[2],money(p.qty*price,0));
+    deskCell(cells[3],money(pl,0),cl(pl));
+  });
+}
+function renderWatch(){
+  const watch=$("buyWatch");
+  if(!watch.rows||watch.rows.length!==STOCKS.length){
+    watch.innerHTML=STOCKS.map(k=>`<tr data-id="${k.id}" class="selectable"><td><button type="button" class="desk-pick" data-pick="${k.id}">${k.id}</button><div class="tiny muted">${k.sector}</div></td><td></td><td></td></tr>`).join("");
+    for(const row of watch.querySelectorAll("tr")){
+      row.onclick=()=>{
+        if(typeof selectPortfolioStock==="function")return selectPortfolioStock(row.dataset.id);
+        selected=row.dataset.id;
+        $("buyQuoteBox").classList.add("hidden");
+        updateUI();
+      };
+    }
+  }
+  if(!watch.rows)return;
+  STOCKS.forEach((k,i)=>{
+    const row=watch.rows[i],st=stock(k.id),picked=selected===k.id;
+    const button=row.cells[0].firstElementChild;
+    if(button.getAttribute("aria-pressed")!==String(picked)){
+      row.classList.toggle("selected",picked);
+      button.setAttribute("aria-pressed",String(picked));
+    }
+    deskCell(row.cells[1],money(st.price,2));
+    deskCell(row.cells[2],pct(st.change),cl(st.change));
+  });
 }
 let thesisBook, thesisSymbol;
 function refreshThesis() {
@@ -42,7 +68,7 @@ function followQuoteChart() {
 }
 function renderRFQs(){followQuoteChart();const focusKey=document.activeElement?.closest?.('#rfqQueue button')?.dataset.pick;const active=s.rfqs.filter(r=>r.state==='open');$('rfqCount').textContent=active.length+' ACTIVE';$('rfqQueue').innerHTML=s.rfqs.slice(0,28).map(r=>`<div class="queueitem ${r.id===selectedRFQ?'active':''} ${r.state!=='open'?'expired':''}" data-rfq="${r.id}"><div class="stickyline"><button type="button" class="client desk-pick" data-pick="${r.id}" aria-pressed="${r.id===selectedRFQ}" aria-label="Select ${r.clientName}, ${r.idTicker}, ${r.id}">${r.clientName}</button><span class="badge">${r.state.toUpperCase()}</span></div><div class="intent">${r.side==='buy'?'▲ CLIENT BUY':'▼ CLIENT SELL'} <strong>${n(r.remaining,0)} ${r.idTicker}</strong></div><div class="tiny muted">${r.id} · T+${formatTime(r.created)} · ${Math.max(0,r.expires-s.t)}s left · urgency ${Math.round(r.urgency*100)}%</div></div>`).join('')||'<div class="body muted">No requests yet.</div>';$('rfqQueue').querySelectorAll('[data-rfq]').forEach(el=>el.onclick=()=>{selectedRFQ=el.dataset.rfq;let r=currentRFQ();if(r){let q=spreads(r.idTicker);$('quoteBid').value=q.bid.toFixed(2);$('quoteAsk').value=q.ask.toFixed(2);$('quoteBidSize').value=r.remaining;$('quoteAskSize').value=r.remaining;}updateUI();});let r=currentRFQ();$('rfqDetail').innerHTML=r?`<strong>${r.clientName}</strong> · ${r.idTicker}<br><span class="${r.side==='buy'?'positive':'negative'}">CLIENT WANTS TO ${r.side.toUpperCase()}</span> ${n(r.remaining,0)} SHARES<br>Mid: ${money(mid(r.idTicker),2)} · Street ${money(spreads(r.idTicker).bid,2)} / ${money(spreads(r.idTicker).ask,2)} · ${r.state.toUpperCase()}<br><span class="muted tiny">Quote expires independently from original RFQ. Urgency: ${Math.round(r.urgency*100)}%.</span>`:'No RFQ selected. Wait for new clients.';$('useStreet').disabled=s.done||!r||r.state!=='open';$('sendQuote').disabled=!r||r.state!=='open';restorePickFocus($('rfqQueue'),focusKey);}
 function drawDealerMarket(id) { deskCandles.render($('sellChart'),stock(id)); }
-function renderBank(){let net=navBank(),gross=grossBank();$('bankPositions').innerHTML=STOCKS.map(k=>{let p=s.bank.pos[k.id],pl=p.qty*(mid(k.id)-p.cost);return `<tr><td>${k.id}</td><td class="${cl(p.qty)}">${signed(p.qty,0)}</td><td>${money(p.qty*mid(k.id),0)}</td><td class="${cl(pl)}">${money(pl,0)}</td></tr>`}).join('');$('bankRisk').innerHTML=`<div class="summary tiny"><strong>Net exposure:</strong> ${money(STOCKS.reduce((a,k)=>a+s.bank.pos[k.id].qty*mid(k.id),0))}<br><strong>Gross exposure:</strong> ${money(gross)}<br><strong>Realised trading P/L:</strong> <span class="${cl(s.bank.realized)}">${money(s.bank.realized,2)}</span><br><strong>Commission received:</strong> ${money(s.bank.comm,2)}<br><strong>Exchange fees:</strong> ${money(s.bank.fees,2)}<br><strong>Estimated impact paid:</strong> ${money(s.bank.impactCost,2)}<br><strong>Pending hedge orders:</strong> ${s.bank.hedgeJobs.length}<br><strong>Mark-to-market bank net P/L:</strong> <span class="${cl(net)}">${money(net,2)}</span></div>${gross>2000000?'<div class="notice warn">Risk limit watch: gross exposure exceeds $2 million. Hedge or justify the risk.</div>':''}`;let id=$('hedgeTicker').value,qty=Number($('hedgeQty').value)||0,side=$('hedgeSide').value,ex=exchangePrice(id,side,qty);$('hedgeEstimate').innerHTML=`Indicative exchange price <strong>${money(ex.price,3)}</strong>; estimated impact <strong>${money(ex.impact,2)}</strong>; execution fee ${money(ex.fee,2)}. Large trades consume deeper liquidity.`;let id2=$('sellChartTicker').value;let q=spreads(id2);$('sellChartPrice').innerHTML=`<span class="bigprice">${id2} ${money(mid(id2),2)}</span><span class="muted">Bid ${money(q.bid,2)} / Offer ${money(q.ask,2)}</span>`;drawDealerMarket(id2);$('chatHistory').innerHTML=s.messages.filter(m=>m.client===$('chatClient').value).slice(-30).map(m=>`<div class="bubble ${m.who==='You'?'me':''}"><div class="who">${m.who} · T+${formatTime(m.t)}</div>${escapeHTML(m.text)}</div>`).join('')||'<span class="muted tiny">Send a message to start a client conversation.</span>';}
+function renderBank(){let net=navBank(),gross=grossBank();renderInventory();$('bankRisk').innerHTML=`<div class="summary tiny"><strong>Net exposure:</strong> ${money(STOCKS.reduce((a,k)=>a+s.bank.pos[k.id].qty*mid(k.id),0))}<br><strong>Gross exposure:</strong> ${money(gross)}<br><strong>Realised trading P/L:</strong> <span class="${cl(s.bank.realized)}">${money(s.bank.realized,2)}</span><br><strong>Commission received:</strong> ${money(s.bank.comm,2)}<br><strong>Exchange fees:</strong> ${money(s.bank.fees,2)}<br><strong>Estimated impact paid:</strong> ${money(s.bank.impactCost,2)}<br><strong>Pending hedge orders:</strong> ${s.bank.hedgeJobs.length}<br><strong>Mark-to-market bank net P/L:</strong> <span class="${cl(net)}">${money(net,2)}</span></div>${gross>2000000?'<div class="notice warn">Risk limit watch: gross exposure exceeds $2 million. Hedge or justify the risk.</div>':''}`;let id=$('hedgeTicker').value,qty=Number($('hedgeQty').value)||0,side=$('hedgeSide').value,ex=exchangePrice(id,side,qty);$('hedgeEstimate').innerHTML=`Indicative exchange price <strong>${money(ex.price,3)}</strong>; estimated impact <strong>${money(ex.impact,2)}</strong>; execution fee ${money(ex.fee,2)}. Large trades consume deeper liquidity.`;let id2=$('sellChartTicker').value;let q=spreads(id2);$('sellChartPrice').innerHTML=`<span class="bigprice">${id2} ${money(mid(id2),2)}</span><span class="muted">Bid ${money(q.bid,2)} / Offer ${money(q.ask,2)}</span>`;drawDealerMarket(id2);$('chatHistory').innerHTML=s.messages.filter(m=>m.client===$('chatClient').value).slice(-30).map(m=>`<div class="bubble ${m.who==='You'?'me':''}"><div class="who">${m.who} · T+${formatTime(m.t)}</div>${escapeHTML(m.text)}</div>`).join('')||'<span class="muted tiny">Send a message to start a client conversation.</span>';}
 function escapeHTML(str){return str.replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));}
 function formatTime(t){return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')}
 function renderAnalytics(){draw('performanceChart',s.buy.equity,s.buy.bench);let nav=navBuy(),rel=(nav-bench())/20000000;const w=STOCKS.map(k=>s.buy.pos[k.id].qty*mid(k.id)/nav),cash=s.buy.cash/nav;$('buyScore').innerHTML=`<div class="three"><div class="summary"><div class="muted tiny">Net portfolio P&L</div><h2>${money(nav-CAPITAL)}</h2></div><div class="summary"><div class="muted tiny">Max drawdown</div><h2>${pct(s.buy.maxDD)}</h2>${reviewReplayLink("buy")}</div><div class="summary"><div class="muted tiny">Trades / fees</div><h2>${s.buy.trades} / ${money(s.buy.fees)}</h2></div></div><p class="muted tiny">Yellow line: portfolio NAV. Blue line: equal-weight buy-and-hold benchmark. See Competition for the scored breakdown.</p>`;let hit=s.bank.quotes?s.bank.fills/s.bank.quotes:0;let net=navBank(),gross=grossBank();$('sellScore').innerHTML=`<div class="three"><div class="summary"><div class="muted tiny">Dealer net P&L</div><h2>${money(net)}</h2>${reviewReplayLink("sell")}</div><div class="summary"><div class="muted tiny">Quote hit rate</div><h2>${pct(hit)}</h2></div><div class="summary"><div class="muted tiny">Client commission</div><h2>${money(s.bank.comm)}</h2></div></div><div class="section summary">Bank P/L = cash after client and exchange trades + current marked inventory value. Commission income is shown separately but included in net P/L.<br>Inventory risk: <strong>${money(gross)}</strong> gross; P/L / commission: <strong>${s.bank.comm? n(net/s.bank.comm,2)+'×':'N/A'}</strong>; exchange costs: <strong>${money(s.bank.fees+s.bank.impactCost)}</strong> (impact is already reflected in fill prices).</div><div class="section"><h3>Client relationships</h3>${CLIENTS.map(c=>`<div class="stickyline"><span>${c.name}</span><strong>${Math.round(s.relationships[c.id])}/100</strong></div>`).join('')}</div>`;$('tradeHistory').innerHTML=s.trades.slice(0,150).map(t=>`<tr><td>${formatTime(t.t)}</td><td>${t.desk==='buy'?'AM':'IB'}</td><td class="${t.side==='buy'?'positive':'negative'}">${t.side.toUpperCase()}</td><td>${t.id}</td><td>${n(t.qty,0)}</td><td>${money(t.price,2)}</td><td>${money(t.fee,2)}</td></tr>`).join('');let tips=[];if(s.buy.trades===0)tips.push('Buy side: no investments yet. Compare sectors against the research brief, then allocate capital according to conviction.');if(rel<0)tips.push('Buy side: lagging the benchmark. Identify whether stock selection, cash drag or execution costs account for underperformance.');if(w.some(x=>x>.3))tips.push('Buy side: concentration above the 30% training limit. Consider reducing single-name dependency.');if(cash>.3)tips.push('Buy side: cash remains above the 30% target. Check whether defensive positioning is deliberate.');if(s.bank.quotes<3)tips.push('Sell side: respond to more RFQs. Client flow and relationships drive recurring commission revenue.');if(gross>1000000)tips.push('Sell side: sizeable unhedged inventory. Small staged exchange hedges may lower impact but expose the bank to price moves.');if(net<0)tips.push('Sell side: negative marked P/L. Separate adverse selection, spread earned, commission and execution impact to diagnose why.');if(s.bank.quotes>2&&hit<.35)tips.push('Sell side: low quote acceptance. Check price competitiveness and commission before sending.');if(!tips.length)tips.push('Good start. Evaluate whether profitable outcomes came from strong decisions or random market moves.');$('debrief').innerHTML=tips.map(t=>`<p class="alert">${t}</p>`).join('')+'<div class="tiny muted">Scoring metrics are educational heuristics, not industry certification standards.</div>';}

@@ -13,7 +13,7 @@
       const run=record(desk),old=archive.get(run.id);
       if(!old || !["seed","duration","version","finishedAt","desk","difficulty","pnl","score"].every(k=>run[k]===old[k])) continue;
       capture(old);
-      if(recordings.has(old)) pending.add(old.id);
+      if(recordings.has(old)){queueRecording(old);storeRecord(old,true);}
     }
     await sendPending();
   }

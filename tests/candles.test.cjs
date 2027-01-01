@@ -23,3 +23,15 @@ test("All intervals cover every second of a full session without altering prices
     }
   }
 });
+test("incremental candles reproduce full aggregation across jumps and resets",()=>{
+  const {aggregate,extend}=require("../docs/traderlab/candles.js");
+  for(const period of [5,15,30,60]){
+    let bars=[];
+    const prices=Array.from({length:1801},(_,i)=>10+Math.sin(i));
+    for(const end of [1,3,6,9,31,66,1000,1801,4]){
+      const series=prices.slice(0,end);
+      bars=extend(bars,series,period);
+      assert.deepEqual(bars,aggregate(series,period));
+    }
+  }
+});

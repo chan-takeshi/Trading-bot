@@ -6,7 +6,7 @@ const accountSummary=(()=>{
     return coachDrills.recommend(desk,rows,findings);
   }
   async function read(url,scope,desk,key){
-    const response=await fetch(url,{cache:"no-store",headers:{"X-Signal-Desk-Scope":scope},signal:AbortSignal.timeout(12000)});
+    const response=await fetch(url,{cache:"no-store",headers:{"X-Signal-Desk-Scope":scope},signal:typeof navigationRequest!=="undefined"&&navigationRequest?AbortSignal.any([navigationRequest.signal,AbortSignal.timeout(12000)]):AbortSignal.timeout(12000)});
     if(!response.ok) throw Error();
     const data=await response.json();
     if(data.scope!==scope||data.desk!==desk||!Array.isArray(data[key])) throw Error();
@@ -25,7 +25,7 @@ const accountSummary=(()=>{
       grid.append(card);
       const body=card.lastElementChild;
       async function load(){
-        body.innerHTML="<p>Loading synced sessions…</p>";
+        body.innerHTML='<p class="qh-wait">Loading synced sessions…</p>';
         const retry=message=>{
           body.insertAdjacentHTML("beforeend",`<p>${message}</p><button type="button">Retry</button>`);
           body.querySelector("button").onclick=load;

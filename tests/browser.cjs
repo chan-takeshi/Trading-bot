@@ -244,13 +244,14 @@ async function check(browser,width) {
        "[data-practice=buy]","[data-practice=sell]","#weekly-brief"] : ["#chooseBuy","#chooseSell"]) {
     assert.equal(await sim.locator("#view-buy,#view-sell,#toggle,script[src*='terminal.js']").count(),0);
     await sim.locator(selector).click();
-    await page.waitForURL(hosted+"#simulator");
+    const desk=selector.includes("weekly")?"weekly":(selector.includes("practice")?"practice-":"")+(/sell/i.test(selector)?"sell":"buy");
+    await page.waitForURL(hosted+"?desk="+desk+"#simulator");
     await page.goto(url+"#simulator");
   }
   await page.goto(preview+"#sell");
   assert.equal(await page.locator("#view-buy,#view-sell").count(),0);
   await page.locator("#chooseSell").click();
-  await page.waitForURL(hosted+"#simulator");
+  await page.waitForURL(hosted+"?desk=sell#simulator");
   // Mount the full desk template only in the test browser.
   await page.route(preview+"*",r=>r.fulfill({contentType:"text/html",
     // Production puts a live position summary directly after the chart.

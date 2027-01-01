@@ -84,7 +84,7 @@ export function startForwardPublisher(db){}
             assets = json.loads(header[len(b"const assets="):-1])
             home = assets["/index.html"][1]
             for value in ("signout-with-google", 'href="#signin"', "memory-reading", 'href="/tour/index.html"',
-                          "public-study.js", "research.js", "company-data.js?v=notes4"):
+                          "public-study.js", "research.js"):
                 self.assertIn(value, home)
             self.assertNotIn("data-forward",home)
             self.assertIn('href="#backtests"',home)
@@ -93,8 +93,8 @@ export function startForwardPublisher(db){}
             self.assertNotIn("/forward.js",assets)
             self.assertNotIn("terminal.js", assets["/tour/index.html"][1])
             self.assertIn("renderEventLog()", assets["/traderlab/terminal.js"][1])
-            self.assertIn("terminal.js?v=resume1", assets["/traderlab/index.html"][1])
-            self.assertIn("candles.js?v=holdings1", assets["/traderlab/index.html"][1])
+            self.assertIn("terminal.js?v=slots1", assets["/traderlab/index.html"][1])
+            self.assertIn("candles.js?v=slots1", assets["/traderlab/index.html"][1])
             self.assertIn("const resume=file.resume", assets["/traderlab/terminal.js"][1])
             self.assertIn("Saved headlines", assets["/instrument-news.js"][1])
             self.assertIn("syncedFeed", assets["/instrument-news.js"][1])

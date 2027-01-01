@@ -649,3 +649,11 @@ body:has(.qa-archive[open]) {overflow:hidden}
  .shell .workspace-nav a {display:flex;justify-content:center;align-items:center;padding:6px 2px;min-height:44px;white-space:normal;text-align:center}
 }
 
+
+/* Keep account cards steady while the two desk summaries load independently. */
+.qh-results [aria-live] {min-height:5rem}
+.qh-results .qh-wait::after {content:"";display:block;margin-top:12px;width:90%;height:26px;background:linear-gradient(90deg,#152634,#244250,#152634);background-size:200% 100%}
+@media(prefers-reduced-motion:no-preference){
+  .qh-results .qh-wait::after {animation:qh-load 1.4s linear 4}
+}
+@keyframes qh-load {to{background-position:-200% 0}}

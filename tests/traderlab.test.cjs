@@ -17,7 +17,7 @@ function terminal() {
       handlers:{},addEventListener(type,fn){this.handlers[type]=fn;},setAttribute(){},focus(){},querySelector(){return null;},querySelectorAll(){return [];}});
     return fields.get(id);
   }
-  const context=vm.createContext({console,crypto:{getRandomValues(a){a[0]=2026;return a;}},document:{getElementById:element,querySelectorAll(){return [];},addEventListener(){}},
+  const context=vm.createContext({console,AbortController,crypto:{randomUUID:require('node:crypto').randomUUID,getRandomValues(a){a[0]=2026;return a;}},document:{getElementById:element,querySelectorAll(){return [];},addEventListener(){}},
     window:{addEventListener(){}},localStorage:{setItem:(k,v)=>saved.set(k,v),getItem:k=>saved.get(k)},confirm:()=>true,
     clearTimeout(){},setTimeout(){},clearInterval(){},setInterval(){return 1;}});
   for(const name of ["scenario.js","replay.js","candles.js","market.js","accounting.js","event-log.js","desk-render.js","terminal.js","../feedback.js","journal.js","debrief.js","weekly.js","weekly-ui.js","../mobile.js","insights.js","competition.js","practice.js"]) vm.runInContext(fs.readFileSync(path.join(base,name),"utf8"),context,{filename:name});

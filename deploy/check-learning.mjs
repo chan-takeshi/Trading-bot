@@ -59,7 +59,7 @@ for(const [kind,value] of [
 ]){
   const path="workspace?kind="+kind;
   await call(path,{value},409,"existing",first.scope);
-  await call(path,{value});
+  await call(path,{value,...(kind==="session"?{requestId:crypto.randomUUID()}:{})});
   assert.deepEqual((await call(path)).value,value);
   assert.equal((await call(path,null,200,"existing")).value,null);
   await call(path,null,401,null);
@@ -72,7 +72,7 @@ for(const desk of ["buy","sell"]){
   const path="recording?desk="+desk+"&id="+id;
   await call("journal",run);
   await call(path,null,404);
-  await call("journal",{...run,replay});
+  assert.equal((await call("journal",{...run,replay})).recorded,true);
   await call("journal",run);
   assert.deepEqual((await call(path)).recording,replay);
   assert.equal((await call("performance/"+desk)).runs[0].recorded,true);
@@ -105,3 +105,17 @@ for (const desk of ["buy","sell"]){
   assert.deepEqual((await call(key)).notes,[]);
 }
 console.log("Journal notes passed ownership, validation, editing and deletion checks");
+
+const sessionPath="workspace?kind=session", original=await call(sessionPath);
+const save={value:original.value,expected:original.revision,requestId:crypto.randomUUID()};
+const accepted=await call(sessionPath,save);
+assert.equal((await call(sessionPath,save)).revision,accepted.revision);
+await call(sessionPath,{...save,requestId:crypto.randomUUID()},409);
+for(const slot of ["2","3"]){
+  const path=sessionPath+"&slot="+slot;
+  await call(path,{...save,expected:null,requestId:crypto.randomUUID()});
+  assert.equal((await call(path)).value.seed,5);
+  assert.equal((await call(path,null,200,"existing")).value,null);
+}
+await call(sessionPath+"&slot=4",null,400);
+console.log("Three isolated slots, stale saves and retry deduplication passed");

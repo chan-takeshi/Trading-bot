@@ -3,12 +3,13 @@ async function workspaceItem(db,user,url,scope,body,ts){
   const kind=url.searchParams.get("kind"),slot=url.searchParams.get("slot")||"";
   if(kind==="reflection") return reflections(db,user,url,scope,body,ts);
   const news=kind==="news";
-  if(news?!/^[A-Z][A-Z0-9.-]{0,11}$/.test(slot):!["session","preferences"].includes(kind)||slot)
+  const session=kind==="session";
+  if(session?!/^(?:2|3)?$/.test(slot):news?!/^[A-Z][A-Z0-9.-]{0,11}$/.test(slot):!["session","preferences"].includes(kind)||slot)
     fail(400,"Unknown workspace item.");
   if(!body){
-    const row=await db.prepare("SELECT value FROM workspace_items WHERE owner=? AND kind=? AND slot=?").bind(user,kind,slot).first();
+    const row=await db.prepare("SELECT value,updated FROM workspace_items WHERE owner=? AND kind=? AND slot=?").bind(user,kind,slot).first();
     const value=row?JSON.parse(row.value):null;
-    return outcome({scope,value:news && value?.checked<Date.now()-2592000000?null:value});
+    return outcome({scope,...(session?{revision:row?.updated??null,updated:row?.updated?.split("|")[0]??null}:{}),value:news && value?.checked<Date.now()-2592000000?null:value});
   }
   let value=body.value;
   if(!value || typeof value!=="object" || Array.isArray(value)) fail(400,"Invalid item.");
@@ -29,6 +30,22 @@ async function workspaceItem(db,user,url,scope,body,ts){
   }else if(value.version!==2 || !Number.isSafeInteger(value.seed)||!value.data?.stocks||
        !Array.isArray(value.extended?.orders)||!["easy","normal","hard"].includes(value.difficulty)){
     fail(400,"Invalid saved market.");
+  }
+  if(session){
+    // An atomic compare-and-set also covers two devices creating the same slot.
+    const expected=body.expected??null;
+    const nonce=body.requestId;
+    if((expected!==null && (typeof expected!=="string"||expected.length>128))||
+       typeof nonce!=="string"||!/^[a-f0-9-]{36}$/i.test(nonce)) fail(400,"Refresh QuantLab before saving.");
+    const revision=ts+"|"+nonce;
+    const args=[user,kind,slot,JSON.stringify(value),revision];
+    const result=expected===null
+      ? await db.prepare("INSERT OR IGNORE INTO workspace_items(owner,kind,slot,value,updated) VALUES(?,?,?,?,?)").bind(...args).run()
+      : await db.prepare("UPDATE workspace_items SET value=?,updated=? WHERE owner=? AND kind=? AND slot=? AND updated=?").bind(args[3],revision,user,kind,slot,expected).run();
+    if(result.meta.changes) return outcome({scope,revision,updated:ts});
+    const row=await db.prepare("SELECT updated FROM workspace_items WHERE owner=? AND kind=? AND slot=?").bind(user,kind,slot).first();
+    if(row?.updated?.endsWith("|"+nonce)) return outcome({scope,revision:row.updated,updated:row.updated.split("|")[0]});
+    fail(409,"This save has changed. Load it or use another slot.");
   }
   await db.prepare(`INSERT INTO workspace_items(owner,kind,slot,value,updated) VALUES(?,?,?,?,?)
     ON CONFLICT(owner,kind,slot) DO UPDATE SET value=excluded.value,updated=excluded.updated

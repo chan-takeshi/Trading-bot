@@ -165,7 +165,7 @@
       lastCursor=cursor;
     }
     // Native scrolling drives the story. Only animate idle quotes at the top.
-    if(moving&&!scrolling) idle=setTimeout(schedule,30);
+    if(moving&&!scrolling) idle=setTimeout(schedule,phone.matches?66:40);
   }
   let cssWidth,cssHeight;
   function schedule(){
