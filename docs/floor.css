@@ -664,3 +664,27 @@ body:has(.qa-archive[open]) {overflow:hidden}
 #main-content .qh-brief p {line-height:1.5;margin:7px 0;color:#d5e0e7}
 #main-content .qh-brief a {display:inline-block;color:#75e6c6;padding:12px 0}
 #main-content .qh-stamp,#main-content .qh-brief .qh-stamp {font:600 13px/1.5 monospace;color:#ffb351}
+
+#main-content .q4 {border-color:#59dfb6;color:#edf6fc;min-width:0}
+#main-content .q4 :is(h3,summary) {font:700 clamp(20px,3vw,27px)/1.25 Arial,sans-serif;color:white;margin:22px 0 14px;letter-spacing:-.03em}
+#main-content .q4 summary {cursor:pointer;padding:16px 0;border-top:1px solid #354753}
+#main-content .q4 p {font-size:14px;color:#b9cbd8}
+#main-content .q4 label {font:600 13px/1.6 monospace;color:#9ee7d5;min-width:0}
+#main-content .q4 :is(select,input,button) {display:block;box-sizing:border-box;background:#071019;color:#ecf6ff;border:1px solid #405463;border-radius:4px;min-height:44px;width:100%;font:500 16px/1.3 Arial,sans-serif;padding:9px;margin:4px 0}
+#main-content .q4 :is(select,button){cursor:pointer}
+#main-content .q4 :focus-visible {outline:2px solid #ffb252;outline-offset:2px}
+#main-content .q4 .q4-value {display:block;font:700 18px/1.5 monospace;margin:16px 0;color:#6ee6c1}
+#main-content .q4-plot {display:flex;gap:5px}
+#main-content .q4-plot button {flex:1;min-width:0;padding:6px 0;font-size:14px}
+#main-content .q4-plot button[aria-pressed=true]{border-color:#77efd0;background:#173439}
+.q4-area {position:relative;display:block;height:136px;margin:8px 0;background:linear-gradient(transparent calc(var(--zero) - 1px),#79939f calc(var(--zero) - 1px) var(--zero),transparent var(--zero))}
+.q4-area span {position:absolute;left:20%;width:60%;background:#57dcba}
+.q4-area .q4-neg {background:#ffae50}
+#main-content .q4-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));font:14px/1.4 monospace}
+#main-content .q4-grid>* {padding:11px 2px;border-bottom:1px solid #314252;overflow-wrap:anywhere}
+#main-content .q4-grid strong {color:#89e9d1;text-align:right}
+#main-content .q4-form {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));align-items:end;gap:10px}
+#main-content .q4-form button {background:#59dfb6;color:#071019;font-weight:700}
+#main-content .q4-events>* {display:flex;gap:8px 15px;justify-content:space-between;align-items:center;flex-wrap:wrap;padding:12px 6px;font:14px/1.45 Arial,sans-serif;border-bottom:1px solid #314252}
+#main-content .q4-events button {display:inline-block;width:auto;font-size:14px;margin:0 4px}
+#main-content .q4-hit {color:#ffb252;background:#172834}

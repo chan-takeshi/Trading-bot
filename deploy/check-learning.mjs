@@ -136,3 +136,16 @@ if(process.env.CHECK_MARKETS){
   }
   console.log("All 60 price series, issuer report links and account checks passed");
 }
+const alerts="workspace?kind=alerts",apple=alerts+"&slot=AAPL";
+const rule={mode:"above",target:300};
+await call(apple,{value:rule},409,"existing",first.scope);
+await call(apple,{value:{mode:"above",target:-1}},400);
+await call(alerts+"&slot=ABCDE",{value:rule},400);
+await call(apple,{value:rule});
+assert.deepEqual((await call(alerts)).value,{AAPL:rule});
+assert.deepEqual((await call(alerts,null,200,"existing")).value,{});
+await call(apple,{value:{mode:"earnings",target:null}});
+assert.equal((await call(alerts)).value.AAPL.mode,"earnings");
+await call(apple,{value:null});
+assert.deepEqual((await call(alerts)).value,{});
+console.log("Alert creation, update, deletion and account isolation passed");

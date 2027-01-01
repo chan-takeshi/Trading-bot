@@ -27,8 +27,8 @@ def source(name):
 def versioned(html, names):
     for name in names:
         version = {"terminal.js":"slots1", "traderlab/index.html":"slots1", "journal.js":"slots1",
-                   "candles.js":"slots1", "app.js":"markets1",
-                   "account.js":"history1", "floor.css":"markets1","instrument-news.js":"markets1", "dashboard.js":"history1"}.get(name, "compare4")
+                   "candles.js":"slots1", "app.js":"funds1",
+                   "account.js":"history1", "floor.css":"funds1","instrument-news.js":"markets1", "dashboard.js":"history1"}.get(name, "compare4")
         html = re.sub(r'("'+re.escape(name)+r')(?:\?v=[\w-]+)?"', rf'\1?v={version}"', html)
     return html
 
@@ -214,6 +214,8 @@ try{
         anchor='if (route === "watchlist" && ticker) companyResearch.mount(main,ticker);'
         app = replace(app,anchor,anchor+'\n      if(route==="watchlist")marketUpdate.mount(main,ticker?.toUpperCase());')
     app=app.replace("instrument-chart.js?v=slots1","instrument-chart.js?v=markets1")
+    app=app.replace("market-update.js?v=markets1","market-update.js?v=funds1")
+    app=app.replace("marketUpdate.mount(main,ticker?.toUpperCase());","marketUpdate.mount(main,ticker?.toUpperCase(),account.scope,navigationRequest.signal);")
     put("app.js", versioned(app, ("instrument-news.js",)))
     if "/instrument-news.js" in assets:
         news = source("instrument-news.js")

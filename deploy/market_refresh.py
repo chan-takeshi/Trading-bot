@@ -81,6 +81,42 @@ def metric(facts, fields, end, form, accession):
             return [prev,r["val"]]
 
 
+def annual_history(data,today):
+    facts=data["facts"].get("us-gaap",{})
+    years={}
+    metrics={"sales":["RevenueFromContractWithCustomerExcludingAssessedTax","Revenues","SalesRevenueNet"],
+             "net":["NetIncomeLoss","ProfitLoss","NetIncomeLossAvailableToCommonStockholdersBasic"],
+             "eps":["EarningsPerShareDiluted"]}
+    for key,tags in metrics.items():
+        for rank,tag in enumerate(tags):
+            unit="USD/shares" if key=="eps" else "USD"
+            for r in facts.get(tag,{}).get("units",{}).get(unit,[]):
+                if r.get("form") not in ("10-K","10-K/A") or not r.get("start") or not r["end"]<=r["filed"]<=today:
+                    continue
+                days=(date.fromisoformat(r["end"])-date.fromisoformat(r["start"])).days
+                if 345<=days<=380 and math.isfinite(r["val"]):
+                    year=years.setdefault(r["end"],{})
+                    entry=(r["filed"],-rank,r["val"])
+                    if entry[:2]>year.get(key,())[:2]:
+                        year[key]=entry
+    return [dict(end=d,**{k:v[2] for k,v in years[d].items()}) for d in sorted(years)[-5:]]
+
+
+def results_calendar(recent,today):
+    # Results filings can lag announcements. Never present a projection as confirmed.
+    dates=sorted({d for d,f,i in zip(recent["filingDate"],recent["form"],recent["items"])
+                  if f=="8-K" and "2.02" in i.replace(" ","").split(",") and d<=today})
+    if not dates:
+        return {}
+    result={"last":dates[-1]}
+    for d in dates:
+        mid=date.fromisoformat(d)+timedelta(days=364)
+        if -7<=(mid-date.fromisoformat(today)).days<=105 and (mid-date.fromisoformat(dates[-1])).days>45:
+            result.update(start=str(mid-timedelta(days=7)),finish=str(mid+timedelta(days=7)))
+            break
+    return result
+
+
 def filing(data, cik, today):
     if int(data["cik"])!=cik:
         raise ValueError("company mismatch")
@@ -123,13 +159,26 @@ def update(symbol, stock, ids, now):
             state[key]=rows
         except Exception as exc:
             errors.append(key+" "+str(exc)[:70])
-    if stock and symbol in ids and state.get("secChecked")!=str(now.date()):
+    if stock and symbol in ids and state.get("analysisChecked")!=str(now.date()):
         try:
             cik=ids[symbol]
-            report=disclosure(cik,str(now.date())) if symbol=="SKHY" else filing(fetch(SEC+f"{cik:010d}.json"),cik,str(now.date()))
+            today=str(now.date())
+            if symbol=="SKHY":
+                report=disclosure(cik,today)
+            else:
+                data=fetch(SEC+f"{cik:010d}.json")
+                report=filing(data,cik,today)
+                history=annual_history(data,today)
+                if history:
+                    state["annual"]=history
             if report["end"]>=state.get("report",{}).get("end",""):
                 state["report"]=report
-            state["secChecked"]=str(now.date())
+            if symbol!="SKHY":
+                submissions=fetch(f"https://data.sec.gov/submissions/CIK{cik:010d}.json")
+                if int(submissions["cik"])!=cik:
+                    raise ValueError("incorrect calendar issuer")
+                state["calendar"]=results_calendar(submissions["filings"]["recent"],today)
+            state["analysisChecked"]=str(now.date())
         except Exception as exc:
             errors.append("SEC "+str(exc)[:65])
     if errors:
@@ -142,6 +191,10 @@ def update(symbol, stock, ids, now):
     if state.get("minute") and day(state["minute"][-1][0])!=latest:
         state.pop("minute")
     state["quote"]=dict(symbol=symbol,date=latest,close=close,change=100*(close/daily[-2][4]-1))
+    if stock and state.get("annual"):
+        state["quote"]["year"]=state["annual"][-1]
+    if stock and state.get("calendar"):
+        state["quote"]["calendar"]=state["calendar"]
     state.pop("relative",None)
     if symbol!="SPY" and len(daily)>20:
         benchmark=read(DATA/"SPY.json").get("daily",[])

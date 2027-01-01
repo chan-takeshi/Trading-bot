@@ -1,6 +1,24 @@
 // Called inside the existing authenticated API after registration and scope checks.
 async function workspaceItem(db,user,url,scope,body,ts){
   const kind=url.searchParams.get("kind"),slot=url.searchParams.get("slot")||"";
+  if(kind==="alerts"){
+    if(!body){
+      const {results}=await db.prepare("SELECT slot,value FROM workspace_items WHERE owner=? AND kind='alerts'").bind(user).all();
+      return outcome({scope,value:Object.fromEntries(results.map(r=>[r.slot,JSON.parse(r.value)]))});
+    }
+    if(!/^[A-Z]{1,5}$/.test(slot)||!Object.hasOwn(assets,"/history/"+slot+".json"))fail(400,"Unknown symbol.");
+    if(body.value===null){
+      await db.prepare("DELETE FROM workspace_items WHERE owner=? AND kind='alerts' AND slot=?").bind(user,slot).run();
+    }else{
+      const {mode,target}=body.value||{};
+      if(!["above","below","move","earnings"].includes(mode)||
+         (mode==="earnings"?target!==null:!Number.isFinite(target)||target<=0||target>1000000))
+        fail(400,"Invalid alert.");
+      await db.prepare("INSERT INTO workspace_items(owner,kind,slot,value,updated) VALUES(?,?,?,?,?) ON CONFLICT(owner,kind,slot) DO UPDATE SET value=excluded.value,updated=excluded.updated")
+        .bind(user,kind,slot,JSON.stringify({mode,target}),ts).run();
+    }
+    return outcome({scope,ok:true});
+  }
   if(kind==="reflection") return reflections(db,user,url,scope,body,ts);
   const news=kind==="news";
   const session=kind==="session";

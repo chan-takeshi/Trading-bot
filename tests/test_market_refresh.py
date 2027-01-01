@@ -28,3 +28,19 @@ class MarketTest(unittest.TestCase):
         self.assertIsNone(report["sales"])
         with self.assertRaises(ValueError):
             filing(data,1,"2026-12-31")
+
+    def test_financials_restatements_and_units(self):
+        from deploy.market_refresh import annual_history
+        row=dict(form="10-K",filed="2025-02-01",start="2024-01-01",end="2024-12-31",val=6)
+        rows=[row,dict(row,filed="2026-02-01",val=5),dict(row,start="2024-10-01",val=2)]
+        data={"facts":{"us-gaap":{"EarningsPerShareDiluted":{"units":{"USD/shares":rows}}}}}
+        self.assertEqual(annual_history(data,"2026-01-01")[0]["eps"],6)
+        self.assertEqual(annual_history(data,"2026-03-01"),[{"end":"2024-12-31","eps":5}])
+
+    def test_estimate_excludes_unrelated_and_already_reported_events(self):
+        from deploy.market_refresh import results_calendar
+        events=dict(form=["8-K"]*3,items=["2.02,9.01","5.02","2.02"],
+                    filingDate=["2026-01-29","2026-12-22","2027-01-25"])
+        self.assertEqual(results_calendar(events,"2027-01-01"),
+                         dict(last="2026-01-29",start="2027-01-21",finish="2027-02-04"))
+        self.assertEqual(results_calendar(events,"2027-01-26"),dict(last="2027-01-25"))

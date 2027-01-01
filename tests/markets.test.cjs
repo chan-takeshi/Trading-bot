@@ -28,3 +28,19 @@ test("OHLCV refresh keeps long ranges, respects date order and never mutates his
  assert.equal(out.data["5m"].length,6);assert.equal(old["1d"].length,1);
  assert.equal(extend(old,{daily,minute:[row(base)]}),null);
 });
+const {triggered,multiples}=vm.runInContext('marketUpdate',context);
+test("daily move, stale closes, missing windows and seven day boundary",()=>{
+ const now=new Date().toISOString().slice(0,10),q={date:now,close:20,change:-4};
+ for(const [mode,target] of [["above",20],["below",20],["move",4]])
+   assert.ok(triggered(q,{mode,target},now));
+ assert.equal(triggered({...q,date:"2020-01-01"},{mode:"above",target:10},now),false);
+ const earnings={mode:"earnings"};
+ assert.ok(!triggered(q,earnings,now));
+ q.calendar={start:"2027-01-10",finish:"2027-01-24"};
+ assert.ok(triggered(q,earnings,"2027-01-03"));
+ for(const day of ["2027-01-02","2027-01-25"])assert.ok(!triggered(q,earnings,day));
+});
+test("annual valuation excludes negative or missing earnings",()=>{
+ assert.deepEqual([...multiples({close:80,year:{eps:4,sales:100,net:12}})],["20.0×","5.00%","12.0%"]);
+ for(const eps of [-1,0,undefined])assert.deepEqual([...multiples({close:80,year:{eps}})],["—","—","—"]);
+});
