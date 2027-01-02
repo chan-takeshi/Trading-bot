@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QuantHangar · Signal Lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f7fb;color:#181c32;font:14px Arial,sans-serif;--muted:#697289;--line:#e3e6ef;--accent:#6448e8;font-variant-numeric:tabular-nums}
+header,.panel,button,input,select,dialog{background:white;border:1px solid var(--line)}
+header{border-width:0 0 1px}main,.bar{max-width:1480px;margin:auto;padding:0 4%}
+.bar,.row,nav,.brand,.actions,.legend{display:flex;align-items:center;gap:12px}.row{justify-content:space-between}.bar{height:72px;gap:5%}.brand{font-size:21px;letter-spacing:-.8px;font-weight:bold;gap:9px}
+nav,nav button{height:100%}button,select,input{font:inherit;color:inherit;border-radius:8px;padding:11px 13px;min-width:0}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:600;cursor:pointer;font-size:13px}
+button:hover{background:#f1efff;color:var(--accent)}nav button,.tabs button{border:0;border-radius:0;border-bottom:3px solid transparent;color:var(--muted);padding:3px 12px 0}
+button.active{color:var(--accent);border-bottom-color:currentColor}
+.bar span{margin-left:auto;font-size:13px;color:#525c71}.dot{display:inline-block;background:#14b785;border:3px solid #dcf8ef;border-radius:50%;width:13px;height:13px;vertical-align:-2px;margin-right:6px}
+h1,h2,p{margin:0}h1{font-size:30px;letter-spacing:-1px;margin-bottom:6px}p,small,label,.legend,summary{color:var(--muted);line-height:1.5}small,.legend{font-size:12px}.heading{margin:32px 0 24px}h2{font-size:17px;letter-spacing:-.4px;display:flex;gap:10px;align-items:center}
+.layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:20px;align-items:start}.panel,dialog{border-radius:14px;box-shadow:0 2px 4px #22233e04;padding:22px}
+form h2{padding-bottom:19px;border-bottom:1px solid var(--line)}label{display:block;font-size:13px;font-weight:600;margin-top:17px;color:#4c546b}input,select{width:100%;font-weight:400;font-size:14px;color:#181c32;margin-top:6px;padding:11px 9px}select{cursor:pointer}
+#rule{font-size:12px;margin-top:10px}fieldset{border:0;padding:0;margin:0;min-width:0}
+.primary{background:var(--accent);color:white;border:0;width:100%;padding:14px;font-size:14px;margin:22px 0 12px}.primary:hover{background:#5133cf;color:white}
+.center{text-align:center;display:block}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.stats .panel{padding:19px}.stats b{font-size:clamp(19px,1.9vw,29px);display:block;letter-spacing:-.8px;margin:11px 0 3px}
+.up{color:#078766}.down{color:#dc4559}.stats p{font-size:13px}.stats svg{color:#8890aa}.chart,.log{margin-top:18px}.legend{margin:12px 0 16px;flex-wrap:wrap}.legend i{width:21px;border-top:3px solid var(--accent);margin-right:-6px}.legend i:last-of-type{border-top:2px dashed #8897af;margin-left:8px}
+.segment{background:#f3f4fa;border-radius:8px;padding:3px}.segment button{padding:6px 10px;font-size:12px;background:none;border:none;color:var(--muted)}.segment .active{color:var(--accent);background:white;box-shadow:0 1px 4px #2332581f}
+canvas{width:100%;height:285px;display:block}#plot{position:relative}#tip{position:absolute;pointer-events:none;background:#191d36;color:white;border-radius:8px;padding:10px;line-height:1.6;font-size:12px}
+.log{padding:0;overflow:hidden}.tabs{display:flex;height:55px;padding:0 10px;gap:5px}.scroll{max-height:360px;overflow:auto}table{border-collapse:collapse;width:100%;text-align:right;font-size:13px;white-space:nowrap}
+th,td{padding:13px 20px;border-top:1px solid var(--line)}th{font-size:12px;color:var(--muted);background:#fafbfe;position:sticky;top:0}th:first-child,td:first-child{text-align:left}
+td span{padding:4px 9px;border-radius:5px;font-size:12px;font-weight:bold}span.up{background:#e4f8f1}span.down{background:#fff0f3}
+footer{margin:22px 0 35px;color:var(--muted);font-size:12px;line-height:1.6}dialog{max-width:min(550px,95vw);color:inherit}dialog::backdrop{background:#191b3966}dialog p{margin:16px 0}summary{cursor:pointer}#notice{background:#fff4d8;color:#714911;padding:14px;border-radius:8px;margin:14px 0}button:disabled{opacity:.5;cursor:default}[hidden]{display:none!important}
+@media(max-width:1080px){.layout{grid-template-columns:260px minmax(0,1fr)}.stats{grid-template-columns:1fr 1fr}.bar{gap:2%}main,.bar{padding:0 2%}}
+@media(max-width:780px){.layout{display:block}.bar,.heading{height:auto;flex-wrap:wrap;padding-top:15px}.bar span{display:none}nav{height:46px;gap:0}.heading{margin:8px 0 18px}.stats{margin-top:16px;gap:9px}.panel{padding:15px}.log{padding:0}.chart .row{flex-wrap:wrap}.tabs button,nav button{padding:0 8px}.actions{gap:6px}main,.bar{padding-left:4%;padding-right:4%}}
+</style>
+<header><div class="bar"><div class="brand"><svg width="34" height="34" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#6448e8"/><path d="M8 24l7-11 4 6 5-9h4L19 26l-4-6-3 4Z" fill="white"/></svg>QuantHangar</div>
+<nav><button class="active" id="back">Backtest</button><button id="forward">Forward test</button><button id="historyBtn">Run history</button></nav><span><i class="dot"></i>Local workspace</span></div></header>
+<main><div class="row heading"><div><h1 id="title">Strategy lab</h1><p id="subtitle">Backtest your trading strategies against historical market data.</p></div>
+<div class="actions"><button id="importBtn" data-icon="upload">Market data</button><button id="exportBtn" data-icon="download">Export results</button></div></div>
+<div id="notice" hidden role="status"></div>
+<div class="layout"><form class="panel" id="config"><h2 data-icon="settings">Test settings</h2>
+<fieldset id="options"><label>Strategy<select id="model"></select></label><p id="rule"></p>
+<label>Timeframe<select id="freq"><option value="1d">Daily</option><option value="1wk">Weekly</option></select></label>
+<div id="range"><label>Start date<input required type="date" id="from"></label><label>End date<input required type="date" id="to"></label></div>
+<label>Starting capital ($)<input required type="number" min="1" max="1000000000" step=".01" value="50000" id="money"></label>
+<label>Cost per fill (bps)<input required type="number" min="0" max="500" step=".1" value="5" id="cost"></label></fieldset>
+<button class="primary" id="run" data-icon="play">Run backtest</button><small class="center" id="source"></small>
+<div id="session" hidden><button class="primary" type="button" id="save">Save session file</button><button type="button" id="end">End forward test</button></div></form>
+<section><div class="stats" id="stats"></div>
+<div class="panel chart"><div class="row"><h2>Equity curve</h2><div class="segment"><button class="active" id="value">Equity</button><button id="dd">Drawdown</button></div></div>
+<div class="legend"><i></i><span id="series"></span><i></i>SPY buy &amp; hold</div>
+<div id="plot"><canvas id="graph" aria-label="Strategy and SPY performance"></canvas><div hidden id="tip"></div></div><small id="period"></small></div>
+<div class="panel log"><div class="tabs"><button class="active" id="trades">Trade log</button><button id="positions">Holdings</button><button id="compare">Compare strategies</button></div><div class="scroll" id="table"></div></div></section></div>
+<footer>Signal Lab · Research simulation only. Decisions use the previous close and fills use the next open, with stop execution at the stop or a worse open. Includes open positions at closing prices. Excludes taxes, interest and separate dividends. Past performance does not predict future returns.</footer></main>
+<dialog id="modal"><div class="row"><h2 id="modalTitle"></h2><button onclick="this.closest('dialog').close()">Close</button></div><div id="body"></div></dialog>
+<script>/*ENGINE*/</script>
+<script>const archive=/*DATA*/;</script>
+<script>/*APP*/</script></html>
