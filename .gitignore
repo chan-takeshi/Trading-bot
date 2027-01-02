@@ -11,6 +11,3 @@ data/
 .daily_state.json.*.tmp
 node_modules/
 dist/
-
-local_lab/.lab-env/
-local_lab/market.csv*

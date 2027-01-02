@@ -6,10 +6,6 @@ QuantHangar combines the [Signal Lab research dashboard](https://quanthangar.duc
 
 > **Paper trading only.** This is a learning project. It connects to Alpaca's paper endpoint and has never traded real money. Nothing here is financial advice, and the backtest figures below are not a forecast.
 
-## Local Signal Lab
-
-Run `python local_lab/build.py` and open `dist/Signal Lab.html` for offline backtests, strategy comparisons and forward tests with updated daily CSV files. See the [PC guide](local_lab/README.md) for market data refreshes, session backups and simulation assumptions.
-
 ## Contents
 
 - [What it does](#what-it-does)

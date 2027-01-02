@@ -74,13 +74,3 @@ test("all initial landing scripts stay below 75,000 uncompressed bytes",()=>{
   console.log("Landing scripts",size,"bytes");
   assert.ok(size < 75000);
 });
-
-test("local experiments use the supplied capital and whole-share costs",()=>{
-  const data = prepare(source, "1d");
-  const start = 12345, cost = 12;
-  const spy = simulate(data,{id:"spy"},cost,[],start);
-  const open = data.frames.SPY[data.start].o * (1+cost/10000);
-  const n = Math.floor(start/open);
-  assert.deepEqual(spy.fills, [[data.start,"SPY",n,open]]);
-  assert.ok(Math.abs(spy.curve.at(-1)-(start+n*(data.frames.SPY.at(-1).c-open)))<1e-6);
-});

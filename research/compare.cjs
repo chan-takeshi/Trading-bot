@@ -140,13 +140,13 @@ function targets(id, frames, j, held) {
   return w;
 }
 
-function simulate(data, model, bps, rawOutcomes = [], initialCapital = capital) {
+function simulate(data, model, bps, rawOutcomes = []) {
   const {frames, days, symbols, start} = data;
   const {id,core=.5,cut=.5,stop=3,risk=.01} = model;
   const passive = ["spy","timing","growth","vol","rotation","dual","inverse","balanced"].includes(id);
   const slip = bps / 10000, held = new Map(), curve = [], outcomes = [], fills = [];
   const universe = symbols.filter(s => !(core && s==="SPY"));
-  let cash = initialCapital, skipped = 0, exposure = 0;
+  let cash = capital, skipped = 0, exposure = 0;
   const units = s => held.get(s)?.qty || 0;
   function buy(s,n,price,i,details={}) {
     if (n < 1) return;
@@ -280,8 +280,8 @@ function publicStudy({capital, daily}) {
   return {capital, daily:{dates:daily.dates, split:daily.split, models}};
 }
 
-if (typeof module !== "undefined") module.exports = {prepare,simulate,metrics,build,cases,publicStudy};
-if (typeof require !== "undefined" && require.main === module) {
+module.exports = {prepare,simulate,metrics,build,cases,publicStudy};
+if (require.main === module) {
   const fs = require("node:fs"), path = require("node:path");
   const dir = path.resolve(__dirname,"../docs/history");
   const source = Object.fromEntries(fs.readdirSync(dir).filter(f=>f.endsWith(".json")).sort()
