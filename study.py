@@ -10,7 +10,7 @@ import bot
 import replay
 
 
-def read_prices(folder, symbol):
+def read_prices(folder, symbol, *, end="2025"):
     source = json.loads((folder / f"{symbol}.json").read_text())
     if "1d" in source:
         frame = pd.DataFrame(source["1d"], columns=["time","Open","High","Low","Close","Volume"])
@@ -24,7 +24,7 @@ def read_prices(folder, symbol):
     ratio = pd.Series(result["indicators"]["adjclose"][0]["adjclose"], index=frame.index) / frame["Close"]
     cols = ["Open", "High", "Low", "Close"]
     frame[cols] = frame[cols].mul(ratio, axis=0)
-    frame = frame.loc["2008":"2025"].dropna(subset=cols)
+    frame = frame.loc["2008":end].dropna(subset=cols)
     if not frame.index.is_unique or not frame.index.is_monotonic_increasing or (frame[cols] <= 0).any().any():
         raise ValueError(f"Bad prices for {symbol}")
     return frame

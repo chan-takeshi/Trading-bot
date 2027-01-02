@@ -23,11 +23,11 @@ log = logging.getLogger("bot")
 DAY = "%Y-%m-%d"
 
 
-def ledger_rows(trades, mode: str) -> list[dict]:
+def ledger_rows(trades, mode: str, entry_reason="dip recovery in an uptrend") -> list[dict]:
     rows = []
     for sym, entry_day, exit_day, shares, entry, exit_price, pnl, reason, setup in trades:
         rows.append(memory.row(entry_day.strftime(DAY), sym, "BUY", entry, shares,
-                               f"dip recovery in an uptrend; setup={setup}", mode, "open"))
+                               f"{entry_reason}; setup={setup}", mode, "open"))
         if reason == "open":
             continue                              # still open when the data ended: no real outcome yet
         rows.append(memory.row(exit_day.strftime(DAY), sym, "SELL", exit_price, shares,

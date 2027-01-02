@@ -125,6 +125,8 @@ class Config:
     memory_min_losses: int = 2       # real losses on the same symbol + setup before it counts as a bad pattern
     memory_cooldown_days: int = 0    # days to wait after a losing trade before buying the same symbol again (0 = off)
 
+    daily_model: str = "default"
+
     @property
     def bar_length(self) -> pd.Timedelta:
         unit = self.interval[-1]
@@ -549,9 +551,9 @@ def keep_awake(on: bool) -> None:
     ctypes.windll.kernel32.SetThreadExecutionState(es_continuous | (es_system_required if on else 0))
 
 
-def acquire_single_instance_lock():
+def acquire_single_instance_lock(folder=None):
     """Hold bot.lock for the life of the process. Returns None if another live bot already holds it."""
-    handle = open(BASE_DIR / "bot.lock", "a+")
+    handle = open((folder or BASE_DIR) / "bot.lock", "a+")
     try:
         if sys.platform == "win32":
             import msvcrt
@@ -997,6 +999,20 @@ def add_daily_signals(df: pd.DataFrame, cfg: Config, *, original=False) -> pd.Da
     out["entry"] = uptrend & dipped & recovered
     crossed_down = (out["ema_slow"] > out["ema_fast"]) & (out["ema_slow"].shift(1) <= out["ema_fast"].shift(1))
     out["exit"] = crossed_down | (close < out["sma"])
+    if cfg.daily_model in ("N24", "N29", "A200"):
+        if cfg.daily_model == "A200":
+            months = close.index.to_period("M")
+            review = np.r_[False, months[1:] != months[:-1]]
+            trigger = review & (close > close.shift(126))
+        else:
+            threshold = 20 if cfg.daily_model == "N24" else 25
+            change = close.diff()
+            gains = change.clip(lower=0).ewm(alpha=.5, adjust=False).mean()
+            losses = (-change.clip(upper=0)).ewm(alpha=.5, adjust=False).mean()
+            rsi = 100 - 100 / (1 + gains / losses)
+            trigger = (rsi.shift() < threshold) & (rsi >= threshold)
+        out["entry"] = uptrend & trigger
+        out["exit"] = close < out["sma"]
     if not original:
         out["entry"] &= ~out["exit"]
     return out
@@ -1301,7 +1317,7 @@ def run_daily(cfg: Config, broker: Broker | None, dry_run: bool, fallback_equity
                 log.info("%s: buy signal, but it %s by trend - outside today's top %g%%, not traded.",
                          sym, where, cfg.rank_top_pct)
         setups = sorted((s for s in setups if ranks.get(s, 2.0) <= cut), key=lambda s: (ranks[s], s))
-    mem = load_memory(cfg) if cfg.memory_enabled else None
+    mem = load_memory(cfg) if cfg.memory_enabled and (not dry_run or memory.LEDGER.exists()) else None
 
     for sym in setups:
         bar = signals[sym].iloc[-1]
@@ -1379,7 +1395,7 @@ def run_daily(cfg: Config, broker: Broker | None, dry_run: bool, fallback_equity
 
 
 def simulate_daily(frames: dict[str, pd.DataFrame], cfg: Config, start_equity: float, start_day=None,
-                   entry_filter=None, *, original=False):
+                   entry_filter=None, *, original=False, snapshots=None):
     """Replay the daily strategy (and the core holding, if set) in one account. Returns (trades, equity curve).
 
     Each trade is (symbol, entry date, exit date, shares, entry, exit, profit, reason, setup). Orders fill at
@@ -1527,6 +1543,14 @@ def simulate_daily(frames: dict[str, pd.DataFrame], cfg: Config, start_equity: f
         if ci is not None:
             core_mark = core_close[ci]
         curve.append(account_value())
+        if snapshots is not None:
+            snapshots.append({"date": day.date().isoformat(), "cash": float(cash),
+                              "equity": float(curve[-1]), "spy_shares": int(core_shares),
+                              "spy_value": float(core_shares * core_mark),
+                              "positions": {s: {"shares": int(p["shares"]), "stop": float(p["stop"]),
+                                                 "value": float(p["shares"] * marks[s]),
+                                                 "exit_next": bool(p["sell_next"])}
+                                            for s, p in held.items()}})
     for sym in sorted(held):
         close(sym, days[-1], marks[sym], "open")
     return trades, pd.Series(curve, index=pd.DatetimeIndex(days))
@@ -1601,7 +1625,22 @@ def main() -> None:
     parser.add_argument("--memory-reset", action="store_true", help="empty data/ledger.csv and data/learnings.md")
     parser.add_argument("--test-discord", action="store_true",
                         help="send one test message to the Discord webhook in .env and exit")
+    paper = parser.add_mutually_exclusive_group()
+    paper.add_argument("--paper-compare", action="store_true",
+                       help="advance four local daily paper portfolios without connecting to Alpaca")
+    paper.add_argument("--paper-account", choices=("original", "N24", "N29", "A200"),
+                       help="run one strategy on its own dedicated Alpaca paper account")
     args = parser.parse_args()
+    if args.paper_compare or args.paper_account:
+        if any((args.backtest, args.backscan, args.archive, args.replay_memory, args.replay_raw,
+                args.memory_reset, args.same_sample, args.test_discord, args.paper_compare and args.dry_run)):
+            parser.error("paper modes cannot be combined with these options")
+        if not math.isfinite(args.equity) or args.equity <= 0:
+            parser.error("--equity must be positive and finite")
+        import paper_lab
+        logging.basicConfig(level=logging.INFO, format="%(message)s")
+        paper_lab.main(args)
+        return
     if args.archive and not args.same_sample:
         parser.error("--archive requires --same-sample")
     if args.same_sample and any((args.replay_memory, args.replay_raw, args.memory_reset,

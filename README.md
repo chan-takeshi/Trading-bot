@@ -55,6 +55,8 @@ An earlier 15-minute mean-reversion mode (`mode = "intraday"`) is kept in the co
 
 ## Daily strategy update
 
+Run `python bot.py --paper-compare` for four local paper portfolios with a 50% SPY target. See the [comparison guide](research/paper_lab.md) for independent Alpaca paper accounts, rules and backtests.
+
 The paper runner remembers the New York date of confirmed sales across restarts. The Python and Signal Lab simulations block same-session repurchases and give exits precedence. Paper fills now record signal-time rank, ATR percentage, active budget, entry slippage against the pre-order reference and holding days in the local ledger when available. Existing state files remain usable.
 
 Run `python study.py` to compare the previous rules with the new defaults and optional settings offline. The [2010–2025 study](research/README.md#daily-rule-comparison) found lower annualized returns and slightly smaller drawdowns for the revised defaults. The ranking, risk, allocation and trailing experiments are opt-in under `[daily]`. Restart the paper process to pick up changes. Review existing positions and protect local state and ledger files before upgrading.
