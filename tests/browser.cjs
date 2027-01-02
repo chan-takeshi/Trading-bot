@@ -45,21 +45,21 @@ async function check(browser,width) {
   }
   await page.locator('a[href="#research"]').first().click();
   await page.locator("#equity").waitFor();
-  assert.equal(await page.locator("#model-value").innerText(),"$55,194");
-  assert.equal(await page.locator("#strategy-return").innerText(),"+10.39%");
-  assert.equal(await page.locator("#strategy-drawdown").innerText(),"-7.85%");
-  assert.equal(await page.locator("#strategy-late").innerText(),"-2.74%");
+  assert.equal(await page.locator("#model-value").innerText(),"$54,718");
+  assert.equal(await page.locator("#strategy-return").innerText(),"+9.44%");
+  assert.equal(await page.locator("#strategy-drawdown").innerText(),"-8.10%");
+  assert.equal(await page.locator("#strategy-late").innerText(),"-3.07%");
   assert.equal(await page.locator("#spy-return").innerText(),"+4.93%");
   assert.equal(await page.locator("#spy-late").innerText(),"-2.42%");
-  assert.equal(await page.locator("#late-gap").innerText(),"-0.32 pp");
+  assert.equal(await page.locator("#late-gap").innerText(),"-0.65 pp");
   assert.equal(await page.locator("#spy-drawdown").innerText(),"-11.35%");
   const reading=page.locator("#memory-reading");
-  assert.match(await reading.innerText(),/\$50,000.*raised.*\$54\.30.*lost 2\.74%.*-3\.18%/);
+  assert.match(await reading.innerText(),/\$50,000.*raised.*\$5\.16.*lost 3\.07%.*-3\.36%/);
   const rawToggle=page.locator('[data-model="raw"]');
   await rawToggle.evaluate(el=>el.addEventListener("click",()=>performance.mark("memory-click"),{once:true}));
   await rawToggle.click();
-  assert.equal(await page.locator("#late-gap").innerText(),"-0.76 pp");
-  assert.match(await reading.innerText(),/lost 3\.18% with memory off.*-2\.74%/);
+  assert.equal(await page.locator("#late-gap").innerText(),"-0.94 pp");
+  assert.match(await reading.innerText(),/lost 3\.36% with memory off.*-3\.07%/);
   if(width<=390){
     const times=await page.evaluate(async()=>{
       await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
@@ -67,8 +67,8 @@ async function check(browser,width) {
     });
     console.log(width+"px local Chromium load "+times[0]+"ms, memory switch through two frames "+times[1]+"ms");
   }
-  assert.equal(await page.locator("#model-value").innerText(),"$55,140");
-  assert.equal(await page.locator("#strategy-return").innerText(),"+10.28%");
+  assert.equal(await page.locator("#model-value").innerText(),"$54,713");
+  assert.equal(await page.locator("#strategy-return").innerText(),"+9.43%");
   await page.locator("#show-loss").check();
   await page.locator("#sample").press("Home");
   assert.match(await page.locator("#loss-value").innerText(),/-0.24%/);
@@ -317,7 +317,7 @@ async function check(browser,width) {
     // An interrupted tour download must not strand the main router.
     await page.route(url+"guided-path.js*",r=>r.abort());
     await page.goto(url+"?partial#research");
-    await page.locator("#memory-reading").filter({hasText:"$54.30"}).waitFor();
+    await page.locator("#memory-reading").filter({hasText:"$5.16"}).waitFor();
     await page.locator(".hero-lab").click();
     await sim.locator("#chooseBuy").waitFor();
   }

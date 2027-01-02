@@ -41,7 +41,7 @@ QuantHangar combines the [Signal Lab research dashboard](https://quanthangar.duc
 Each trading day, two minutes after the open, the bot runs once and exits.
 
 1. **Rank.** Every symbol is ranked by its return over the past 252 trading days. Only the strongest half is eligible for new buys, strongest first when cash is short.
-2. **Buy the dip in an uptrend.** A buy signal needs all three:
+2. **Buy the dip in an uptrend.** Exit signals take priority. A symbol sold today cannot be repurchased today. A new buy also requires all three conditions.
    - the close is above the 200-day simple moving average
    - the previous close was below the lower Bollinger Band (20 days, 2 standard deviations)
    - the latest close is back above that band
@@ -53,17 +53,23 @@ The core SPY holding is separate: no stop, no trend exit, simply held.
 
 An earlier 15-minute mean-reversion mode (`mode = "intraday"`) is kept in the code for reference. It is not the live mode because it lost money in testing.
 
+## Daily strategy update
+
+The paper runner remembers the New York date of confirmed sales across restarts. The Python and Signal Lab simulations block same-session repurchases and give exits precedence. Paper fills now record signal-time rank, ATR percentage, active budget, entry slippage against the pre-order reference and holding days in the local ledger when available. Existing state files remain usable.
+
+Run `python study.py` to compare the previous rules with the new defaults and optional settings offline. The [2010–2025 study](research/README.md#daily-rule-comparison) found lower annualized returns and slightly smaller drawdowns for the revised defaults. The ranking, risk, allocation and trailing experiments are opt-in under `[daily]`. Restart the paper process to pick up changes. Review existing positions and protect local state and ledger files before upgrading.
+
 ## Backtest results
 
 The [comparison](https://quanthangar.duckdns.org/#backtests) runs 26 long-only configurations and two benchmarks at 0.05% and 0.10% cost per fill. Starting value is $50,000. These are cumulative price-based returns from the project's archived bars. The Python test suite compares every daily value of both baseline curves with the dashboard.
 
 | Daily model | Return | Max drawdown | Later period | Double cost |
 | --- | ---: | ---: | ---: | ---: |
-| Dip recovery | 10.39% | -7.85% | -2.74% | 9.96% |
-| Memory off | 10.28% | -8.57% | -3.18% | 9.89% |
+| Dip recovery | 9.44% | -8.10% | -3.07% | 9.24% |
+| Memory off | 9.43% | -8.64% | -3.36% | 9.14% |
 | SPY buy & hold | 4.93% | -11.35% | -2.42% | 4.88% |
-| Active only | 14.94% | -9.55% | -4.30% | 14.15% |
-| No ranking | 8.98% | -7.27% | 2.55% | 8.75% |
+| Active only | 14.22% | -10.44% | -3.86% | 13.50% |
+| No ranking | 2.28% | -8.22% | -3.10% | 3.15% |
 | Balanced momentum | 0.64% | -13.02% | -3.71% | 0.37% |
 
 Daily evaluation runs from 8 December 2025 through 7 December 2026. The later slice starts on 9 June 2026. The separate weekly study spans the weeks starting 27 November 2017 to 30 November 2026, with different indicator windows. See the [reproducible methodology](research/README.md) for the calculations and limitations.
@@ -72,7 +78,7 @@ Run `python bot.py --same-sample --archive` with the checked-in settings to comp
 
 ## What the research found
 
-Active only earned the highest daily return, then lost 4.30% in the later slice. SPY led the weekly study at 178.60% with a 32.11% drawdown. The weekly dip model gained 79.83% with an 18.38% drawdown. The results depend on frequency, sample, fills and costs. No model is automatically promoted to paper trading. This snapshot does not establish how these models would perform on unseen prices.
+Active only earned the highest daily return, then lost 3.86% in the later slice. SPY led the weekly study at 178.60% with a 32.11% drawdown. The weekly dip model gained 79.83% with an 18.38% drawdown. The results depend on frequency, sample, fills and costs. No model is automatically promoted to paper trading. This snapshot does not establish how these models would perform on unseen prices.
 
 ## Paper order reconciliation
 

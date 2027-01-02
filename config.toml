@@ -23,6 +23,13 @@ symbols = [
 # buys dips in the strongest rank_top_pct of it (strongest first when cash is short). 100 switches ranking off.
 rank_lookback = 252
 rank_top_pct = 50.0
+# Optional research variants. Zero disables each numeric overlay.
+rank_skip = 0             # 21 omits the most recent month from the 252-day return
+stop_budget_pct = 0.0     # 3 limits active mark-to-stop dollars to 3% of account at entry
+cluster_pct = 0.0         # 25 caps active positions correlated >=0.80 with a new buy
+pause_drawdown_pct = 0.0  # 12 pauses new active buys 12% below observed peak equity
+dynamic_budget = false    # scale core and active budgets with the core trend and volatility
+trail_atr = 0.0           # 3 adds a close-based trailing exit alongside the broker stop
 trend_sma = 200            # uptrend filter: only buy when the close is above this many days' average; sell when it falls below
 fast_ema = 20              # sell when this EMA crosses below slow_ema (the trend has turned)
 slow_ema = 50

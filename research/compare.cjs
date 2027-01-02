@@ -186,8 +186,12 @@ function simulate(data, model, bps, rawOutcomes = []) {
         for (const s of order) buy(s,Math.min(target[s]-units(s),affordable(s)),open(s),i);
       }
     } else {
+      const sold = new Set();
       for (const [s,p] of held) {
-        if (p.setup && (open(s)<=p.stop || prev(s).sell)) sell(s,p.qty,open(s),i);
+        if (p.setup && (open(s)<=p.stop || prev(s).sell)) {
+          sell(s,p.qty,open(s),i);
+          sold.add(s);
+        }
       }
       const equity = cash + value("o");
       let room = cash;
@@ -207,7 +211,7 @@ function simulate(data, model, bps, rawOutcomes = []) {
         .sort((a,b)=>strength(b)-strength(a));
       for (const s of ranked.slice(0,Math.floor(ranked.length*cut))) {
         const a = prev(s);
-        if (id==="passive" || held.has(s) || !signal(id,a,frames[s][i-2],prev("SPY"))) continue;
+        if (sold.has(s) || a?.sell || id==="passive" || held.has(s) || !signal(id,a,frames[s][i-2],prev("SPY"))) continue;
         const price = open(s)*(1+slip), distance = stop*a.atr;
         if (!(distance>0 && distance<price)) continue;
         const n = Math.floor(Math.min(sleeve*risk/distance,sleeve*.20/price,room/price));

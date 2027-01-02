@@ -48,6 +48,10 @@ def reconcile_one(symbol, info, position, broker):
     setup = info["setup"]
     tag = f"setup={setup}; entry_order={buy.id}"
     rows = []
+    if "signal_price" in info:
+        slippage = (float(price) / info["signal_price"] - 1) * 10000
+        tag += (f"; entry_slip_bp={slippage:.2f}; atr_pct={info['atr_pct']:.3f}"
+                f"; rank={info['rank']}; active_fraction={info['active_fraction']:.3f}")
     if not info.get("confirmed"):
         rows.append(memory.row(opened.isoformat(), symbol, "BUY", price, qty,
                                f"confirmed fill; {tag}", "paper", "open"))
@@ -83,6 +87,10 @@ def reconcile_one(symbol, info, position, broker):
         raise ValueError("Waiting for matching sales")
     pnl = proceeds - price * qty
     kind = "trend exit" if info.get("exit_id") in ids else "broker close"
+    tag += f"; holding_days={(closed.date() - opened.date()).days}"
+    if "best_close_pct" in info:
+        tag += (f"; best_close_pct={info['best_close_pct']:.3f}"
+                f"; worst_close_pct={info['worst_close_pct']:.3f}")
     row = memory.row(closed.isoformat(), symbol, "SELL", proceeds / qty, qty,
                      f"{kind}; {tag}; exit_orders={','.join(sorted(ids))}", "paper",
                      "win" if pnl > 0 else "loss" if pnl < 0 else "flat", pnl)
@@ -110,6 +118,9 @@ def reconcile(state, positions, broker, save, refresh):
             # A failed read must not turn into a realised loss or block a protective exit.
             log.warning("%s paper read unavailable (%s). Will retry.", symbol, type(exc).__name__)
             continue
+        for row in additions:
+            if row["action"] == "SELL":
+                state.setdefault("last_sale", {})[symbol] = row["timestamp"][:10]
         rows.extend(additions)
         if done:
             settled.append(symbol)

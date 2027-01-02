@@ -35,6 +35,15 @@ class PaperTests(TestCase):
         broker = SimpleNamespace(paper_order=lambda *_: self.buy, paper_history=lambda *_: self.orders)
         paper_fills.reconcile(self.state, {"A": (position, 0)}, broker, lambda _: None, lambda: None)
 
+    def test_signal_metadata_survives_confirmation(self):
+        self.state["open"]["A"].update(signal_price=20, atr_pct=2, rank=.25, active_fraction=.5)
+        self.run_pass(10)
+        self.assertIn("entry_slip_bp=25.00", self.rows[0]["reason"])
+        self.orders = [order("sale", "sell", 10, "21", 6)]
+        self.run_pass()
+        self.assertIn("holding_days=3", self.rows[1]["reason"])
+        self.assertEqual(self.state["last_sale"], {"A": "2026-03-06"})
+
     def test_partial_and_cancelled(self):
         self.buy.status = "partially_filled"
         self.run_pass(5)
@@ -59,6 +68,7 @@ class PaperTests(TestCase):
         self.assertEqual(len(self.rows), 2)
         self.assertEqual(self.rows[1]["pnl"], "-17.50")
         self.assertTrue(self.rows[1]["timestamp"].startswith("2026-03-05"))
+        self.assertEqual(self.state["last_sale"]["A"], "2026-03-05")
         self.assertFalse(self.state["open"])
 
     def test_manual_close_and_retry_after_ledger_commit(self):
@@ -90,5 +100,5 @@ class PaperTests(TestCase):
              patch.object(memory, "write_ledger", side_effect=AssertionError):
             raw, filtered = replay.same_sample(cfg, 50000, None, archive=True)
         self.assertEqual((len(raw), len(filtered)), (251, 251))
-        self.assertAlmostEqual(raw.iloc[-1], 55140.04, delta=.006)
-        self.assertAlmostEqual(filtered.iloc[-1], 55194.34, delta=.006)
+        self.assertAlmostEqual(raw.iloc[-1], 54712.66, delta=.006)
+        self.assertAlmostEqual(filtered.iloc[-1], 54717.82, delta=.006)
